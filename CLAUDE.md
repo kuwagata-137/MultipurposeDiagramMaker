@@ -21,7 +21,7 @@ MCPサーバー/            server.js・lib/・test/selftest.js（AI 連携の M
 開発資料/
   開発記録/             開発記録.txt（索引）・開発記録_v1〜v9.txt
   開発ロードマップ/     開発ロードマップ.txt（全体計画＋索引）・開発ロードマップ_v2〜v8_*.txt
-  運用ルール.txt・AI向け仕様書.md・AI連携仕様書.md・exceljs.bare.min.js（同梱ライブラリの原本）
+  運用ルール.txt・改修仕様書.md（アプリを改修するときに読む）・AI連携仕様書.md（MCP）・exceljs.bare.min.js（同梱ライブラリの原本）
 ルート                  README.md・CLAUDE.md・THIRD_PARTY_NOTICES.md・package.json・.gitignore・.mcp.json だけ
 ```
 

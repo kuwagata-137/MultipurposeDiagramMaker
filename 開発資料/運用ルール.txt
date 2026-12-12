@@ -32,7 +32,8 @@
     test/selftest.js     : 自動テスト（node MCPサーバー/test/selftest.js）
   開発資料/
     運用ルール.txt       : 本ファイル（運用・開発ルール）
-    AI向け仕様書.md      : AI 向けのコードの索引
+    改修仕様書.md        : アプリを改修するときに読む仕様（コードの索引・改修の決まりごと。
+                           2026-12-12 に「AI向け仕様書.md」から改名）
     AI連携仕様書.md      : AI 連携（命令の登録簿 window.MDM・MCP サーバー）の仕様（v9.0.0 新設）
     exceljs.bare.min.js  : HTML に同梱している ExcelJS の原本
     開発記録/

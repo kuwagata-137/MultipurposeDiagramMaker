@@ -119,7 +119,7 @@ MCPサーバー/
   開発記録/              変更履歴（開発記録.txt = 索引、_v1〜_v9 = 各メジャー版）
   開発ロードマップ/      開発計画（開発ロードマップ.txt = 全体計画＋索引）
   運用ルール.txt         開発・運用ルール
-  AI向け仕様書.md        AI 向けのコードの索引
+  改修仕様書.md          アプリを改修するときに読む仕様（コードの索引・改修の決まりごと）
   AI連携仕様書.md        AI 連携（命令の登録簿・MCP サーバー）の仕様
   exceljs.bare.min.js    Excel 出力用の同梱ライブラリの原本（ExcelJS, MIT License。本体の HTML に埋め込み済み）
 README.md / CLAUDE.md / THIRD_PARTY_NOTICES.md / package.json / .mcp.json
