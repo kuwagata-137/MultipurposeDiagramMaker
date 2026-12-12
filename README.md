@@ -6,8 +6,8 @@
 スイムレーン図メーカーを起点に、ノード配置・接続線ルーティング・保存/復元・各種エクスポートを
 備えた汎用ダイアグラムエディタへ発展させました。インストール不要で、HTML を開くだけで使えます。
 
-- **アプリ本体（最新版）**: [`アプリケーション本体/diagram_v8.32.html`](アプリケーション本体/diagram_v8.32.html)（2026-10-13）
-- **操作マニュアル**: [`マニュアル/MultipurposeDiagramMaker_操作マニュアル_v8.32.docx`](マニュアル/MultipurposeDiagramMaker_操作マニュアル_v8.32.docx)
+- **アプリ本体（最新版）**: [`アプリケーション本体/diagram_v9.0.0.html`](アプリケーション本体/diagram_v9.0.0.html)（2026-12-11）
+- **操作マニュアル**: [`マニュアル/MultipurposeDiagramMaker_操作マニュアル_v8.32.docx`](マニュアル/MultipurposeDiagramMaker_操作マニュアル_v8.32.docx)（v8.32 版。v9.0.0 の AI 連携は未反映）
 - 開発計画は [`開発資料/開発ロードマップ/開発ロードマップ.txt`](開発資料/開発ロードマップ/開発ロードマップ.txt)、
   変更履歴は [`開発資料/開発記録/開発記録.txt`](開発資料/開発記録/開発記録.txt) を参照してください。
 
@@ -43,12 +43,47 @@ BPMN・状態遷移図・ER 図・シーケンス図・UML クラス図は、新
 - コピー＆貼り付け（別のウィンドウの図からも）、検索・置換、文字サイズ・色・点線・デザインの切り替え
 - 上書き保存（Ctrl+S）。保存したファイルは図のデータを埋め込んだ HTML で、開けば続きから編集できます
 - 出力: **PDF（印刷。用紙・向き・ページ数の指定と改ページ位置の表示）／ PNG ／ Excel(.xlsx)**、テキストからの作図
+- **AI 連携（MCP）** — Claude などの AI が、アプリのすべての機能を使って図を作ったり、開いている図をその場で編集したりできます（下の「AI 連携」）
 
 ## 使い方
 
-`アプリケーション本体` フォルダの [`diagram_v8.32.html`](アプリケーション本体/diagram_v8.32.html) をブラウザで開くだけです。
+`アプリケーション本体` フォルダの [`diagram_v9.0.0.html`](アプリケーション本体/diagram_v9.0.0.html) をブラウザで開くだけです。
 このフォルダに置くのは常に最新版 1 本だけです（過去版は Git の履歴から取り出せます）。
 操作方法は `マニュアル` フォルダの操作マニュアル（Word）を参照してください。
+
+## AI 連携（MCP）
+
+v9.0.0 から、AI（Claude Code・Claude Desktop など）が MCP でこのアプリを使えます。仕様は
+[`開発資料/AI連携仕様書.md`](開発資料/AI連携仕様書.md) にあります。
+
+- **画面なしで図を作る** — AI が裏でアプリを開いて図を作り、.html（このアプリでそのまま開けるファイル）・PNG・PDF・Excel に書き出します。
+- **開いている図を AI が編集する** — メニューバー右端の **「AI連携」** を押すと、その画面の図を AI がその場で編集します。
+  AI の 1 回の操作は Ctrl+Z 1 回で戻せます。「AI連携」を押していない間、アプリは一切通信しません（接続先は同じパソコンの
+  127.0.0.1 だけで、インターネットには出ません）。
+
+使い方（Claude Code）:
+
+```bash
+npm install          # リポジトリのルートで（@modelcontextprotocol/sdk・ws・zod・puppeteer）
+```
+
+リポジトリのルートの `.mcp.json` に MCP サーバー（`node MCPサーバー/server.js`）を登録してあるので、このフォルダで Claude Code を
+開き直すと使えるようになります。Claude Desktop では `claude_desktop_config.json` の `mcpServers` に次のように書きます。
+
+```json
+{
+  "mcpServers": {
+    "multipurpose-diagram-maker": {
+      "command": "node",
+      "args": ["<リポジトリの場所>/MCPサーバー/server.js"],
+      "env": { "MDM_ALLOWED_DIRS": "<図を読み書きするフォルダ>" }
+    }
+  }
+}
+```
+
+ファイルを読み書きできるのは、MCP サーバーを起動したフォルダと `MDM_ALLOWED_DIRS` の中だけです。
+自動テストは `node MCPサーバー/test/selftest.js` です。
 
 ## 開発の経緯（バージョン構成）
 
@@ -61,14 +96,18 @@ BPMN・状態遷移図・ER 図・シーケンス図・UML クラス図は、新
 | v6 | ガント/工程表の Excel(.xlsx) 出力（ExcelJS 同梱） |
 | v7 | 樹状図計画（組織図 → 汎用ツリー図）、グループ枠、判断シェイプ頂点接続 ほか |
 | v8 | ガントの見出し欄・印刷、マインドマップの拡張、Office 風メニューバー、○＋接続、グループ枠の切り欠き、上書き保存 ほか |
+| v9 | AI 連携（MCP）。版の付け方を 3 桁（大規模改修.機能追加.バグ修正）に |
 
-詳細な変更履歴はメジャーバージョンごとに分割しています（`開発資料/開発記録/開発記録_v1.txt` 〜 `開発記録_v8.txt`）。
+詳細な変更履歴はメジャーバージョンごとに分割しています（`開発資料/開発記録/開発記録_v1.txt` 〜 `開発記録_v9.txt`）。
 
 ## リポジトリ構成
 
 ```
 アプリケーション本体/
-  diagram_v8.32.html     アプリ本体（最新版 1 本だけ。これをブラウザで開く）
+  diagram_v9.0.0.html    アプリ本体（最新版 1 本だけ。これをブラウザで開く）
+MCPサーバー/
+  server.js・lib/        AI 連携の MCP サーバー
+  test/selftest.js       自動テスト
 マニュアル/
   MultipurposeDiagramMaker_操作マニュアル_v8.32.docx   操作マニュアル（Word）
   作成ツール/
@@ -77,12 +116,13 @@ BPMN・状態遷移図・ER 図・シーケンス図・UML クラス図は、新
     create-manual.js     マニュアルの生成（Word への描画）
     serve.js             ローカルプレビュー用の簡易サーバー（リポジトリのルートを配る）
 開発資料/
-  開発記録/              変更履歴（開発記録.txt = 索引、_v1〜_v8 = 各メジャー版）
+  開発記録/              変更履歴（開発記録.txt = 索引、_v1〜_v9 = 各メジャー版）
   開発ロードマップ/      開発計画（開発ロードマップ.txt = 全体計画＋索引）
   運用ルール.txt         開発・運用ルール
   AI向け仕様書.md        AI 向けのコードの索引
+  AI連携仕様書.md        AI 連携（命令の登録簿・MCP サーバー）の仕様
   exceljs.bare.min.js    Excel 出力用の同梱ライブラリの原本（ExcelJS, MIT License。本体の HTML に埋め込み済み）
-README.md / CLAUDE.md / THIRD_PARTY_NOTICES.md / package.json
+README.md / CLAUDE.md / THIRD_PARTY_NOTICES.md / package.json / .mcp.json
 ```
 
 ## 開発補助スクリプト（任意）
@@ -105,6 +145,8 @@ node マニュアル/作成ツール/serve.js              # 別ターミナル�
 node マニュアル/作成ツール/capture-puppeteer.js  # screenshots/manual/ に画面を撮り直す（章を絞るときは m03 m05 のように指定）
 node マニュアル/作成ツール/create-manual.js      # マニュアル/MultipurposeDiagramMaker_操作マニュアル_vX.YZ.docx を出力
 ```
+
+※ 作成ツールの版参照は v8.32 のままです（v9.0.0 のマニュアルは未作成）。マニュアルを更新するときに v9 系へ直してください。
 
 - 役割: 撮影の手順と注釈（赤枠・番号・カーソルの絵）＝`capture-puppeteer.js`、原稿＝`manual-content.js`、
   Word への描画＝`create-manual.js`（`--preview` を付けると同じ原稿の確認用 HTML `screenshots/manual/_preview.html` も出力）。

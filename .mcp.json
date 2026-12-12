@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "multipurpose-diagram-maker": {
+      "command": "node",
+      "args": ["MCPサーバー/server.js"]
+    }
+  }
+}

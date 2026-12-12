@@ -2,6 +2,7 @@
 
 このドキュメントは、**AI（コーディングアシスタント）に本アプリの仕様を素早く正確に理解させる**ことを目的とした説明書です。実装ファイル（`diagram_v8.24.html`）を全文読まなくても、アーキテクチャ・データモデル・主要関数・拡張時の注意点を把握できるように構成しています。
 
+- **v9.0.0（2026-12-11）で AI 連携（命令の登録簿 `window.MDM`・「AI連携」ボタン・MCP サーバー）を追加した。仕様は `開発資料/AI連携仕様書.md`、要約は §18。** 版は 3 桁（`vX.Y.Z`）になり、実装は `アプリケーション本体/diagram_v9.0.0.html`（`APP_VER='9.0.0'`）。以下の本文は v8.24 時点の記述が土台。
 - 対象実装: `diagram_v8.24.html`（最新版。運用は「最新版を直接更新」。版番号は定数 `APP_VER='8.24'` にも持ち、保存データの `appVer` に書き込まれる）
 - **注意**: 本文中の行番号は v8.24 時点（全15077行）のもの。以後の追加で数百行ずれる。**関数名で `grep` して現在位置を確かめること**。
   v8.10 で追加された関数の索引は「付録B」、v8.11〜v8.31 の追加ぶんは「付録C」を参照（いずれも関数名で引く）。
@@ -481,14 +482,23 @@ render():
 
 ## 17. 運用ルール（要約・詳細は `運用ルール.txt`/`CLAUDE.md`）
 
-- **1セッション＝1バージョン＝1PR。** バグ修正以外の変更をしたらバージョンを1つだけ上げ、同一feature ブランチにまとめる。
-- **バグ修正のみは版番据置の「追補」**＝新ファイルを作らず最新版HTMLを直接更新。
+- **版は 3 桁の `vX.Y.Z`（v9.0.0 から）。** 左＝大規模改修・真ん中＝機能追加・右＝バグ修正か小規模改修。ユーザーが版を指定したらそのとおり、指定が無ければ 1 PR ごとに自動で 1 版上げる。
+- **1セッション＝1バージョン＝1PR。** セッション内の変更は同一 feature ブランチにまとめる。v8 期の「追補（版番据置）」は廃止。
+- **新しい機能を足したら `window.MDM` の命令（`mdmDef`）も足す**（命令にしない操作は `MDM_COVERAGE.excluded` に理由とともに）。`node MCPサーバー/test/selftest.js` の網羅チェックが確かめる。
 - **版アップは `git mv` でリネーム採番**（旧版ファイルは残さない・Git履歴から復元。`99_旧バージョン/` は 2026-08-29 に廃止）。`APP_VER` も上げる。
-- **`main`へ直接pushしない。** feature ブランチ → PR → マージで**バージョン単位のマージ履歴**を残すことがGit運用の主目的。PRタイトルは `#v8-<連番> v8.xx: …`。
+- **`main`へ直接pushしない。** feature ブランチ → PR → マージで**バージョン単位のマージ履歴**を残すことがGit運用の主目的。PRタイトルは `#v9-<連番> v9.x.y: …`（v8 期は `#v8-<連番>`）。
 - **PRはユーザーの明示指示があるまで作らない。**
 - 版を上げたら `CLAUDE.md` の「現行ステータス」欄と `開発ロードマップ.txt`、マニュアル生成スクリプト（`マニュアル/作成ツール/` の `capture-puppeteer.js` の `URL`・`serve.js` の既定のページ・`create-manual.js` の `APP_VERSION`）を更新。why/経緯があれば `開発記録_v8.txt`（アクティブ）へ。
 - コミットメッセージに what（何を変えたか）を具体的に書く。why は開発記録に。
 - リポジトリは GitHub **public**。手元で作った図・スクリーンショット・PDF はコミットしない（`.gitignore` 済み）。
+
+## 18. AI 連携（MCP）（v9.0.0・詳細は `AI連携仕様書.md`）
+
+- **命令の登録簿 `window.MDM`**（本体の末尾 `init();` の直前の区画）: `MDM.list()`・`MDM.run(name,args,ctx)`→`{ok,result|error}`。命令は `mdmDef` で登録（53 個）。一括操作 `ops.apply`（`MDM_OPS`＝node／edge／lane）・プロパティの一覧 `MDM_NODE_PROPS`／`MDM_EDGE_PROPS`／`MDM_LANE_PROPS`・網羅表 `MDM_COVERAGE`。
+- 共通処理 `mdmRun`: 引数の検査（`mdmCheckArgs`）→編集欄を閉じる→`_snapMute` で途中の snap を止めて実行→最後に `snap()` 1 回（1 命令＝Ctrl+Z 1 回）→失敗したら `restore(S.hist[S.hi])`。
+- 切り出した関数: `snapData()`（snap の中身）・`importState(st,asked,opt)`（`importStateFromHtml` の本体）・`text2DiagramCore(fmt,text)`（`runText2Diagram` の本体・`T2D_GENERATORS`）。書き出しの受け取り＝`dl()` の `_dlCapture`・印刷の窓＝`_pdfCapture`＋`mdmPdfWin()`。命令の配置中は重ねドロップ置換しない（`_mdmPlacing`）。
+- 「AI連携」ボタン `#btn-ai-link`（`toggleAiLink`／`mdmLiveStart`・`mdmLiveStop`・`mdmLiveConnect`・`mdmLiveUi`）: ON の間だけ `ws://127.0.0.1:8766`（`?mdmPort=`・`?ai=1`）。保存の前に表示を戻す `mdmLiveMaskForSave`（`buildSaveHtml` から）。
+- MCP サーバー `MCPサーバー/server.js`（ツール 11 個）・登録はルートの `.mcp.json`・テスト `node MCPサーバー/test/selftest.js`。
 
 ---
 

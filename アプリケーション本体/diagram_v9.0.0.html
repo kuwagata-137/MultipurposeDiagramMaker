@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MultipurposeDiagramMaker v8.32</title>
+<title>MultipurposeDiagramMaker v9.0.0</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI','Helvetica Neue',sans-serif;background:#e2e8f0;display:flex;flex-direction:column;height:100vh;overflow:hidden;user-select:none}
@@ -58,6 +58,8 @@ body{font-family:'Segoe UI','Helvetica Neue',sans-serif;background:#e2e8f0;displ
 .bigbtn.save{background:#0f4c81;border-color:#1d6aa5;color:#eaf4ff}
 .bigbtn.save:hover{background:#1d6aa5;color:#fff}
 .bigbtn.on{background:#2563eb;color:#fff;border-color:#3b82f6}
+.bigbtn.pending{background:#fef3c7;color:#92400e;border-color:#f59e0b}   /* v9.0.0: AI連携の接続待ち */
+.bigbtn .ai-state{font-size:9px;line-height:1;min-height:9px}
 .tbtn.save{background:#0f4c81;border-color:#1d6aa5;color:#eaf4ff}
 .tbtn.save:hover{background:#1d6aa5;color:#fff}
 
@@ -544,7 +546,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 //# sourceMappingURL=exceljs.bare.min.js.map</script>
 
 <div id="app-title-bar">
-  <span id="app-title-text">MultipurposeDiagramMaker v8.32</span>
+  <span id="app-title-text">MultipurposeDiagramMaker v9.0.0</span>
   <span class="diagram-type-label" id="dtype-label" onclick="toggleDTypeMenu(event)"></span>
   <!-- v8.12: 図の名称。図種バッジのすぐ右へ移設（旧＝左サイドバー最上段でラベルも無く埋もれていた） -->
   <input id="diagram-name" type="text" placeholder="図の名称を入力" aria-label="図の名称" oninput="onDiagramNameInput(this.value)"/>
@@ -708,7 +710,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       </div>
     </div>
   </div><div class="glabel">表示</div></div>
-  <div class="rgroup" style="border-right:none"><div class="gbody">
+  <div class="rgroup"><div class="gbody">
     <button class="bigbtn" onclick="expPDF()" title="印刷ダイアログ経由でPDFとして保存（倍率は右の欄で指定）"><span class="ico">🖨</span><span>印刷 (PDF)</span></button>
     <span class="stack">
       <button class="tbtn" onclick="expPNG()">↓ PNG</button>
@@ -751,6 +753,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       </div>
     </div>
   </div><div class="glabel">出力</div></div>
+  <!-- v9.0.0: AI 連携（MCP）。押している間だけ、このパソコンの中（127.0.0.1）の MCP サーバーへつなぐ（既定 OFF・状態は保存しない） -->
+  <div class="rgroup" style="border-right:none"><div class="gbody">
+    <button class="bigbtn" id="btn-ai-link" onclick="toggleAiLink()" title="AI（Claude などの MCP クライアント）がこの図を編集できるようにします。押している間だけ、このパソコンの中（127.0.0.1）の MCP サーバーへつなぎます"><span class="ico">🤖</span><span>AI連携</span><span class="ai-state"></span></button>
+  </div><div class="glabel">AI</div></div>
   </div>
   </div>
   <!-- v8.17追補: 下段バー＝左に操作ヒント・右に「メニューを隠す」（スクロールバーの下・ユーザー指示 2026-08-26）。
@@ -1413,7 +1419,7 @@ const LC=[
 const VIRTUAL_LANE={id:'__virtual__',name:'',bg:'#f8fafc',hd:'#e2e8f0',w:800};
 // v8.14: このアプリの版番号。保存データに入れておき、読み込んだファイルが古い版で
 //   作られたものかを判断する（古ければ接続線の経路を今の仕組みで引き直す）。
-const APP_VER='8.32';
+const APP_VER='9.0.0';
 
 // v8.18: 点線スタイル。省略可能な工程（条件により実施しない処理）を点線の枠・線で表す業務フロー記法のため、
 //   ノード n.dashed / エッジ ed.dashed（true のみ保持・実線はキー削除＝fontSize と同じ流儀）。
@@ -4403,17 +4409,22 @@ function addEdge(f,t,opts={}){
 }
 
 // ── History ──
+// v9.0.0: AI の命令（MDM）の間は snap を止め、命令の最後に 1 回だけ積む＝AI の 1 操作が Ctrl+Z 1 回で戻る。
+//   _snapMuteFirst＝命令の中で snapAsFirst（図の丸ごと入れ替え）が呼ばれた印。履歴に積む中身は snapData に切り出し
+let _snapMute=0, _snapMuteFirst=false;
+function snapData(){ return JSON.stringify({lanes:S.lanes,nodes:S.nodes,edges:S.edges,gantt:S.gantt,mindLayout:S.mindLayout,mindReserve:S.mindReserve,style:S.style,stepNums:S.stepNums,orientation:S.orientation}); }
 function snap(){
+  if(_snapMute) return;
   // v8.32（計画外の修正）: 図の向き（orientation）も持つ。従来は持たず、向きを切り替えた直後の Ctrl+Z で向きはそのまま・シェイプだけ前の向きの
   //   位置に戻って図が崩れていた（v8.31 以前から）。テキスト作図で向きだけ変わったとき（フローチャートの TD→LR）も同じ
-  const d=JSON.stringify({lanes:S.lanes,nodes:S.nodes,edges:S.edges,gantt:S.gantt,mindLayout:S.mindLayout,mindReserve:S.mindReserve,style:S.style,stepNums:S.stepNums,orientation:S.orientation});   // v8.27: デザインテンプレート・番号表示も履歴に（ステップ図の挿入で切り替わるため）   // v8.11追補: リザーブの追加・分類・削除も元に戻せるようにする
+  const d=snapData();   // v8.27: デザインテンプレート・番号表示も履歴に（ステップ図の挿入で切り替わるため）   // v8.11追補: リザーブの追加・分類・削除も元に戻せるようにする
   S.hist=S.hist.slice(0,S.hi+1); S.hist.push(d);
   if(S.hist.length>80)S.hist.shift();
   S.hi=S.hist.length-1;
 }
 // v8.32（計画外の修正）: 図を丸ごと入れ替えた直後（図種の切り替え・新規作成・インポート）は、履歴を空にして今の状態を 1 件目にする。
 //   従来は入れ替える前の履歴が残り、Ctrl+Z で前の図の中身だけが今の図種に戻っていた（restore は図種・向きを戻さない）
-function snapAsFirst(){ S.hist=[]; S.hi=-1; snap(); }
+function snapAsFirst(){ if(_snapMute){ _snapMuteFirst=true; return; } S.hist=[]; S.hi=-1; snap(); }
 function restore(d){const p=JSON.parse(d);S.lanes=p.lanes;S.nodes=p.nodes;S.edges=p.edges;if(p.gantt)S.gantt=p.gantt;if(p.mindLayout)S.mindLayout=p.mindLayout;if(Array.isArray(p.mindReserve))S.mindReserve=p.mindReserve;if('style' in p&&STYLES[p.style])S.style=p.style;if('stepNums' in p)S.stepNums=!!p.stepNums;if((p.orientation==='vertical'||p.orientation==='horizontal')&&p.orientation!==S.orientation){S.orientation=p.orientation;updateOrientBtn();updateGapBtns();}ganttMigrateColLabels();S.sel=[];S.conn=null;lanePanel();render()}   // v8.32: 向きも戻す（toggleOrientation と同じくボタンを向きに合わせる）
 function undo(){if(S.hi>0){S.hi--;restore(S.hist[S.hi])}}
 function redo(){if(S.hi<S.hist.length-1){S.hi++;restore(S.hist[S.hi])}}
@@ -4990,6 +5001,7 @@ function isReplaceableShape(t){ return t==='rect'||t==='sys_input'||t==='sys_inp
 // 配置点(x,y)に重なる「置換可能な既存ノード」を返す（なければ null）
 function replaceTargetAt(x,y,newType){
   if(!placeReplaceEnabled()) return null;
+  if(_mdmPlacing) return null;   // v9.0.0: AI の配置（MDM の node.add）は重なっていても置き換えず新しく置く
   // v8.30: 帯どうし（複数レーンプロセス ↔ 複数レーンシステム入力）は種別だけ入れ替える（ユーザー報告 2026-09-15「重ねても入れ替わらない」）。
   //   帯の x/y/w/h は fromLid/toLid/mainPos/crossX/crossW からの派生値なので、通常の置換（既定サイズに戻して中心を保つ）は使えず
   //   v8.14 から isReplaceableShape の対象外だった。帯⇔通常シェイプの相互置換は対象外のまま（幾何のモデルが違う）
@@ -14377,7 +14389,9 @@ function buildSaveHtml(name){
   const st={diagramType:S.diagramType,orientation:S.orientation,lanes:S.lanes,nodes:S.nodes,edges:S.edges,uid:S.uid,diagramName:name,gantt:S.gantt,mindLayout:S.mindLayout,gridOn:S.gridOn,style:S.style,stepNums:S.stepNums,docId:S.docId,mindBranch:S.mindBranch,mindReserve:S.mindReserve,printPaper:S.printPaper,printOrient:S.printOrient,printFitTall:S.printFitTall,printFitWide:S.printFitWide,appVer:APP_VER};   // v8.22: 改ページ計算に使う用紙   // v8.14: 保存した版番号（インポート時に旧版かどうかを判断する）   // v7.00: 方眼グリッド / v8.01: デザインテンプレート・番号バッジも保存
   const SCR='<scr'+'ipt',CSCR='</scr'+'ipt>';
   const stateJson=JSON.stringify(st).replace(new RegExp(CSCR,'gi'),'<\\/script>');
+  const _aiUnmask=mdmLiveMaskForSave();   // v9.0.0: 「AI連携」の点灯は保存ファイルに書かない（開いた直後は必ず OFF）
   let html='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+  if(_aiUnmask) _aiUnmask();
   html=html.replace(new RegExp(SCR+' id="__state__">[\\s\\S]*?'+CSCR+'\\s*','g'),'');
   html=html.replace(new RegExp(SCR+' id="swimlane-state">[\\s\\S]*?'+CSCR+'\\s*','g'),'');
   html=html.replace(/\s+data-state="[^"]*"/g,'');
@@ -15207,7 +15221,7 @@ async function expPDF(){
   let _autoNote=null, _forced=0, _pages=1, _rows=1, _cols=1;   // v8.22: 改ページ結果の控え（末尾のヒントで報告）／v8.27: 縦×横
   const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   // v8.07追補②: ヘッダーのラスタ化(await)を挟むため、ポップアップは同期のうちに開いておく（ブロック回避）。
-  const win=window.open('','_blank');
+  const win=_pdfCapture?mdmPdfWin():window.open('','_blank');   // v9.0.0: AI の書き出し（MDM の export.pdf）は印刷用 HTML を受け取るだけ
   if(!win){ hint('ポップアップがブロックされました。PDF出力にはこのサイトのポップアップを許可してください'); return; }
   try{ win.document.open(); win.document.write('<!DOCTYPE html><meta charset="utf-8"><title>'+esc(winTitle)+'</title><p style="font-family:sans-serif;color:#475569;padding:12px">PDF出力を生成しています…</p>'); win.document.close(); }catch(_){}
   // v5.00: 図のクローン（タイトル帯なし）。上部(負y)に「図面名＋日付」帯を描き、SVGごと倍率%で拡縮させる
@@ -15504,7 +15518,8 @@ function expPNG(){
   };
   img.src=url;
 }
-function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+// v9.0.0: AI の書き出し（MDM の export.*）の間はダウンロードせず Blob を受け取る（_dlCapture）
+function dl(blob,name){if(_dlCapture){_dlCapture.push({blob,name});return;}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 
 // ════════════════════════════════════════════════════════════════════════════
 //  v6.00 段階1 ＋ v6.01 段階2: ガント/工程表の Excel(.xlsx) 出力
@@ -15870,6 +15885,10 @@ function migrateLegacyEdgeRouting(savedVer){
 function importStateFromHtml(html,asked){
   const st=extractSavedState(html);
   if(!st||!Array.isArray(st.nodes)) throw new Error('編集データが見つかりません');
+  return importState(st,asked);
+}
+// v9.0.0: 状態（JSON）からの置き換えを切り出し（AI の doc.load と共用）。opt.noMarkSaved＝保存済みにしない（ファイル以外から来た内容）
+function importState(st,asked,opt){
   // 既存の図がある場合は置き換え確認（破壊的操作のため）
   if((S.nodes&&S.nodes.length)||(S.lanes&&S.lanes.length)){
     if(!asked&&!window.confirm('現在の図はインポートする内容で置き換えられます。よろしいですか？')) return false;   // v6.17追補: 取消＝タブ名称も変えない / v8.11追補: 既に4択で尋ねていれば重ねて訊かない
@@ -15906,7 +15925,7 @@ function importStateFromHtml(html,asked){
   applyDiagramType(); lanePanel(); snapAsFirst(); render();   // v8.32（計画外の修正）: 置き換え＝読み込む前の図へは Ctrl+Z で戻らない
   hint(`インポート完了（置き換え）: ${getDT().name} / レーン${S.lanes.length} / シェイプ${S.nodes.length} / 線${S.edges.length}`
        +(_dropped?` ／ 接続線の経路は最新の仕組みで引き直しました`:''));
-  markSaved();   // v8.11追補: 読み込んだ内容＝ファイルの内容なので、この時点は未保存ではない
+  if(!(opt&&opt.noMarkSaved)) markSaved();   // v8.11追補: 読み込んだ内容＝ファイルの内容なので、この時点は未保存ではない
   return true;   // v6.17追補: 取込成功（呼び出し元でタブ名称を更新）
 }
 
@@ -17005,31 +17024,32 @@ function t2dFormatChanged(){
   const fmt=document.getElementById('t2d-format').value;
   if(ta) ta.setAttribute('placeholder', t2dSampleFor(fmt));
 }
+// v9.0.0: 記法ごとの生成を画面に依存しない形に切り出し（AI の import.text と共用）。
+// v8.32（計画外の修正）: 図種が変わったときだけ、作る前の図へは Ctrl+Z で戻らない（restore は図種を戻さないので、前の図の中身が
+//   今の図種に混ざっていた）。同じ図種どうしは従来どおり Ctrl+Z で作る前に戻せる（確認の画面が無いので取り戻す手段を残す・ユーザー決定）
+const T2D_GENERATORS={
+  'mermaid-flowchart':t=>generateFromMermaid(t), 'mermaid-sequence':t=>generateFromMermaidSequence(t), 'mermaid-state':t=>generateFromMermaidState(t),
+  'mermaid-er':t=>generateFromMermaidER(t), 'mermaid-class':t=>generateFromMermaidClass(t), 'mermaid-gantt':t=>generateFromMermaidGantt(t),
+  'outline-mindmap':t=>generateFromOutline(t), 'opml-mindmap':t=>generateFromOpml(t), 'freemind-mindmap':t=>generateFromFreeMind(t),
+  'csv-orgchart':t=>generateFromOrgCsv(t), 'csv-gantt':t=>generateFromGanttCsv(t)
+};
+function text2DiagramCore(fmt,text){
+  const gen=T2D_GENERATORS[fmt];
+  if(!gen) return {ok:false,error:'未対応の記法です'};
+  const dtBefore=S.diagramType;
+  const res=gen(text);
+  if(res.ok&&S.diagramType!==dtBefore) snapAsFirst();
+  return res;
+}
 function runText2Diagram(){
   const fmt=document.getElementById('t2d-format').value;
   const text=document.getElementById('t2d-input').value;
   const msg=document.getElementById('t2d-msg');
   if(!text.trim()){ msg.style.color='#dc2626'; msg.textContent='テキストを入力してください'; return; }
   let res;
-  const dtBefore=S.diagramType;
-  try{
-    if(fmt==='mermaid-flowchart') res=generateFromMermaid(text);
-    else if(fmt==='mermaid-sequence') res=generateFromMermaidSequence(text);
-    else if(fmt==='mermaid-state') res=generateFromMermaidState(text);
-    else if(fmt==='mermaid-er') res=generateFromMermaidER(text);
-    else if(fmt==='mermaid-class') res=generateFromMermaidClass(text);
-    else if(fmt==='mermaid-gantt') res=generateFromMermaidGantt(text);
-    else if(fmt==='outline-mindmap') res=generateFromOutline(text);
-    else if(fmt==='opml-mindmap') res=generateFromOpml(text);
-    else if(fmt==='freemind-mindmap') res=generateFromFreeMind(text);
-    else if(fmt==='csv-orgchart') res=generateFromOrgCsv(text);
-    else if(fmt==='csv-gantt') res=generateFromGanttCsv(text);
-    else { msg.style.color='#dc2626'; msg.textContent='未対応の記法です'; return; }
-  }catch(e){ msg.style.color='#dc2626'; msg.textContent='生成エラー: '+e.message; return; }
+  try{ res=text2DiagramCore(fmt,text); }   // v9.0.0: 記法ごとの生成は text2DiagramCore（AI の import.text と共用）
+  catch(e){ msg.style.color='#dc2626'; msg.textContent='生成エラー: '+e.message; return; }
   if(!res.ok){ msg.style.color='#dc2626'; msg.textContent=res.error; return; }
-  // v8.32（計画外の修正）: 図種が変わったときだけ、作る前の図へは Ctrl+Z で戻らない（restore は図種を戻さないので、前の図の中身が
-  //   今の図種に混ざっていた）。同じ図種どうしは従来どおり Ctrl+Z で作る前に戻せる（確認の画面が無いので取り戻す手段を残す・ユーザー決定）
-  if(S.diagramType!==dtBefore) snapAsFirst();
   closeText2Diagram();
   let h=`生成しました: ノード${res.nodeCount} / 線${res.edgeCount}`;
   if(res.warnings&&res.warnings.length) h+=` / 警告${res.warnings.length}件（未対応記述をスキップ）`;
@@ -18026,7 +18046,866 @@ function orgFitGroups(){
   }
 }
 
+// ════════════════════════════════════════════════════════════════════════════
+//  v9.0.0: AI 連携（MCP）＝命令の登録簿 window.MDM と「AI連携」ボタンの接続
+//   ・AI（MCP サーバー）はこの登録簿だけを通してアプリを操作する。画面なし（MCP サーバーが裏で開いたページ）と
+//     開いている画面（「AI連携」ボタン → 127.0.0.1 の WebSocket）のどちらも同じ mdmRun を呼ぶ。
+//   ・命令は既存の関数を呼ぶだけ（作り直さない）。1 つの命令＝Ctrl+Z 1 回（命令の間は snap を止め、最後に 1 回だけ積む）。
+//     確認ダイアログは出さない（開いている画面で文書を置き換える命令は、未保存なら force:true が無い限り断る）。
+//   ・新しい機能を足したら、命令を足すか MDM_COVERAGE の除外表に理由つきで載せる（運用ルール・自動テストが確かめる）。
+//   ・「AI連携」が OFF の間はネットワークに一切触れない（ON の間だけ 127.0.0.1 へ接続＝運用ルールの例外）。
+// ════════════════════════════════════════════════════════════════════════════
+const MDM_PROTOCOL=1;
+const MDM_CMDS=new Map();
+let _mdmPlacing=false;   // AI の配置中＝重ねたシェイプの置き換え（replaceTargetAt）をしない
+let _mdmCtx=null;        // 実行中の命令の文脈 {live:true＝開いている画面から}
+let _mdmRefs=null;       // ops.apply の中で付けた ref（"@名前" で後の操作から参照）
+function mdmDef(name,def){ MDM_CMDS.set(name,Object.assign({name,mutates:false,history:true,params:mdmP()},def)); }
+function mdmErr(msg){ const e=new Error(msg); e.mdmUser=true; return e; }
+const mdmClone=v=>(v==null?v:JSON.parse(JSON.stringify(v)));
+// ── 入力スキーマ（JSON Schema の小さな部分集合）──
+function mdmP(props,req){ return {type:'object',properties:props||{},required:req||[],additionalProperties:false}; }
+const _mS=(d,en)=>Object.assign({type:'string',description:d},en?{enum:en}:{});
+const _mN=d=>({type:'number',description:d});
+const _mI=d=>({type:'integer',description:d});
+const _mB=d=>({type:'boolean',description:d});
+const _mA=(d,items)=>({type:'array',description:d,items:items||{}});
+const _mO=d=>({type:'object',description:d});
+const _mIds=d=>_mA(d||'対象の id の一覧',{type:'string'});
+const MDM_SIDES=['top','bottom','left','right'];
+function mdmTypeOk(t,v){
+  const ts=Array.isArray(t)?t:[t];
+  return ts.some(x=>x==='array'?Array.isArray(v):x==='object'?(typeof v==='object'&&v!==null&&!Array.isArray(v))
+    :x==='integer'?Number.isInteger(v):x==='number'?(typeof v==='number'&&isFinite(v)):typeof v===x);
+}
+function mdmCheckArgs(name,sc,args){
+  if(!args||typeof args!=='object'||Array.isArray(args)) throw mdmErr(name+': 引数はオブジェクトで渡してください');
+  for(const k of sc.required||[]) if(args[k]===undefined||args[k]===null) throw mdmErr(name+': 引数 '+k+' が必要です');
+  for(const [k,v] of Object.entries(args)){
+    const p=sc.properties[k];
+    if(!p) throw mdmErr(name+': 知らない引数 '+k+'（使える引数: '+(Object.keys(sc.properties).join(', ')||'なし')+'）');
+    if(v===null||v===undefined) continue;
+    if(p.type&&!mdmTypeOk(p.type,v)) throw mdmErr(name+': 引数 '+k+' は '+p.type+' で渡してください');
+    if(p.enum&&!p.enum.includes(v)) throw mdmErr(name+': 引数 '+k+' は '+p.enum.join(' / ')+' のどれかです');
+  }
+}
+// ── 対象を引く（見つからなければ誤り）──
+function mdmR(v){
+  if(typeof v==='string'&&v[0]==='@'){
+    const k=v.slice(1);
+    if(!_mdmRefs||!(k in _mdmRefs)) throw mdmErr('参照 '+v+' が見つかりません（先の操作に ref:"'+k+'" を付けてください）');
+    return _mdmRefs[k];
+  }
+  return v;
+}
+function mdmNode(ref){ const id=mdmR(ref); const n=S.nodes.find(x=>x.id===id); if(!n) throw mdmErr('シェイプが見つかりません: '+id); return n; }
+function mdmEdge(ref){ const id=mdmR(ref); const e=S.edges.find(x=>x.id===id); if(!e) throw mdmErr('接続線が見つかりません: '+id); return e; }
+function mdmLane(ref){
+  const v=mdmR(ref);
+  if(!usesLanes()) throw mdmErr('この図種（'+getDT().name+'）にはレーンがありません');
+  let l=null;
+  if(typeof v==='number') l=S.lanes[v]||null;
+  else l=S.lanes.find(x=>x.id===v)||S.lanes.find(x=>x.name===v)||null;
+  if(!l) throw mdmErr('レーンが見つかりません: '+v+'（id・名前・0 から数えた番号で指定）');
+  return l;
+}
+function mdmIdsOf(list,kind){
+  if(!Array.isArray(list)||!list.length) throw mdmErr('対象の id を 1 つ以上指定してください');
+  return list.map(v=>{ const id=mdmR(v); if(kind==='node') mdmNode(id); return id; });
+}
+function mdmNeed(type){ if(S.diagramType!==type) throw mdmErr('この命令は「'+((DIAGRAM_TYPES[type]||{}).name||type)+'」の図でだけ使えます（いまは「'+getDT().name+'」）'); }
+function mdmGuardReplace(a,what){
+  if(_mdmCtx&&_mdmCtx.live&&isDirty()&&!a.force)
+    throw mdmErr('画面の図に保存していない変更があるため、'+what+'できません。ユーザーに確かめてから force:true を付けてください');
+}
+function mdmWithSel(ids,fn){ const prev=S.sel; S.sel=ids.slice(); try{ return fn(); } finally{ S.sel=prev.filter(id=>S.nodes.some(n=>n.id===id)||S.edges.some(e=>e.id===id)); } }
+function mdmB64(blob){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]||''); r.onerror=()=>rej(r.error); r.readAsDataURL(blob); }); }
+// 書き出し: dl() を受け取りモードにして、ダウンロードの代わりに Blob を受け取る（expPNG は画像の読み込みを待つので来るまで待つ）
+let _dlCapture=null;
+async function mdmCapture(fn){
+  _dlCapture=[];
+  try{
+    await fn();
+    const t0=Date.now();
+    while(!_dlCapture.length&&Date.now()-t0<30000) await new Promise(r=>setTimeout(r,40));
+    if(!_dlCapture.length) throw mdmErr('書き出しの結果が得られませんでした（画面のヒント帯: '+((document.getElementById('hint')||{}).textContent||'')+'）');
+    return _dlCapture[0];
+  } finally { _dlCapture=null; }
+}
+// 印刷: expPDF の window.open を、document.write を受け取る代わりの窓に差し替える（受け取りモードの間だけ）
+let _pdfCapture=null;
+function mdmPdfWin(){ const c=_pdfCapture; return {document:{open(){c.html='';},write(s){c.html+=s;},close(){}},focus(){},print(){},close(){}}; }
+// ── 一覧（プロパティの説明）──
+const MDM_NODE_PROPS={
+  text:'表示する文字（改行は \\n）', x:'左上の x（px）', y:'左上の y（px）', w:'幅（px）', h:'高さ（px）', lid:'所属レーンの id',
+  note:'説明欄の文字（説明有シェイプ）', sections:'区画（ER のテーブル・UML のクラス・樹状図の役職と表）。[{text,style:"header"},{rows:[...],style:"list"|"table",cols}]',
+  color:'塗りの色（#rrggbb）', stroke:'枠線の色（#rrggbb）', dashed:'true で点線', fontSize:'文字の大きさ（px・既定 12・グループ枠 16）',
+  noteFontSize:'説明欄の文字の大きさ（px・既定 10）', textAlign:'left / center / right', noteAlign:'説明欄の揃え left / center / right',
+  groupId:'グループ化の id（同じ値どうしがまとめて動く）', flowId:'ステップ図の id', flowKind:'ステップ図の種類 circle / pill / chevron',
+  variant:'イベントの種類 start / mid / end', mainPos:'複数レーン系: 主軸の位置', crossX:'複数レーン系: 開始レーンの左端からの位置', crossW:'複数レーン系: 幅',
+  thick:'複数レーン系: 帯の厚み', fromLid:'複数レーン系: 開始レーン', toLid:'複数レーン系: 終了レーン', cuts:'グループ枠の切り欠き',
+  startDate:'ガント: 開始日 YYYY-MM-DD（時の目盛りは YYYY-MM-DDTHH:00）', endDate:'ガント: 終了日', date:'ガント: マイルストーンの日付',
+  progress:'ガント: 進捗 0〜100', row:'ガント: 行の順（0 から）', phaseId:'ガント: 所属フェーズの id', assignee:'ガント: 担当', desc:'ガント: 概要',
+  cells:'ガント: 追加列の本文 {列id:{r3:{v},r4:{v}}}', status:'マインドマップ: agreed / open / objection', importance:'マインドマップ: high / mid / low',
+  confidence:'マインドマップ: high / mid / low', effort:'マインドマップ: high / mid / low', collapsed:'マインドマップ: 折り畳み', branchIdx:'マインドマップ: 枝の色の番号',
+  abstract:'UML: 抽象クラス', lifelineId:'シーケンス: 活性区間が乗るライフライン', suspensions:'シーケンス: 活性区間の中断',
+  orgWrap:'樹状図: 部門枠が囲む上司の id', orgStack:'樹状図: 部下を縦に積む', busPos:'樹状図: 枝分かれ線の位置', parentId:'親の id（旧データ）',
+  manualW:'手で決めた幅（数値）', manualH:'手で決めた高さ（数値）', manualCrossMin:'手で決めた交差軸の大きさ（旧データ）'
+};
+const MDM_EDGE_PROPS={
+  label:'線の文字', fromLabel:'始点側の文字（ER のカーディナリティなど）', toLabel:'終点側の文字', fromLid:'始点のレーン（複数レーン系）', toLid:'終点のレーン（複数レーン系）',
+  fromPin:'始点の辺 {side:"top"|"bottom"|"left"|"right", frac?:0〜1}', toPin:'終点の辺', labelT:'文字の位置（線の道のりの割合 0〜1）', labelOff:'文字の線からの離れ方 {dx,dy}',
+  labelDX:'文字のずらし（旧）', labelDY:'文字のずらし（旧）', midPos:'手で動かした曲がり位置', orthoWps:'手で直した直角の経路の点', waypoints:'手で打った支点',
+  msgType:'シーケンス: sync / async / reply', msgY:'シーケンス: メッセージの高さ（y）', depType:'ガント: 依存の種類 FS / SS / FF / SF',
+  umlType:'UML: association / generalization / realization / dependency / aggregation / composition', dashed:'true で点線'
+};
+const MDM_LANE_PROPS={name:'レーン名', w:'幅（横モードは高さ・最小 100）', bg:'背景色', hd:'見出しの色'};
+const MDM_T2D_FORMATS=['mermaid-flowchart','mermaid-sequence','mermaid-state','mermaid-er','mermaid-class','mermaid-gantt','outline-mindmap','opml-mindmap','freemind-mindmap','csv-orgchart','csv-gantt'];
+function mdmMergeProps(obj,props,allowed,kind){
+  if(props==null) return;
+  if(typeof props!=='object'||Array.isArray(props)) throw mdmErr(kind+'の props はオブジェクトで渡してください');
+  for(const [k,v] of Object.entries(props)){
+    if(k==='id'||k==='type'||k==='from'||k==='to') throw mdmErr(kind+'の '+k+' は props では変えられません');
+    if(!allowed[k]) throw mdmErr(kind+'に知らないプロパティ '+k+'（使えるものは catalog.props で確かめてください）');
+    if(v===null) delete obj[k]; else obj[k]=mdmClone(v);
+  }
+}
+function mdmAllowedTypes(){
+  const t=new Set(getDT().palette||[]);
+  if(S.diagramType==='mindmap') t.add('mind_root');
+  return t;
+}
+function mdmShapeLabel(type,dt){ dt=dt||getDT(); return (dt.palLabels&&dt.palLabels[type])||(SD[type]&&SD[type].text)||type; }
+// ── 置く位置（未指定なら、そのレーン／図のいちばん下の続き）──
+function mdmDims(type){ const d=SD[type]||SD.rect; return {w:tV()?d.w:d.h,h:tV()?d.h:d.w}; }
+function mdmPlacePoint(a,type,lane){
+  const dm=mdmDims(type);
+  const w=a.w!=null?a.w:dm.w, h=a.h!=null?a.h:dm.h;
+  let cx=a.cx!=null?a.cx:(a.x!=null?a.x+w/2:null), cy=a.cy!=null?a.cy:(a.y!=null?a.y+h/2:null);
+  const V=isV();
+  if(cx!=null&&cy!=null) return {x:cx,y:cy};
+  // 交差軸（縦モード＝x）: レーンの中央／レーンの無い図は 240
+  let cross=V?cx:cy;
+  if(cross==null) cross=lane?laneX(lane.id)+lane.w/2:(usesLanes()&&S.lanes.length?laneX(S.lanes[0].id)+S.lanes[0].w/2:240);
+  // 主軸（縦モード＝y）: 同じレーン（無ければ図全体）のいちばん下の続き
+  let main=V?cy:cx;
+  if(main==null){
+    const mainLen=V?h:w;
+    const pool=S.nodes.filter(n=>!isGroupType(n.type)&&!isGanttShape(n.type)&&(!lane||n.lid===lane.id||(isCrosslaneType(n.type)&&n.fromLid&&S.lanes.findIndex(l=>l.id===n.fromLid)<=S.lanes.indexOf(lane)&&S.lanes.findIndex(l=>l.id===n.toLid)>=S.lanes.indexOf(lane))));
+    const end=pool.reduce((m,n)=>Math.max(m,V?n.y+n.h:n.x+n.w),-Infinity);
+    main=(end>-Infinity?end+40:headerSize()+40)+mainLen/2;
+  }
+  return V?{x:cross,y:main}:{x:main,y:cross};
+}
+function mdmSetText(n,text){
+  const s=String(text);
+  if(Array.isArray(n.sections)&&n.sections.length&&!n.text) n.sections[0].text=s; else n.text=s;
+}
+function mdmApplyGeom(n,a){
+  if(isCrosslaneType(n.type)&&usesLanes()){
+    if(a.x!=null||a.y!=null||a.w!=null||a.h!=null||a.cx!=null||a.cy!=null) throw mdmErr('複数レーン系の位置は props の mainPos・crossX・crossW・thick で変えてください');
+    return false;
+  }
+  let moved=false;
+  if(a.w!=null){ n.w=Math.max(8,a.w); moved=true; }
+  if(a.h!=null){ n.h=Math.max(8,a.h); moved=true; }
+  if(a.cx!=null){ n.x=a.cx-n.w/2; moved=true; }
+  if(a.cy!=null){ n.y=a.cy-n.h/2; moved=true; }
+  if(a.x!=null){ n.x=a.x; moved=true; }
+  if(a.y!=null){ n.y=a.y; moved=true; }
+  if(isGroupType(n.type)){ n.x=Math.round(n.x); n.y=Math.round(n.y); n.w=Math.round(n.w); n.h=Math.round(n.h); }   // v8.26: 枠の幾何は整数
+  // 大きさを指定した軸は「手で決めた大きさ」として控える（リサイズの確定と同じ・文字量の自動調整で縮めない）
+  if((a.w!=null||a.h!=null)&&typeof autoFitTarget==='function'&&autoFitTarget(n)){
+    const crossGiven=tV()?a.w!=null:a.h!=null, mainGiven=tV()?a.h!=null:a.w!=null;
+    if(crossGiven) n.manualW=tV()?n.w:n.h;
+    if(mainGiven) n.manualH=tV()?n.h:n.w;
+  }
+  return moved;
+}
+function mdmRelane(n){
+  if(!usesLanes()||!S.lanes.length||isFreeShape(n.type)||isCrosslaneType(n.type)) return;
+  const l=laneAt(isV()?n.x+n.w/2:n.y+n.h/2); if(l) n.lid=l.id;
+}
+function mdmGanttTaskColor(n){
+  const ph=n.phaseId?S.nodes.find(p=>p.id===n.phaseId):null;
+  if(n.type!=='gantt_task'||!ph||!ph.color) return;
+  const sib=S.nodes.find(m=>m!==n&&m.type==='gantt_task'&&m.phaseId===ph.id&&m.color);
+  n.color=sib?sib.color:ganttLighten(ph.color,0.80); n.stroke=sib&&sib.stroke?sib.stroke:ph.color;
+}
+function mdmAddGanttNode(a){
+  const g=S.gantt, t=a.type, dt=getDT(), pr=a.props||{};
+  if(t==='gantt_summary'){
+    const members=(a.members||[]).map(v=>mdmNode(v));
+    if(!members.length) throw mdmErr('フェーズ（gantt_summary）には members（タスク・マイルストーンの id）が 1 つ以上必要です');
+    members.forEach(m=>{ if(!ganttIsRowNode(m.type)) throw mdmErr('フェーズに入れられるのはタスクとマイルストーンだけです: '+m.id); });
+    const n={id:uid(),type:'gantt_summary',text:(dt.shapeTexts&&dt.shapeTexts.gantt_summary)||SD.gantt_summary.text};
+    S.nodes.push(n);
+    members.forEach(m=>{ m.phaseId=n.id; });
+    ganttPruneEmptyPhases();
+    return n;
+  }
+  let row=ganttMaxRow()+1;
+  if(a.after!=null) row=(mdmNode(a.after).row||0)+0.5;
+  else if(a.before!=null) row=(mdmNode(a.before).row||0)-0.5;
+  const n={id:uid(),type:t,row};
+  if(t==='gantt_milestone'){ n.text=dt.palLabels[t]||'マイルストーン'; n.date=pr.date||g.startDate; }
+  else {
+    n.text=(dt.shapeTexts&&dt.shapeTexts[t])||SD[t].text;
+    n.startDate=pr.startDate||g.startDate;
+    n.endDate=pr.endDate||ganttFmt(ganttAddUnit(n.startDate,4,g.scale),g.scale);
+    n.progress=0;
+  }
+  if(a.phase!=null){ const ph=mdmNode(a.phase); if(ph.type!=='gantt_summary') throw mdmErr('phase にはフェーズ（gantt_summary）の id を指定してください'); n.phaseId=ph.id; }
+  S.nodes.push(n);
+  if(n.phaseId&&!('color' in pr)) mdmGanttTaskColor(n);
+  ganttNodesSorted().forEach((nd,i)=>nd.row=i);
+  return n;
+}
+function mdmAddMindNode(a){
+  let root=mindRoot();
+  if(a.type==='mind_root'){ if(root) throw mdmErr('中心トピックは 1 つだけです（文字は node.update で変えてください）'); mindCreateRoot(); return mindRoot(); }
+  if(!root){ mindCreateRoot(); root=mindRoot(); }
+  const parent=a.parent!=null?mdmNode(a.parent):root;
+  if(!isMindShape(parent.type)) throw mdmErr('parent にはマインドマップのトピックの id を指定してください');
+  if(parent.collapsed) parent.collapsed=false;
+  const spot=mindNewChildSpot(parent,mindChildren(parent.id)), d=SD[a.type]||SD.mind_topic;
+  const n={id:uid(),type:a.type,text:d.text,x:spot.x,y:spot.y,w:d.w,h:d.h};
+  S.nodes.push(n);
+  S.edges.push({id:uid(),from:parent.id,to:n.id,label:'',fromLabel:'',toLabel:'',fromLid:null,toLid:null});
+  return n;
+}
+function mdmAddNode(a){
+  const type=a.type, allowed=mdmAllowedTypes();
+  if(!allowed.has(type)) throw mdmErr('「'+getDT().name+'」に置けない種類です: '+type+'（置けるもの: '+[...allowed].join(', ')+'）');
+  let n=null;
+  if(isGanttShape(type)) n=mdmAddGanttNode(a);
+  else if(isMindShape(type)) n=mdmAddMindNode(a);
+  else if(isCrosslaneType(type)&&usesLanes()){
+    if(S.lanes.length<2) throw mdmErr('複数レーン系を置くにはレーンが 2 本以上必要です');
+    let li=a.fromLane!=null?S.lanes.indexOf(mdmLane(a.fromLane)):(a.lane!=null?S.lanes.indexOf(mdmLane(a.lane)):0);
+    let ti=a.toLane!=null?S.lanes.indexOf(mdmLane(a.toLane)):Math.min(S.lanes.length-1,li+1);
+    if(li===ti) throw mdmErr('fromLane と toLane には別のレーンを指定してください');
+    if(li>ti){ const t=li; li=ti; ti=t; }
+    const p=mdmPlacePoint(a,type,S.lanes[li]);
+    n=addCrosslaneNode(type,S.lanes[li].id,S.lanes[ti].id,isV()?p.y:p.x);
+  } else if(type==='group_box'){
+    let x,y,w,h;
+    if(Array.isArray(a.around)&&a.around.length){
+      const ns=a.around.map(v=>mdmNode(v));
+      const x1=Math.min(...ns.map(m=>m.x)), y1=Math.min(...ns.map(m=>m.y)), x2=Math.max(...ns.map(m=>m.x+m.w)), y2=Math.max(...ns.map(m=>m.y+m.h));
+      x=x1-12; y=y1-(groupTitleH({type:'group_box'})+16); w=x2-x1+24; h=y2-y+12;
+    } else {
+      w=a.w!=null?a.w:240; h=a.h!=null?a.h:160;
+      const p=mdmPlacePoint(Object.assign({},a,{w,h}),'rect',a.lane!=null?mdmLane(a.lane):null);
+      x=a.x!=null?a.x:p.x-w/2; y=a.y!=null?a.y:p.y-h/2;
+    }
+    w=Math.max(80,w); h=Math.max(44,h);
+    n={id:uid(),type:'group_box',x:Math.round(Math.max(0,x)),y:Math.round(Math.max(headerSize(),y)),w:Math.round(w),h:Math.round(h),text:'グループ',lid:VIRTUAL_LANE.id};
+    S.nodes.push(n);
+  } else {
+    const lane=a.lane!=null?mdmLane(a.lane):null;
+    let p=mdmPlacePoint(a,type,lane);
+    if(type==='activation'){
+      const lls=S.nodes.filter(m=>m.type==='lifeline');
+      if(!lls.length) throw mdmErr('活性区間を置く前にライフラインを置いてください');
+      const ll=a.lifeline!=null?mdmNode(a.lifeline):null;
+      if(ll&&ll.type!=='lifeline') throw mdmErr('lifeline にはライフラインの id を指定してください');
+      if(ll) p={x:ll.x+ll.w/2,y:p.y};
+    }
+    const before=new Set(S.nodes.map(m=>m.id));
+    _mdmPlacing=true;
+    try{
+      if(type==='event'){
+        const v=a.variant||'start'; if(!['start','mid','end'].includes(v)) throw mdmErr('variant は start / mid / end のどれかです');
+        addNode(type,p.x,p.y,{variant:v,text:{start:'開始',mid:'中間',end:'終了'}[v]});
+      } else placeShape(type,p.x,p.y);
+    } finally { _mdmPlacing=false; }
+    n=S.nodes.find(m=>!before.has(m.id))||null;
+    if(n&&lane&&!isFreeShape(type)&&a.x==null&&a.cx==null&&a.y==null&&a.cy==null) n.lid=lane.id;
+  }
+  if(!n) throw mdmErr('シェイプを置けませんでした: '+type+'（'+((document.getElementById('hint')||{}).textContent||'')+'）');
+  if(type!=='group_box') { if(mdmApplyGeom(n,a)) mdmRelane(n); }
+  if(a.text!=null) mdmSetText(n,a.text);
+  mdmMergeProps(n,a.props,MDM_NODE_PROPS,'シェイプ');
+  if(n.type==='gantt_summary'&&a.props&&'color' in a.props) ganttSyncPhaseTaskColors(n);
+  if(ganttIsRowNode(n.type)&&a.props&&'row' in a.props) ganttNodesSorted().forEach((nd,i)=>nd.row=i);
+  return n;
+}
+function mdmUpdateNode(a){
+  const n=mdmNode(a.id), pr=a.props||{};
+  const phaseBefore=n.phaseId;
+  if(a.text!=null) mdmSetText(n,a.text);
+  let moved=mdmApplyGeom(n,a);
+  if(a.lane!=null){
+    const l=mdmLane(a.lane);
+    if(isCrosslaneType(n.type)) throw mdmErr('複数レーン系のレーンは props の fromLid・toLid で変えてください');
+    if(a.x==null&&a.cx==null&&isV()) n.x=laneX(l.id)+l.w/2-n.w/2;
+    if(a.y==null&&a.cy==null&&!isV()) n.y=laneX(l.id)+l.w/2-n.h/2;
+    n.lid=l.id; moved=false;
+  }
+  if(moved) mdmRelane(n);
+  if(a.parent!=null){
+    mdmNeed('mindmap');
+    const p=mdmNode(a.parent);
+    mindReparent(n.id,p.id);
+    if(mindParentId(n.id)!==p.id) throw mdmErr('親を付け替えられません（中心トピック・自分の子孫へは付け替えられません）');
+  }
+  mdmMergeProps(n,pr,MDM_NODE_PROPS,'シェイプ');
+  if(S.diagramType==='gantt'){
+    if('row' in pr) ganttNodesSorted().forEach((nd,i)=>nd.row=i);
+    if(n.phaseId!==phaseBefore&&!('color' in pr)) mdmGanttTaskColor(n);
+    if(n.type==='gantt_summary'&&'color' in pr) ganttSyncPhaseTaskColors(n);
+    if(n.phaseId!==phaseBefore) ganttPruneEmptyPhases();
+  }
+  if(isCrosslaneType(n.type)&&('mainPos' in pr)) n.y=n.mainPos;
+  return n;
+}
+function mdmDeleteNodes(ids){
+  if(S.diagramType==='mindmap'&&ids.some(id=>{ const n=S.nodes.find(x=>x.id===id); return n&&n.type==='mind_root'; })) throw mdmErr('中心トピックは削除できません');
+  mdmWithSel(ids,()=>delSel());
+}
+function mdmAddEdge(a){
+  if(S.diagramType==='mindmap') throw mdmErr('マインドマップの親子は node.add の parent か mind.reparent で決めます');
+  const f=mdmNode(a.from), t=mdmNode(a.to);
+  const o={noSnap:true};
+  if(a.fromLane!=null) o.fromLid=mdmLane(a.fromLane).id;
+  if(a.toLane!=null) o.toLid=mdmLane(a.toLane).id;
+  if(a.fromSide) o.fromPin={side:a.fromSide};
+  if(a.toSide) o.toPin={side:a.toSide};
+  if(S.diagramType==='sequence'){
+    o.msgType=a.msgType||'sync';
+    if(a.msgY!=null) o.msgY=a.msgY;
+    else { const mx=S.edges.reduce((m,eg)=>Math.max(m,eg.msgY||0),0); o.msgY=mx>0?mx+40:Math.max(f.y+f.h+30,t.y+t.h+30); }
+  }
+  if(S.diagramType==='uml') o.umlType=a.umlType||'association';
+  else if(a.umlType) o.umlType=a.umlType;
+  if(a.depType) o.depType=a.depType;
+  const eid=addEdge(f.id,t.id,o);
+  if(!eid) throw mdmErr(f.id===t.id?'自分自身へは線を引けません':'同じ向きの線が既にあります（'+f.id+' → '+t.id+'）');
+  const ed=S.edges.find(x=>x.id===eid);
+  ['label','fromLabel','toLabel'].forEach(k=>{ if(a[k]!=null) ed[k]=String(a[k]); });
+  if(a.dashed) ed.dashed=true;
+  mdmMergeProps(ed,a.props,MDM_EDGE_PROPS,'接続線');
+  return ed;
+}
+function mdmUpdateEdge(a){
+  const ed=mdmEdge(a.id);
+  if(a.from!=null){ const f=mdmNode(a.from); ed.from=f.id; }
+  if(a.to!=null){ const t=mdmNode(a.to); ed.to=t.id; }
+  if(ed.from===ed.to&&S.diagramType!=='sequence') throw mdmErr('自分自身へは線を引けません');
+  ['label','fromLabel','toLabel'].forEach(k=>{ if(a[k]!=null) ed[k]=String(a[k]); });
+  mdmMergeProps(ed,a.props,MDM_EDGE_PROPS,'接続線');
+  return ed;
+}
+function mdmMoveLane(l,index){
+  const from=S.lanes.indexOf(l), to=Math.max(0,Math.min(S.lanes.length-1,index));
+  if(from===to) return;
+  reorderLaneInsert(l.id,to>from?to+1:to);
+  lanePanel();
+}
+// ── ops.apply の操作 ──
+const MDM_OPS={
+  'node.add':{title:'シェイプを置く',params:mdmP({op:_mS('node.add'),ref:_mS('後の操作から "@ref" で参照する名前'),type:_mS('シェイプの種類（catalog.shapes）'),
+    text:_mS('文字'),x:_mN('左上の x'),y:_mN('左上の y'),w:_mN('幅'),h:_mN('高さ'),cx:_mN('中心の x'),cy:_mN('中心の y'),
+    lane:{type:['string','integer'],description:'置くレーン（id・名前・番号）。位置を省くとそのレーンのいちばん下の続きに置く'},
+    fromLane:{type:['string','integer'],description:'複数レーン系: 開始レーン'},toLane:{type:['string','integer'],description:'複数レーン系: 終了レーン'},
+    parent:_mS('マインドマップ: 親トピックの id（省くと中心）'),lifeline:_mS('シーケンス: 活性区間を乗せるライフラインの id'),
+    after:_mS('ガント: この行の下に入れる'),before:_mS('ガント: この行の上に入れる'),members:_mIds('ガント: フェーズに入れるタスクの id'),phase:_mS('ガント: 所属フェーズの id'),
+    variant:_mS('BPMN のイベントの種類',['start','mid','end']),around:_mIds('グループ枠: 囲むシェイプの id（位置と大きさを自動で決める）'),
+    props:_mO('そのほかのプロパティ（catalog.props の node）')},['op','type'])},
+  'node.update':{title:'シェイプを変える',params:mdmP({op:_mS('node.update'),id:_mS('シェイプの id'),text:_mS('文字'),x:_mN('左上の x'),y:_mN('左上の y'),w:_mN('幅'),h:_mN('高さ'),
+    cx:_mN('中心の x'),cy:_mN('中心の y'),lane:{type:['string','integer'],description:'移すレーン'},parent:_mS('マインドマップ: 新しい親の id'),
+    props:_mO('変えるプロパティ（null でその値を消す）')},['op','id'])},
+  'node.delete':{title:'シェイプを消す（つながる線も消える）',params:mdmP({op:_mS('node.delete'),id:_mS('シェイプの id'),ids:_mIds('シェイプの id の一覧')},['op'])},
+  'edge.add':{title:'接続線を引く',params:mdmP({op:_mS('edge.add'),ref:_mS('後の操作から "@ref" で参照する名前'),from:_mS('始点のシェイプの id'),to:_mS('終点のシェイプの id'),
+    label:_mS('線の文字'),fromLabel:_mS('始点側の文字'),toLabel:_mS('終点側の文字'),fromSide:_mS('始点の辺（省くと自動）',MDM_SIDES),toSide:_mS('終点の辺（省くと自動）',MDM_SIDES),
+    fromLane:{type:['string','integer'],description:'始点が複数レーン系のとき: どのレーンの部分から出すか'},toLane:{type:['string','integer'],description:'終点が複数レーン系のとき: どのレーンの部分へ入れるか'},
+    msgType:_mS('シーケンス: メッセージの種類',['sync','async','reply']),msgY:_mN('シーケンス: メッセージの高さ'),
+    umlType:_mS('UML: 関係の種類',['association','generalization','realization','dependency','aggregation','composition']),depType:_mS('ガント: 依存の種類',['FS','SS','FF','SF']),
+    dashed:_mB('点線にする'),props:_mO('そのほかのプロパティ（catalog.props の edge）')},['op','from','to'])},
+  'edge.update':{title:'接続線を変える',params:mdmP({op:_mS('edge.update'),id:_mS('接続線の id'),from:_mS('付け替える始点'),to:_mS('付け替える終点'),
+    label:_mS('線の文字'),fromLabel:_mS('始点側の文字'),toLabel:_mS('終点側の文字'),props:_mO('変えるプロパティ（null でその値を消す）')},['op','id'])},
+  'edge.delete':{title:'接続線を消す',params:mdmP({op:_mS('edge.delete'),id:_mS('接続線の id'),ids:_mIds('接続線の id の一覧')},['op'])},
+  'lane.add':{title:'レーンを足す',params:mdmP({op:_mS('lane.add'),ref:_mS('後の操作から "@ref" で参照する名前'),name:_mS('レーン名'),w:_mN('幅（最小 100）'),bg:_mS('背景色'),hd:_mS('見出しの色'),index:_mI('入れる位置（0 から）')},['op'])},
+  'lane.update':{title:'レーンを変える',params:mdmP({op:_mS('lane.update'),id:{type:['string','integer'],description:'レーン（id・名前・番号）'},name:_mS('レーン名'),w:_mN('幅（最小 100）'),bg:_mS('背景色'),hd:_mS('見出しの色')},['op','id'])},
+  'lane.delete':{title:'レーンを消す（中のシェイプも消え、後ろのレーンが詰まる）',params:mdmP({op:_mS('lane.delete'),id:{type:['string','integer'],description:'レーン（id・名前・番号）'}},['op','id'])},
+  'lane.move':{title:'レーンの順番を変える（中のシェイプも一緒に動く）',params:mdmP({op:_mS('lane.move'),id:{type:['string','integer'],description:'レーン（id・名前・番号）'},index:_mI('移す先の位置（0 から）')},['op','id','index'])},
+};
+function mdmOp(op){
+  if(!op||typeof op!=='object'||!MDM_OPS[op.op]) throw mdmErr('知らない操作です: '+(op&&op.op)+'（使える操作: '+Object.keys(MDM_OPS).join(', ')+'）');
+  mdmCheckArgs(op.op,MDM_OPS[op.op].params,op);
+  const ref=v=>{ if(op.ref!=null){ if(!/^[\w.\-]+$/.test(op.ref)) throw mdmErr('ref に使える文字は英数字と _ . - です'); _mdmRefs[op.ref]=v; } };
+  switch(op.op){
+    case 'node.add': { const n=mdmAddNode(op); ref(n.id); return {op:op.op,id:n.id,type:n.type}; }
+    case 'node.update': { const n=mdmUpdateNode(op); return {op:op.op,id:n.id}; }
+    case 'node.delete': { const ids=op.ids?mdmIdsOf(op.ids,'node'):(op.id!=null?[mdmNode(op.id).id]:null); if(!ids) throw mdmErr('id か ids を指定してください'); mdmDeleteNodes(ids); return {op:op.op,ids}; }
+    case 'edge.add': { const ed=mdmAddEdge(op); ref(ed.id); return {op:op.op,id:ed.id}; }
+    case 'edge.update': { const ed=mdmUpdateEdge(op); return {op:op.op,id:ed.id}; }
+    case 'edge.delete': {
+      const ids=op.ids?op.ids.map(v=>mdmEdge(v).id):(op.id!=null?[mdmEdge(op.id).id]:null); if(!ids) throw mdmErr('id か ids を指定してください');
+      const s=new Set(ids); S.edges=S.edges.filter(e=>!s.has(e.id)); S.sel=S.sel.filter(id=>!s.has(id)); return {op:op.op,ids};
+    }
+    case 'lane.add': {
+      if(!usesLanes()) throw mdmErr('この図種（'+getDT().name+'）にはレーンがありません');
+      addLane(op.name!=null?String(op.name):undefined);
+      const l=S.lanes[S.lanes.length-1];
+      if(op.bg!=null) l.bg=op.bg; if(op.hd!=null) l.hd=op.hd;
+      if(op.w!=null) l.w=Math.max(LANE_MIN_W,Math.round(op.w));
+      if(op.index!=null) mdmMoveLane(l,op.index);
+      lanePanel(); ref(l.id); return {op:op.op,id:l.id};
+    }
+    case 'lane.update': {
+      const l=mdmLane(op.id);
+      if(op.name!=null) l.name=String(op.name);
+      if(op.bg!=null) l.bg=op.bg; if(op.hd!=null) l.hd=op.hd;
+      if(op.w!=null) applyLaneWidth(l,Math.max(LANE_MIN_W,Math.round(op.w)));
+      lanePanel(); return {op:op.op,id:l.id};
+    }
+    case 'lane.delete': { const l=mdmLane(op.id); if(S.lanes.length<=1) throw mdmErr('最後の 1 本のレーンは消せません'); removeLane(l.id); return {op:op.op,id:l.id}; }
+    case 'lane.move': { const l=mdmLane(op.id); mdmMoveLane(l,op.index); return {op:op.op,id:l.id,index:S.lanes.indexOf(l)}; }
+  }
+}
+// ── 文書の取得 ──
+function mdmDocGet(a){
+  const compact=!!a.compact;
+  const nodes=S.nodes.map(n=>compact?{id:n.id,type:n.type,text:n.text,x:Math.round(n.x),y:Math.round(n.y),w:Math.round(n.w),h:Math.round(n.h),lid:n.lid}:mdmClone(n));
+  const edges=S.edges.map(e=>{
+    const o=compact?{id:e.id,from:e.from,to:e.to,label:e.label||''}:mdmClone(e);
+    if(a.routes){ const r=_edgeRouteCache[e.id]; if(r) o.route={from:[r.sx,r.sy],to:[r.ex,r.ey],points:mdmClone(r.wps)}; }
+    return o;
+  });
+  const out={appVer:APP_VER,diagramType:S.diagramType,diagramTypeName:getDT().name,orientation:S.orientation,name:exportDiagramName(),docId:S.docId||null,
+    dirty:isDirty(),uid:S.uid,canvas:{w:SVG_W,h:SVG_H},
+    lanes:S.lanes.map((l,i)=>Object.assign(mdmClone(l),{index:i,start:usesLanes()?laneX(l.id):null})),
+    nodes,edges,selection:S.sel.slice(),style:S.style,stepNums:!!S.stepNums,gridOn:!!S.gridOn,
+    print:{paper:S.printPaper,orient:S.printOrient,fitTall:S.printFitTall,fitWide:S.printFitWide}};
+  if(S.diagramType==='gantt') out.gantt=mdmClone(S.gantt);
+  if(S.diagramType==='mindmap'){ out.mindLayout=S.mindLayout; out.mindBranch=S.mindBranch; out.mindReserve=mdmClone(S.mindReserve||[]); }
+  return out;
+}
+// ── 命令 ──
+mdmDef('app.info',{title:'アプリの情報',description:'アプリの版・開いている図の種類と名前・未保存かどうか・件数・命令の数を返します。最初にこれで状態を確かめます。',
+  run:()=>({app:'MultipurposeDiagramMaker',appVer:APP_VER,protocol:MDM_PROTOCOL,diagramType:S.diagramType,diagramTypeName:getDT().name,orientation:S.orientation,
+    name:exportDiagramName(),docId:S.docId||null,dirty:isDirty(),counts:{lanes:S.lanes.length,nodes:S.nodes.length,edges:S.edges.length},
+    commands:MDM_CMDS.size,live:!!(_mdmCtx&&_mdmCtx.live),title:document.title})});
+mdmDef('catalog.diagramTypes',{title:'図種の一覧',description:'作れる図の種類（type）・名前・レーンを使うか・置けるシェイプを返します。',
+  run:()=>Object.entries(DIAGRAM_TYPES).map(([k,v])=>({type:k,name:v.name,useLanes:v.useLanes!==false,defaultLanes:v.defaultLanes||0,
+    shapes:(v.palette||[]).map(t=>({type:t,label:mdmShapeLabel(t,v)}))}))});
+mdmDef('catalog.shapes',{title:'シェイプの一覧',description:'図種ごとに置けるシェイプの種類・表示名・既定の大きさと色・性質（レーンに属す／自由配置／重ね置き など）を返します。diagramType を省くと今の図種。',
+  params:mdmP({diagramType:_mS('図種（省くと今の図種）')}),
+  run:a=>{
+    const k=a.diagramType||S.diagramType, dt=DIAGRAM_TYPES[k]; if(!dt) throw mdmErr('知らない図種です: '+k);
+    const types=(dt.palette||[]).concat(k==='mindmap'?['mind_root']:[]);
+    return types.map(t=>{ const d=SD[t]||{};
+      const kind=isCrosslaneType(t)?'crosslane（複数のレーンをまたぐ帯）':isGroupType(t)?'group（囲み枠）':isOverlayShape(t)?'overlay（重ね置き・線は避けない）'
+        :isGanttShape(t)?'gantt（行で並ぶ）':isMindShape(t)?'mindmap（親子でつながる）':isFreeShape(t)?'free（レーンに縛られない）':(dt.useLanes!==false?'lane（レーンに属す）':'shape');
+      return {type:t,label:mdmShapeLabel(t,dt),defaultText:(dt.shapeTexts&&dt.shapeTexts[t])||d.text||'',w:d.w,h:d.h,fill:d.fill||null,stroke:d.stroke||null,kind,
+        hasNote:isNoteType(t),sectioned:['entity','org_node','uml_class','uml_interface'].includes(t)};
+    });
+  }});
+mdmDef('catalog.props',{title:'プロパティの一覧',description:'シェイプ（node）・接続線（edge）・レーン（lane）で変えられるプロパティと意味、ops.apply の操作、テキスト作図の記法を返します。',
+  run:()=>({node:MDM_NODE_PROPS,edge:MDM_EDGE_PROPS,lane:MDM_LANE_PROPS,ops:Object.fromEntries(Object.entries(MDM_OPS).map(([k,v])=>[k,{title:v.title,params:v.params}])),
+    styles:Object.fromEntries(Object.entries(STYLES).map(([k,v])=>[k,v.name])),colorThemes:Object.fromEntries(Object.entries(STEP_THEMES).map(([k,v])=>[k,v.name])),
+    papers:Object.keys(PAPER_SIZES),textFormats:MDM_T2D_FORMATS})});
+mdmDef('doc.get',{title:'図の中身を取得',description:'図の中身（レーン・シェイプ・接続線・図種ごとの設定）を返します。座標は描画後の実際の値。routes:true で接続線の経路の点も、compact:true で要点だけ。',
+  params:mdmP({routes:_mB('接続線の経路の点も返す'),compact:_mB('シェイプと線を要点だけにする')}),run:a=>mdmDocGet(a)});
+mdmDef('doc.new',{title:'新しい図を作る',description:'指定した図種の新しい図に置き換えます（確認ダイアログは出しません）。lanes でレーン名を並べると既定のレーンの代わりに作ります。ガントは sample:true で見本の工程が入ります。開いている画面に保存していない変更があるときは force:true が必要です。',
+  mutates:true,params:mdmP({type:_mS('図種',Object.keys(DIAGRAM_TYPES)),name:_mS('図の名称'),orientation:_mS('向き',['vertical','horizontal']),
+    lanes:_mA('レーン名の並び（レーンを使う図種だけ）',{type:'string'}),sample:_mB('ガントの見本の工程を入れる（既定 false）'),force:_mB('保存していない変更を捨ててよい')},['type']),
+  run:a=>{
+    mdmGuardReplace(a,'新しい図を作る');
+    doSelectDiagramType(a.type);
+    if(a.type==='gantt'&&!a.sample){ S.nodes=S.nodes.filter(n=>!isGanttShape(n.type)); S.edges=[]; }
+    if(Array.isArray(a.lanes)&&usesLanes()){ S.lanes=[]; a.lanes.forEach(nm=>addLane(String(nm))); }
+    if(a.orientation&&a.orientation!==S.orientation&&a.type!=='gantt'&&a.type!=='mindmap') toggleOrientation();
+    if(a.name!=null){ S_diagramName=String(a.name); const ni=document.getElementById('diagram-name'); if(ni) ni.value=S_diagramName; }
+    lanePanel(); snapAsFirst();
+    return {diagramType:S.diagramType,lanes:S.lanes.map(l=>({id:l.id,name:l.name})),nodes:S.nodes.map(n=>({id:n.id,type:n.type,text:n.text}))};
+  }});
+mdmDef('doc.load',{title:'状態から図を読み込む',description:'doc.get や保存ファイルの状態（JSON）で図を置き換えます。読み込みはアプリの「インポート」と同じ移行処理を通ります。開いている画面に保存していない変更があるときは force:true が必要です。',
+  mutates:true,params:mdmP({state:_mO('図の状態（diagramType・lanes・nodes・edges など）'),force:_mB('保存していない変更を捨ててよい')},['state']),
+  run:a=>{
+    mdmGuardReplace(a,'読み込み');
+    const st=mdmClone(a.state);
+    if(!st||!Array.isArray(st.nodes)) throw mdmErr('state に nodes（配列）がありません');
+    if(st.diagramType&&!DIAGRAM_TYPES[st.diagramType]) throw mdmErr('知らない図種です: '+st.diagramType);
+    if(st.diagramName==null&&st.name!=null) st.diagramName=st.name;
+    importState(st,true,{noMarkSaved:true});
+    return {diagramType:S.diagramType,counts:{lanes:S.lanes.length,nodes:S.nodes.length,edges:S.edges.length}};
+  }});
+mdmDef('doc.importHtml',{title:'保存ファイルを読み込む',description:'このアプリで保存した HTML（中身の文字列）から図を取り込みます（アプリの「インポート」と同じ）。開いている画面に保存していない変更があるときは force:true が必要です。',
+  mutates:true,params:mdmP({html:_mS('保存した HTML の中身'),force:_mB('保存していない変更を捨ててよい')},['html']),
+  run:a=>{
+    mdmGuardReplace(a,'読み込み');
+    if(!importStateFromHtml(a.html,true)) throw mdmErr('読み込めませんでした');
+    return {diagramType:S.diagramType,name:exportDiagramName(),counts:{lanes:S.lanes.length,nodes:S.nodes.length,edges:S.edges.length}};
+  }});
+mdmDef('doc.saveHtml',{title:'保存する HTML を作る',description:'今の図を入れた、そのまま開ける HTML（アプリごと 1 ファイル）を返します。ファイルへ書くのは MCP サーバーの mdm_save。markSaved:true で「保存済み」にします。',
+  params:mdmP({name:_mS('図の名称（省くと今の名称）'),markSaved:_mB('保存済みにする')}),
+  run:(a,ctx)=>{
+    const t0=document.title;
+    const r=buildSaveHtml(a.name!=null?String(a.name):(exportDiagramName()||'ダイアグラム'));
+    if(ctx&&ctx.live) document.title=t0;
+    if(a.markSaved) markSaved();
+    return {fileName:r.safe+'.html',html:r.html,bytes:r.html.length};
+  }});
+mdmDef('doc.set',{title:'図の設定を変える',description:'図の名称・向き・デザイン・番号・方眼・印刷の用紙と向きとページ数・マインドマップの配置と枝の形を変えます。指定したものだけ変わります。',
+  mutates:true,params:mdmP({name:_mS('図の名称'),orientation:_mS('向き',['vertical','horizontal']),style:_mS('デザイン（catalog.props の styles）'),
+    stepNums:_mB('ステップ番号を出す'),grid:_mB('方眼を出す'),printPaper:_mS('用紙（catalog.props の papers）'),printOrient:_mS('用紙の向き',['portrait','landscape']),
+    printFitTall:{type:['integer','null'],description:'縦のページ数 1〜10（null で指定なし）'},printFitWide:{type:['integer','null'],description:'横のページ数 1〜10（null で指定なし）'},
+    mindLayout:_mS('マインドマップの配置',['radial','tree']),mindBranch:_mS('マインドマップの枝の形',['curve','straight'])}),
+  run:a=>{
+    if(a.style!=null&&!STYLES[a.style]) throw mdmErr('知らないデザインです: '+a.style+'（'+Object.keys(STYLES).join(', ')+'）');
+    if(a.printPaper!=null&&!PAPER_SIZES[a.printPaper]) throw mdmErr('知らない用紙です: '+a.printPaper);
+    if((a.mindLayout!=null||a.mindBranch!=null)) mdmNeed('mindmap');
+    if(a.orientation!=null&&a.orientation!==S.orientation){
+      if(S.diagramType==='gantt'||S.diagramType==='mindmap') throw mdmErr('この図種は向きを変えられません');
+      toggleOrientation();
+    }
+    if(a.name!=null){ onDiagramNameInput(String(a.name)); const ni=document.getElementById('diagram-name'); if(ni) ni.value=S_diagramName; }
+    if(a.style!=null) S.style=a.style;
+    if(a.stepNums!=null) S.stepNums=!!a.stepNums;
+    if(a.grid!=null&&!!a.grid!==!!S.gridOn) toggleGrid();
+    if(a.printPaper!=null) S.printPaper=a.printPaper;
+    if(a.printOrient!=null) S.printOrient=a.printOrient;
+    if('printFitTall' in a) S.printFitTall=printFitNorm(a.printFitTall);
+    if('printFitWide' in a&&S.diagramType!=='gantt') S.printFitWide=printFitNorm(a.printFitWide);
+    syncPrintPaperUI(); if(typeof syncPrintFitUI==='function') syncPrintFitUI();
+    if(a.mindLayout!=null) mindSetLayout(a.mindLayout);
+    if(a.mindBranch!=null) mindSetBranchStyle(a.mindBranch);
+    return {name:exportDiagramName(),orientation:S.orientation,style:S.style,stepNums:!!S.stepNums,grid:!!S.gridOn,
+      print:{paper:S.printPaper,orient:S.printOrient,fitTall:S.printFitTall,fitWide:S.printFitWide}};
+  }});
+mdmDef('ops.apply',{title:'シェイプ・線・レーンをまとめて操作',description:'操作の並び ops を上から順に実行します（全体で Ctrl+Z 1 回）。どれかが失敗したら全部取り消します。操作: '+Object.entries(MDM_OPS).map(([k,v])=>k+'＝'+v.title).join('／')+'。ref を付けた操作の id は後の操作から "@ref" で使えます。各操作の引数は catalog.props の ops。',
+  mutates:true,params:mdmP({ops:_mA('操作の並び（例: [{"op":"node.add","ref":"a","type":"rect","text":"受付","lane":0},{"op":"edge.add","from":"@a","to":"@b"}]）',{type:'object'})},['ops']),
+  run:a=>{
+    _mdmRefs={};
+    try{
+      const results=a.ops.map((op,i)=>{ try{ return mdmOp(op); }catch(e){ throw mdmErr('ops['+i+']（'+(op&&op.op)+'）: '+e.message); } });
+      return {results,refs:Object.assign({},_mdmRefs)};
+    } finally { _mdmRefs=null; }
+  }});
+mdmDef('edit.undo',{title:'元に戻す',description:'Ctrl+Z と同じ。1 回戻します。',mutates:true,history:false,run:()=>{ const b=S.hi; undo(); return {undone:S.hi<b,remaining:S.hi}; }});
+mdmDef('edit.redo',{title:'やり直す',description:'Ctrl+Y と同じ。1 回やり直します。',mutates:true,history:false,run:()=>{ const b=S.hi; redo(); return {redone:S.hi>b}; }});
+mdmDef('edit.select',{title:'選択する',description:'シェイプ・接続線を選択します（開いている画面で、どれのことかをユーザーに見せるとき）。空の配列で選択を外します。',
+  params:mdmP({ids:_mA('選ぶ id の一覧',{type:'string'})},['ids']),
+  run:a=>{ const ids=a.ids.map(v=>{ const id=mdmR(v); if(!S.nodes.some(n=>n.id===id)&&!S.edges.some(e=>e.id===id)) throw mdmErr('見つかりません: '+id); return id; }); S.sel=ids; render(); return {selection:S.sel.slice()}; }});
+mdmDef('edit.group',{title:'グループ化',description:'2 つ以上のシェイプをまとめて動くようにします（Ctrl+G と同じ）。',mutates:true,params:mdmP({ids:_mIds()},['ids']),
+  run:a=>{ if(!groupingAllowed()) throw mdmErr('この図種ではグループ化は使えません'); const ids=mdmIdsOf(a.ids,'node'); if(ids.length<2) throw mdmErr('2 つ以上指定してください'); mdmWithSel(ids,()=>groupSel()); return {groupId:mdmNode(ids[0]).groupId||null}; }});
+mdmDef('edit.ungroup',{title:'グループ解除',description:'指定したシェイプが入っているグループを解除します。',mutates:true,params:mdmP({ids:_mIds()},['ids']),
+  run:a=>{ const ids=mdmIdsOf(a.ids,'node'); mdmWithSel(ids,()=>ungroupSel()); return null; }});
+mdmDef('edit.setDashed',{title:'点線・実線',description:'シェイプの枠線・接続線を点線（dashed:true）か実線にします。',mutates:true,params:mdmP({ids:_mIds(),dashed:_mB('true＝点線・false＝実線')},['ids','dashed']),
+  run:a=>{ if(S.diagramType==='gantt'||S.diagramType==='mindmap') throw mdmErr('この図種では点線は使えません');
+    a.ids.forEach(v=>{ const id=mdmR(v); const t=S.nodes.find(n=>n.id===id)||S.edges.find(e=>e.id===id); if(!t) throw mdmErr('見つかりません: '+id); if(a.dashed) t.dashed=true; else delete t.dashed; }); return null; }});
+mdmDef('edit.setColor',{title:'色を変える',description:'シェイプの塗り（fill）と枠線（stroke）の色を変えます（#rrggbb・null で既定に戻す）。ガントのフェーズは配下のタスクの色も合わせます。',
+  mutates:true,params:mdmP({ids:_mIds(),fill:{type:['string','null'],description:'塗りの色'},stroke:{type:['string','null'],description:'枠線の色'}},['ids']),
+  run:a=>{ const ok=v=>v==null||/^#[0-9a-fA-F]{3,8}$/.test(v);
+    if(!ok(a.fill)||!ok(a.stroke)) throw mdmErr('色は #rrggbb で指定してください');
+    mdmIdsOf(a.ids,'node').forEach(id=>{ const n=mdmNode(id);
+      if('fill' in a){ if(a.fill==null) delete n.color; else n.color=a.fill; }
+      if('stroke' in a){ if(a.stroke==null) delete n.stroke; else n.stroke=a.stroke; }
+      if(n.type==='gantt_summary') ganttSyncPhaseTaskColors(n); }); return null; }});
+mdmDef('edit.setFontSize',{title:'文字の大きさ',description:'シェイプの文字の大きさ（px・'+FONT_MIN+'〜'+FONT_MAX+'）を変えます。説明有シェイプは field で名称（text）・説明欄（note）・両方（both・既定）を選べます。',
+  mutates:true,params:mdmP({ids:_mIds(),size:_mN('文字の大きさ（px）'),field:_mS('説明有シェイプのどの欄か',['text','note','both'])},['ids','size']),
+  run:a=>{ const v=Math.max(FONT_MIN,Math.min(FONT_MAX,Math.round(a.size)));
+    mdmIdsOf(a.ids,'node').forEach(id=>{ const n=mdmNode(id); const f=a.field||'both';
+      if(f!=='note') _fsSet(n,'text',v); if(f!=='text'&&isNoteType(n.type)) _fsSet(n,'note',v); }); return {size:v}; }});
+mdmDef('edit.setTextAlign',{title:'文字の揃え',description:'シェイプの文字を左・中央・右に揃えます。field:"note" で説明欄だけ。',mutates:true,
+  params:mdmP({ids:_mIds(),align:_mS('揃え',['left','center','right']),field:_mS('説明有シェイプのどの欄か',['text','note'])},['ids','align']),
+  run:a=>{ mdmIdsOf(a.ids,'node').forEach(id=>{ const n=mdmNode(id); if(a.field==='note') n.noteAlign=a.align; else n.textAlign=a.align; }); return null; }});
+mdmDef('edit.colorTheme',{title:'配色テーマ',description:'図の中のシェイプに配色テーマを順に当てます（'+Object.entries(STEP_THEMES).map(([k,v])=>k+'＝'+v.name).join('・')+'）。',
+  mutates:true,params:mdmP({theme:_mS('テーマ',Object.keys(STEP_THEMES))},['theme']),run:a=>{ applyColorTheme(a.theme); return null; }});
+mdmDef('edit.replaceType',{title:'シェイプの種類を入れ替える',description:'文字・色・位置を保ったまま、シェイプの種類を入れ替えます（パレットのシェイプを重ねて置いたときと同じ）。',
+  mutates:true,params:mdmP({id:_mS('シェイプの id'),type:_mS('新しい種類')},['id','type']),
+  run:a=>{ const n=mdmNode(a.id); if(!mdmAllowedTypes().has(a.type)) throw mdmErr('この図種に無い種類です: '+a.type);
+    const same=isCrosslaneType(n.type)&&isCrosslaneType(a.type)||isReplaceableShape(n.type)&&isReplaceableShape(a.type);
+    if(!same||n.type===a.type) throw mdmErr('この組み合わせは入れ替えられません: '+n.type+' → '+a.type);
+    replaceNodeType(n,a.type); return {id:n.id,type:n.type}; }});
+mdmDef('edit.duplicate',{title:'複製',description:'シェイプ（と、その間の接続線）を複製し、dx・dy だけずらします（既定 30px）。元の id → 新しい id の対応を返します。',
+  mutates:true,params:mdmP({ids:_mIds(),dx:_mN('横のずれ'),dy:_mN('縦のずれ')},['ids']),
+  run:a=>{ if(S.diagramType==='gantt'||S.diagramType==='mindmap') throw mdmErr('この図種では複製は使えません（ops.apply の node.add で足してください）');
+    const ids=mdmIdsOf(a.ids,'node'), map=duplicateNodes(ids), dx=a.dx!=null?a.dx:30, dy=a.dy!=null?a.dy:30;
+    Object.values(map).forEach(id=>{ const n=S.nodes.find(x=>x.id===id); if(!n) return; if(isCrosslaneType(n.type)){ if(n.mainPos!=null) n.mainPos+=(isV()?dy:dx); } else { n.x+=dx; n.y+=dy; mdmRelane(n); } });
+    return {idMap:map}; }});
+mdmDef('edit.replaceText',{title:'文字の置換',description:'シェイプ・説明欄・区画・接続線の文字の中の find を replace に置き換えます（検索・置換の「すべて置換」と同じ）。置き換えた件数を返します。',
+  mutates:true,params:mdmP({find:_mS('探す文字'),replace:_mS('置き換える文字'),ids:_mIds('対象を絞る id（省くと全部）')},['find','replace']),
+  run:a=>{ if(!a.find) throw mdmErr('find が空です');
+    const only=a.ids?new Set(a.ids.map(mdmR)):null; let count=0;
+    const rep=s=>{ if(typeof s!=='string'||!s.includes(a.find)) return s; count+=s.split(a.find).length-1; return s.split(a.find).join(a.replace); };
+    S.nodes.forEach(n=>{ if(only&&!only.has(n.id)) return;
+      if(n.text!=null) n.text=rep(n.text); if(n.note!=null) n.note=rep(n.note);
+      (n.sections||[]).forEach(sc=>{ if(sc.text!=null) sc.text=rep(sc.text);
+        if(Array.isArray(sc.rows)) sc.rows=sc.rows.map(r=>Array.isArray(r)?r.map(rep):rep(r)); }); });
+    S.edges.forEach(e=>{ if(only&&!only.has(e.id)) return; ['label','fromLabel','toLabel'].forEach(k=>{ if(e[k]!=null) e[k]=rep(e[k]); }); });
+    return {count}; }});
+mdmDef('layout.auto',{title:'整列',description:'メニューの「整列」と同じ。レーン図はレーンを保ったまま、つながりの順に並べ直します（マインドマップ・樹状図はそれぞれの整列）。',mutates:true,run:()=>{ autoLayout(); return null; }});
+mdmDef('layout.gapInsert',{title:'スペース挿入',description:'位置 at より先（始点が at 以上）のシェイプを size だけ押し出します。axis:"y"＝縦（下へ）・"x"＝横（右へ）。レーンをまたぐ向きでは、そのレーンの幅を広げます。',
+  mutates:true,params:mdmP({axis:_mS('向き',['x','y']),at:_mN('位置（px）'),size:_mN('広げる量（px）')},['axis','at','size']),
+  run:a=>{ if(!groupingAllowed()) throw mdmErr('この図種ではスペース挿入は使えません'); if(!(a.size>0)) throw mdmErr('size は正の数です');
+    const ln=insertGap(a.axis,a.at,Math.round(a.size)); return {lane:ln?ln.id:null}; }});
+mdmDef('layout.gapAdjust',{title:'スペース調整',description:'位置 at の両側で最も近いシェイプどうしの間隔を、既定の間隔にそろえます（詰まっていれば広げ、空きすぎなら縮める）。',
+  mutates:true,params:mdmP({axis:_mS('向き',['x','y']),at:_mN('位置（px）')},['axis','at']),
+  run:a=>{ if(!groupingAllowed()) throw mdmErr('この図種ではスペース調整は使えません');
+    const r=computeGapAdjust(a.axis,a.at);
+    if(!r||!r.A||!r.B) throw mdmErr('その位置の両側にシェイプがありません');
+    if(r.delta>0) collapseGap(a.axis,r.B.start-r.delta,r.delta,r.lane,r.A.end);
+    else if(r.delta<0) insertGap(a.axis,r.B.start,-r.delta,r.lane);
+    return {delta:-r.delta,gap:r.gap,limited:!!r.limited}; }});
+mdmDef('layout.stepFlow',{title:'ステップ図を挿入',description:'完成レイアウトのステップ図（4 ステップ）を挿入します。kind: circle＝番号サークル・pill＝ピル・chevron＝矢羽。作ったシェイプの id を返します。',
+  mutates:true,params:mdmP({kind:_mS('種類',['circle','pill','chevron'])},['kind']),
+  run:a=>{ if(!groupingAllowed()) throw mdmErr('この図種ではステップ図は使えません'); insertStepFlow(a.kind); const ids=S.sel.slice(); S.sel=[]; return {ids,flowId:(S.nodes.find(n=>n.id===ids[0])||{}).flowId||null}; }});
+mdmDef('layout.stepAdd',{title:'ステップを足す',description:'ステップ図の末尾に 1 ステップ足します。',mutates:true,params:mdmP({flowId:_mS('ステップ図の id（シェイプの flowId）')},['flowId']),
+  run:a=>{ if(!S.nodes.some(n=>n.flowId===a.flowId)) throw mdmErr('ステップ図が見つかりません: '+a.flowId); flowAddStep(a.flowId); const id=S.sel[0]; S.sel=[]; return {id}; }});
+mdmDef('layout.stepRemove',{title:'ステップを減らす',description:'ステップ図の末尾の 1 ステップを消します（1 つは残ります）。',mutates:true,params:mdmP({flowId:_mS('ステップ図の id')},['flowId']),
+  run:a=>{ if(!S.nodes.some(n=>n.flowId===a.flowId)) throw mdmErr('ステップ図が見つかりません: '+a.flowId); flowRemoveStep(a.flowId); return null; }});
+mdmDef('org.addSubordinate',{title:'部下を足す（樹状図）',description:'樹状図で、上司の下に部下の箱を足して並べ直します。新しい箱の id を返します。',mutates:true,params:mdmP({parent:_mS('上司の箱の id')},['parent']),
+  run:a=>{ mdmNeed('orgchart'); const p=mdmNode(a.parent); const before=new Set(S.nodes.map(n=>n.id)); orgAddSubordinate(p.id); const n=S.nodes.find(m=>!before.has(m.id)); return {id:n?n.id:null}; }});
+mdmDef('org.treeLayout',{title:'樹状図の整列',description:'樹状図を木の形に並べ直します。',mutates:true,run:()=>{ mdmNeed('orgchart'); orgTreeLayout(); return null; }});
+mdmDef('org.fitGroups',{title:'部門枠を合わせる（樹状図）',description:'部門枠の大きさを中の箱に合わせます。',mutates:true,run:()=>{ mdmNeed('orgchart'); orgFitGroups(); return null; }});
+mdmDef('gantt.set',{title:'工程表の設定',description:'ガント工程表の開始日・完了日・時間の目盛り・折り返し・休日・列幅・見出し欄・凡例を変えます。指定したものだけ変わります。',
+  mutates:true,params:mdmP({startDate:_mS('表示の開始日 YYYY-MM-DD'),endDate:{type:['string','null'],description:'表示の完了日（空・null で自動）'},
+    scale:_mS('時間の目盛り',['hour','day','week','month']),wrap:_mS('折り返し（時→day・日→week / month）',['off','day','week','month']),
+    holidays:_mO('休日の網掛け {sat,sun,jp}（true / false）'),colWidth:_mN('列幅（px・'+GANTT_MIN_COL_W+'〜'+GANTT_MAX_COL_W+'）'),
+    header:_mO('見出し欄 {show,collapsed,title,showDate,rows:[{label,value}],approval:{show,slots:[{role,name}]}}'),legend:_mO('凡例 {show,auto}')}),
+  run:a=>{ mdmNeed('gantt'); const g=S.gantt; ganttEnsureHeader();
+    const dOk=v=>/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(v);
+    if(a.scale!=null) ganttSetScale(a.scale);
+    if(a.startDate!=null){ if(!dOk(a.startDate)) throw mdmErr('startDate は YYYY-MM-DD です'); g.startDate=a.startDate; }
+    if('endDate' in a){ if(a.endDate&&!dOk(a.endDate)) throw mdmErr('endDate は YYYY-MM-DD です'); g.endDate=a.endDate||''; }
+    if(a.wrap!=null){ if(a.wrap!=='off'&&ganttWrapChoices(g.scale).indexOf(a.wrap)<0) throw mdmErr('この時間の目盛りでは選べない折り返しです（'+(ganttWrapChoices(g.scale).join(' / ')||'なし')+'）'); g.wrap=a.wrap; }
+    if(a.holidays){ g.holidays=g.holidays||{sat:true,sun:true,jp:true}; ['sat','sun','jp'].forEach(k=>{ if(k in a.holidays) g.holidays[k]=!!a.holidays[k]; }); }
+    if(a.colWidth!=null) g.colWidth=Math.max(GANTT_MIN_COL_W,Math.min(GANTT_MAX_COL_W,Math.round(a.colWidth)));
+    if(a.header){ const h=g.header, ok=['show','collapsed','title','showDate','rows','approval'];
+      Object.entries(a.header).forEach(([k,v])=>{ if(!ok.includes(k)) throw mdmErr('header に知らない項目 '+k+'（'+ok.join(', ')+'）');
+        if(k==='approval') h.approval=Object.assign(h.approval||{show:false,slots:[]},mdmClone(v)); else h[k]=mdmClone(v); }); }
+    if(a.legend){ const lg=g.legend; Object.entries(a.legend).forEach(([k,v])=>{ if(!['show','auto','extra','overrides'].includes(k)) throw mdmErr('legend に知らない項目 '+k); lg[k]=mdmClone(v); }); }
+    updateGanttToolbar(); return mdmClone(g); }});
+mdmDef('gantt.addColumn',{title:'工程表に列を足す',description:'情報欄に列を足します。r3Label・r4Label は上段・下段の項目名。新しい列の id を返します（本文は gantt.setCell）。',
+  mutates:true,params:mdmP({r3Label:_mS('上段の項目名'),r4Label:_mS('下段の項目名'),width:_mN('列幅（px）')}),
+  run:a=>{ mdmNeed('gantt'); const cols=ganttColList(); const col={id:'gc'+(++S.uid),width:a.width!=null?Math.max(40,Math.round(a.width)):160};
+    if(a.r3Label!=null) col.r3Label=String(a.r3Label); if(a.r4Label!=null) col.r4Label=String(a.r4Label); cols.push(col); return {id:col.id,columns:mdmClone(cols)}; }});
+mdmDef('gantt.setCell',{title:'工程表の情報欄に書く',description:'タスクの情報欄の 1 マスに書きます。col は列の id（既定の列は "c0"＝上段 概要・下段 担当）、row は r3（上段）か r4（下段）。label を渡すと列の項目名も変えます。',
+  mutates:true,params:mdmP({task:_mS('タスクの id'),col:_mS('列の id（省くと c0）'),row:_mS('段',['r3','r4']),value:_mS('本文'),label:_mS('項目名（列ごと）')},['task','row','value']),
+  run:a=>{ mdmNeed('gantt'); const n=mdmNode(a.task); if(!ganttIsRowNode(n.type)) throw mdmErr('タスクかマイルストーンの id を指定してください');
+    const colId=a.col||'c0'; if(!ganttColList().some(c=>c.id===colId)) throw mdmErr('列が見つかりません: '+colId);
+    ganttSetCell(n,colId,a.row,a.label!=null?String(a.label):ganttColLabel(colId,a.row),String(a.value)); return null; }});
+mdmDef('mind.layout',{title:'マインドマップの整列',description:'マインドマップを今の配置（放射／ツリー）で並べ直します。',mutates:true,run:()=>{ mdmNeed('mindmap'); mindLayout(); return null; }});
+mdmDef('mind.reparent',{title:'親を付け替える（マインドマップ）',description:'トピックを別の親の下へ移します（子孫ごと）。',mutates:true,params:mdmP({id:_mS('移すトピックの id'),parent:_mS('新しい親の id')},['id','parent']),
+  run:a=>{ mdmNeed('mindmap'); mdmUpdateNode({id:a.id,parent:a.parent}); return null; }});
+mdmDef('mind.setLevel',{title:'表示レベル（マインドマップ）',description:'中心から level 段目までを表示し、それより深い所を畳みます。0 で全部展開。',mutates:true,params:mdmP({level:_mI('段数（0＝全部）')},['level']),
+  run:a=>{ mdmNeed('mindmap'); mindSetLevel(Math.max(0,a.level)); return null; }});
+mdmDef('mind.setAttr',{title:'属性を付ける（マインドマップ）',description:'トピックに重要度（importance）・確度（confidence）・工数（effort）＝high / mid / low、状態（status）＝agreed / open / objection を付けます。value を空にすると外します。',
+  mutates:true,params:mdmP({ids:_mIds(),key:_mS('属性',['importance','confidence','effort','status']),value:_mS('値（空で外す）')},['ids','key','value']),
+  run:a=>{ mdmNeed('mindmap'); const okv=a.key==='status'?['agreed','open','objection']:['high','mid','low'];
+    if(a.value&&!okv.includes(a.value)) throw mdmErr(a.key+' の値は '+okv.join(' / ')+' です');
+    mdmIdsOf(a.ids,'node').forEach(id=>{ const n=mdmNode(id); if(!isMindShape(n.type)) throw mdmErr('トピックではありません: '+id); if(a.value) n[a.key]=a.value; else delete n[a.key]; }); return null; }});
+mdmDef('mind.reserveAdd',{title:'リザーブに貯める（マインドマップ）',description:'置き場所が決まらない話を右のリザーブ領域に貯めます。type: mind_topic＝問題・mind_action＝対策・mind_note＝補足情報。',
+  mutates:true,params:mdmP({text:_mS('文字'),type:_mS('種類',MR_TYPES)},['text']),
+  run:a=>{ mdmNeed('mindmap'); const it={id:uid(),text:String(a.text),type:a.type||'mind_topic'}; S.mindReserve.push(it); renderMindReserve(); return {id:it.id}; }});
+mdmDef('mind.reservePlace',{title:'リザーブから図へ置く（マインドマップ）',description:'リザーブの項目を、parent の子として図に置きます（省くと中心の子）。新しいトピックの id を返します。',
+  mutates:true,params:mdmP({id:_mS('リザーブの項目の id'),parent:_mS('親トピックの id')},['id']),
+  run:a=>{ mdmNeed('mindmap'); const it=(S.mindReserve||[]).find(r=>r.id===a.id); if(!it) throw mdmErr('リザーブの項目が見つかりません: '+a.id);
+    const n=mdmAddMindNode({type:it.type,parent:a.parent}); n.text=it.text; S.mindReserve=S.mindReserve.filter(r=>r.id!==it.id); renderMindReserve(); return {id:n.id}; }});
+mdmDef('uml.setAbstract',{title:'抽象クラス（UML）',description:'クラスを抽象クラスにする／戻します。',mutates:true,params:mdmP({ids:_mIds(),value:_mB('true＝抽象')},['ids','value']),
+  run:a=>{ mdmNeed('uml'); mdmIdsOf(a.ids,'node').forEach(id=>{ mdmNode(id).abstract=!!a.value; }); return null; }});
+mdmDef('uml.setInterface',{title:'インターフェース（UML）',description:'クラスに «interface» を付ける／外します。',mutates:true,params:mdmP({ids:_mIds(),value:_mB('true＝インターフェース')},['ids','value']),
+  run:a=>{ mdmNeed('uml'); mdmIdsOf(a.ids,'node').forEach(id=>{ const hdr=(mdmNode(id).sections||[]).find(s=>s.style==='header'); if(hdr) hdr.stereotype=a.value?'interface':null; }); return null; }});
+mdmDef('import.text',{title:'テキストから作図',description:'Mermaid（flowchart・sequence・state・er・class・gantt）・アウトライン・OPML・FreeMind・CSV（樹状図・ガント）から図を作ります（メニューの「テキスト作図」と同じ）。図が置き換わるので、開いている画面に保存していない変更があるときは force:true が必要です。',
+  mutates:true,params:mdmP({format:_mS('記法',MDM_T2D_FORMATS),text:_mS('元の文字列'),force:_mB('保存していない変更を捨ててよい')},['format','text']),
+  run:a=>{ mdmGuardReplace(a,'テキスト作図'); if(!a.text.trim()) throw mdmErr('text が空です');
+    const res=text2DiagramCore(a.format,a.text); if(!res.ok) throw mdmErr(res.error||'生成できませんでした');
+    lanePanel(); return {diagramType:S.diagramType,nodeCount:res.nodeCount,edgeCount:res.edgeCount,warnings:res.warnings||[]}; }});
+mdmDef('export.png',{title:'PNG に書き出す',description:'メニューの PNG 出力と同じ画像（2 倍の解像度・図面名の帯と凡例つき）を base64 で返します。',
+  run:async()=>{ const it=await mdmCapture(()=>expPNG()); return {fileName:it.name,mime:'image/png',base64:await mdmB64(it.blob)}; }});
+mdmDef('export.svg',{title:'SVG に書き出す',description:'図を SVG の文字列で返します。',
+  run:async()=>{ const it=await mdmCapture(()=>expSVG()); return {fileName:it.name,mime:'image/svg+xml',text:await it.blob.text()}; }});
+mdmDef('export.excel',{title:'Excel に書き出す（ガント）',description:'ガント工程表を Excel（.xlsx）にして base64 で返します。',
+  run:async()=>{ mdmNeed('gantt'); const it=await mdmCapture(()=>expExcel()); return {fileName:it.name,mime:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',base64:await mdmB64(it.blob)}; }});
+mdmDef('export.pdf',{title:'印刷用の HTML を作る（PDF）',description:'メニューの「印刷 (PDF)」と同じ印刷用の HTML（改ページ・見出しの繰り返しつき）を返します。PDF にするのは MCP サーバーの mdm_export。scale で倍率（%）、用紙とページ数は doc.set で。',
+  params:mdmP({scale:_mN('倍率（%・10〜400・既定は画面の倍率欄）')}),
+  run:async a=>{
+    const inp=document.getElementById('pdf-scale'), old=inp?inp.value:null;
+    if(a.scale!=null&&inp) inp.value=String(Math.max(10,Math.min(400,a.scale)));
+    _pdfCapture={html:''};
+    try{ await expPDF(); }
+    finally{ if(inp&&old!=null) inp.value=old; }
+    const html=_pdfCapture.html; _pdfCapture=null;
+    if(!/<\/html>\s*$/i.test(html)||/PDF出力を生成しています/.test(html)) throw mdmErr('印刷用の HTML を作れませんでした（'+((document.getElementById('hint')||{}).textContent||'')+'）');
+    const SCR='<scr'+'ipt>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};</scr'+'ipt>';
+    const paper=PAPER_SIZES[S.printPaper]||PAPER_SIZES.A4, land=S.printOrient==='landscape';
+    return {fileName:(exportDiagramName()||getDT().name||'diagram').replace(/[\\/:*?"<>|]/g,'_')+'.pdf',html:html.split(SCR).join(''),
+      paper:{name:S.printPaper,orient:S.printOrient,widthMm:land?paper[1]:paper[0],heightMm:land?paper[0]:paper[1]},hint:(document.getElementById('hint')||{}).textContent||''};
+  }});
+mdmDef('export.mindText',{title:'テキストに書き出す（マインドマップ）',description:'マインドマップを Markdown（md）・OPML（opml）・FreeMind（mm）の文字列で返します。',
+  params:mdmP({format:_mS('形式',['md','opml','mm'])},['format']),
+  run:a=>{ mdmNeed('mindmap'); const root=mindRoot(); if(!root) throw mdmErr('中心トピックがありません');
+    const tree=mindExportTree(root.id), base=(exportDiagramName()||'mindmap').replace(/[\\/:*?"<>|]/g,'_');
+    if(a.format==='opml') return {fileName:base+'.opml',mime:'text/xml',text:mindToOpml(tree)};
+    if(a.format==='mm') return {fileName:base+'.mm',mime:'text/xml',text:mindToFreeMind(tree)};
+    return {fileName:base+'.md',mime:'text/markdown',text:mindToMarkdown(tree)}; }});
+mdmDef('view.fit',{title:'全体を表示',description:'図全体が画面に入る倍率にします（開いている画面向け）。',run:()=>{ fitView(); return {zoom:zoomLevel}; }});
+mdmDef('view.zoom',{title:'表示の倍率',description:'表示の倍率を変えます（0.1〜2）。開いている画面向け。',params:mdmP({level:_mN('倍率（1＝100%）')},['level']),
+  run:a=>{ if(S.diagramType==='gantt') throw mdmErr('ガントは gantt.set の colWidth で拡大します'); zoomLevel=Math.max(0.1,Math.min(2,a.level)); applyZoom(); return {zoom:zoomLevel}; }});
+mdmDef('view.focus',{title:'シェイプを見せる',description:'シェイプを画面の中央に出して選択します（開いている画面で、どれのことかをユーザーに見せるとき）。',params:mdmP({id:_mS('シェイプの id')},['id']),
+  run:a=>{ const n=mdmNode(a.id); S.sel=[n.id]; render(); if(S.diagramType!=='gantt') centerOnRect(n); return {id:n.id}; }});
+// ── 網羅表: 画面のボタン（onclick などに書いた関数）→ 命令。命令にしないものは理由つきで除外表へ（自動テストが確かめる）──
+const MDM_COVERAGE={
+  commands:{
+    selectDiagramType:'doc.new',doSelectDiagramType:'doc.new',importFromFile:'doc.importHtml',openImportFile:'doc.importHtml',overwriteSave:'doc.saveHtml',
+    openSaveAsDialog:'doc.saveHtml',confirmSaveAs:'doc.saveHtml',onDiagramNameInput:'doc.set',toggleOrientation:'doc.set',toggleGrid:'doc.set',showDesignMenu:'doc.set',
+    toggleStepNums:'doc.set',onPrintPaperChange:'doc.set',onPrintFitChange:'doc.set',palClick:'ops.apply',palDragStart:'ops.apply',addLane:'ops.apply',removeLane:'ops.apply',
+    renameLane:'ops.apply',setLaneWidth:'ops.apply',delSel:'ops.apply',deleteGanttEdit:'ops.apply',confirmGanttEdit:'ops.apply',confirmOrgEdit:'ops.apply',
+    ganttModalAddCol:'gantt.addColumn',undo:'edit.undo',redo:'edit.redo',groupSel:'edit.group',ungroupSel:'edit.ungroup',toggleDashed:'edit.setDashed',
+    showShapeColorMenu:'edit.setColor',showFontSizeMenu:'edit.setFontSize',stepFontSize:'edit.setFontSize',applyFontSizeInput:'edit.setFontSize',setTextAlign:'edit.setTextAlign',
+    applyColorTheme:'edit.colorTheme',showStepMenu:'layout.stepFlow',insertStepFlow:'layout.stepFlow',copySelection:'edit.duplicate',replaceCurrent:'edit.replaceText',replaceAll:'edit.replaceText',
+    autoLayout:'layout.auto',gapInsertClick:'layout.gapInsert',gapDirToggle:'layout.gapInsert',gapAdjustClick:'layout.gapAdjust',orgTreeLayout:'org.treeLayout',
+    orgFitGroups:'org.fitGroups',orgAddSubordinate:'org.addSubordinate',ganttSetScale:'gantt.set',ganttSetStart:'gantt.set',ganttSetEnd:'gantt.set',ganttSetHoliday:'gantt.set',
+    ganttSetWrap:'gantt.set',ganttToggleWrap:'gantt.set',ganttToggleHead:'gantt.set',ganttHeadSet:'gantt.set',ganttHeadSet2:'gantt.set',ganttLegendSet:'gantt.set',
+    openGanttHeadEditor:'gantt.set',ganttAddColumn:'gantt.addColumn',mindLayout:'mind.layout',mindSetLayout:'doc.set',mindSetBranchStyle:'doc.set',mindSetLevel:'mind.setLevel',
+    mindSetAttr:'mind.setAttr',mindReserveAdd:'mind.reserveAdd',umlToggleAbstract:'uml.setAbstract',umlToggleInterface:'uml.setInterface',openText2Diagram:'import.text',
+    runText2Diagram:'import.text',expPNG:'export.png',expPDF:'export.pdf',expExcel:'export.excel',openMindTextExport:'export.mindText',runMindTextExport:'export.mindText',
+    fitView:'view.fit',zoomIn:'view.zoom',zoomOut:'view.zoom',showLaneColorMenu:'ops.apply',ganttRenameRow:'ops.apply',ganttDeleteRow:'ops.apply',
+    mindReserveKey:'mind.reserveAdd',t2dKey:'import.text'
+  },
+  excluded:{
+    setMode:'選択・接続・ハンドの操作モード＝人がマウスで操作するための切り替え（AI は ops.apply で直接つなぐ）',
+    toggleToolbar:'メニューバーの表示・非表示＝画面の見え方だけ',toggleSidebar:'サイドバーの表示・非表示＝画面の見え方だけ',toggleRightSidebar:'リザーブ欄の表示・非表示＝画面の見え方だけ',
+    tbScrollBy:'メニューバーの横スクロール＝画面の見え方だけ',toggleDTypeMenu:'図種メニューを開くだけ（図種は doc.new）',togglePageBreakPrev:'改ページ位置の画面表示だけ（印刷の中身は export.pdf）',
+    renderPageBreaks:'改ページ位置の再描画（倍率欄の入力に追従するだけ）',mindToggleFocus:'画面の絞り込み表示（データは変わらない）',
+    openSearch:'検索欄を開く（AI は doc.get で探す）',closeSearch:'検索欄を閉じる',searchUpdate:'検索欄の入力に追従するだけ',searchNav:'検索結果へ画面を送るだけ（AI は view.focus）',
+    save4Pick:'未保存の確認ダイアログの応答（AI は force で明示する）',hideConfirm:'確認ダイアログを閉じる',confirmYes:'確認ダイアログの「はい」（AI の命令は確認を出さない）',
+    bindPick:'上書き先のファイルを選ぶ画面（ファイルへの保存は MCP サーバーの mdm_save）',closeSaveDialog:'ダイアログを閉じる',closeText2Diagram:'ダイアログを閉じる',
+    closeOrgModal:'ダイアログを閉じる',closeMindTextExport:'ダイアログを閉じる',closeGanttModal:'ダイアログを閉じる',closeGanttHeadEditor:'ダイアログを閉じる',
+    t2dInsertSample:'テキスト作図の見本を入力欄に入れるだけ',t2dFormatChanged:'テキスト作図の入力欄の見本を切り替えるだけ',
+    pasteButtonClick:'クリップボードからの貼り付け（AI は ops.apply・edit.duplicate で作る）',toggleAiLink:'AI連携そのものの接続・切断（ユーザーが押す）',
+    svgMD:'図の上のマウス操作（配置・選択・範囲選択）＝人の手の操作（AI は ops.apply で直接作る）',svgDbl:'図の上のダブルクリック（文字の編集を開く・AI は node.update）',
+    svgRC:'図の上の右クリック（削除・取り消し・AI は node.delete）',render:'再描画だけ（命令の最後に必ず再描画する）',
+    fontSizeInputBlur:'文字サイズ欄の入力の補助（値は edit.setFontSize）',fontSizeInputBack:'文字サイズ欄の入力の補助',syncFontSizeUI:'文字サイズ欄の表示を合わせるだけ',
+    searchDragStart:'検索欄を動かすだけ',searchKey:'検索欄のキー操作（AI は edit.replaceText）'
+  }
+};
+// ── 実行 ──
+async function mdmRun(name,args,ctx){
+  const def=MDM_CMDS.get(name);
+  if(!def) return {ok:false,error:'知らない命令です: '+name+'（mdm_list_commands で一覧を確かめてください）'};
+  args=args||{};
+  const typeBefore=S.diagramType;
+  let muted=false;
+  _mdmCtx=ctx||{};
+  try{
+    mdmCheckArgs(name,def.params,args);
+    if(def.mutates){
+      if(svgEditorActive()) closeSvgEditor();
+      if(typeof hoverConn!=='undefined'&&hoverConn) endHoverConn(false);
+      S.conn=null;
+      _snapMute++; _snapMuteFirst=false; muted=true;
+    }
+    const result=await def.run(args,_mdmCtx);
+    if(muted){
+      _snapMute--; muted=false;
+      if(def.history!==false){
+        if(_snapMuteFirst){ _snapMuteFirst=false; snapAsFirst(); }
+        else if(S.hi<0||snapData()!==S.hist[S.hi]) snap();
+      }
+      _snapMuteFirst=false;
+      render(); lanePanel();
+      if(_mdmCtx.live) hint('AI が編集: '+def.title);
+    }
+    return {ok:true,result:result===undefined?null:mdmClone(result)};
+  }catch(err){
+    if(muted){
+      _snapMute--; muted=false; _snapMuteFirst=false;
+      if(def.history!==false&&S.diagramType===typeBefore&&S.hi>=0){ try{ restore(S.hist[S.hi]); }catch(_){ } }
+      try{ render(); }catch(_){ }
+    }
+    return {ok:false,error:(err&&err.message)||String(err)};
+  } finally { _mdmCtx=null; _mdmPlacing=false; _mdmRefs=null; _dlCapture=null; _pdfCapture=null; }
+}
+window.MDM={
+  protocol:MDM_PROTOCOL, appVer:APP_VER,
+  list(filter){ const f=filter?String(filter):'';
+    return [...MDM_CMDS.values()].filter(d=>!f||d.name.startsWith(f)||d.title.includes(f)||d.description.includes(f))
+      .map(d=>({name:d.name,title:d.title,description:d.description,mutates:!!d.mutates,inputSchema:d.params})); },
+  describe(name){ const d=MDM_CMDS.get(name); return d?{name:d.name,title:d.title,description:d.description,mutates:!!d.mutates,inputSchema:d.params}:null; },
+  run:mdmRun,
+  coverage:MDM_COVERAGE,
+  ops:MDM_OPS
+};
+
+// ── 「AI連携」ボタン＝開いている画面を AI に開く（127.0.0.1 の MCP サーバーへ WebSocket）──
+//   ON にした間だけ接続する。OFF・起動直後は何もつながない（URL に ?ai=1 があるときだけ開いた直後に ON）。
+//   状態は保存しない（docState に入れない・保存 HTML には OFF の見た目で書く＝mdmLiveMaskForSave）。
+const MDM_LIVE_PORT_DEFAULT=8766;
+let _mdmWs=null, _mdmLiveOn=false, _mdmRetry=0, _mdmRetryTimer=null, _mdmQueue=Promise.resolve(), _mdmWinId=null;
+function mdmLivePort(){ const m=/[?&]mdmPort=(\d{2,5})(?:&|$)/.exec(location.search); return m?+m[1]:MDM_LIVE_PORT_DEFAULT; }
+function toggleAiLink(){ if(_mdmLiveOn) mdmLiveStop(true); else mdmLiveStart(); }
+function mdmLiveStart(){ _mdmLiveOn=true; _mdmRetry=0; mdmLiveUi('connecting'); mdmLiveConnect(); }
+function mdmLiveStop(byUser){
+  _mdmLiveOn=false; clearTimeout(_mdmRetryTimer); _mdmRetryTimer=null;
+  const ws=_mdmWs; _mdmWs=null; if(ws){ try{ ws.close(); }catch(_){ } }
+  mdmLiveUi('off');
+  if(byUser) hint('AI連携を切りました');
+}
+function mdmLiveFail(){
+  mdmLiveStop(false);
+  toast('MCP サーバーが見つかりません','ng','AI（Claude など）の MCP サーバーを起動してから、もう一度「AI連携」を押してください（127.0.0.1:'+mdmLivePort()+'）');
+}
+function mdmLiveConnect(){
+  let ws;
+  try{ ws=new WebSocket('ws://127.0.0.1:'+mdmLivePort()); }catch(e){ mdmLiveFail(); return; }
+  _mdmWs=ws; let opened=false;
+  ws.onopen=()=>{
+    opened=true; _mdmRetry=0;
+    if(!_mdmWinId) _mdmWinId='w'+Math.random().toString(36).slice(2,10);
+    ws.send(JSON.stringify({type:'hello',protocol:MDM_PROTOCOL,windowId:_mdmWinId,appVer:APP_VER,diagramType:S.diagramType,
+      diagramName:exportDiagramName(),docId:S.docId||null,title:document.title}));
+    mdmLiveUi('on');
+    toast('AI連携をつなぎました');
+    hint('AI連携中: AI（MCP サーバー）がこの図を編集できます。もう一度「AI連携」を押すと切れます');
+  };
+  ws.onmessage=ev=>{
+    let m; try{ m=JSON.parse(ev.data); }catch(_){ return; }
+    if(!m||typeof m!=='object') return;
+    if(m.type==='ping'){ try{ ws.send(JSON.stringify({type:'pong'})); }catch(_){ } return; }
+    if(m.id==null||typeof m.command!=='string') return;
+    _mdmQueue=_mdmQueue.then(async()=>{
+      const r=await mdmRun(m.command,m.args||{},{live:true});
+      if(ws.readyState===1){
+        let s; try{ s=JSON.stringify(Object.assign({id:m.id},r)); }catch(e){ s=JSON.stringify({id:m.id,ok:false,error:'結果を送れませんでした: '+e.message}); }
+        ws.send(s);
+      }
+    });
+  };
+  ws.onerror=()=>{};   // 後に必ず onclose が来る＝そちらで扱う
+  ws.onclose=()=>{
+    if(_mdmWs!==ws) return;
+    _mdmWs=null;
+    if(!_mdmLiveOn) return;
+    if(!opened&&_mdmRetry===0){ mdmLiveFail(); return; }   // 最初からつながらない＝MCP サーバーが無い
+    if(_mdmRetry<5){ _mdmRetry++; mdmLiveUi('connecting'); _mdmRetryTimer=setTimeout(mdmLiveConnect,800*_mdmRetry); }
+    else { mdmLiveStop(false); toast('AI連携が切れました','ng','MCP サーバーとの接続が切れました。もう一度「AI連携」を押してください'); }
+  };
+}
+function mdmLiveUi(state){
+  const b=document.getElementById('btn-ai-link'); if(!b) return;
+  b.classList.toggle('on',state==='on');
+  b.classList.toggle('pending',state==='connecting');
+  const lbl=b.querySelector('.ai-state');
+  if(lbl) lbl.textContent=state==='on'?'接続中':state==='connecting'?'接続しています…':'';
+  b.title=state==='on'?'AI連携中（押すと切れます）。AI（MCP サーバー）がこの図を編集できます'
+    :'AI（Claude などの MCP クライアント）がこの図を編集できるようにします。押している間だけ、このパソコンの中（127.0.0.1:'+mdmLivePort()+'）の MCP サーバーへつなぎます';
+}
+// 保存 HTML（outerHTML）には OFF の見た目で書く。戻す関数を返す
+function mdmLiveMaskForSave(){
+  const b=document.getElementById('btn-ai-link'); if(!b) return null;
+  const cls=b.className, title=b.title, lbl=b.querySelector('.ai-state'), t=lbl?lbl.textContent:'';
+  mdmLiveUi('off');
+  return ()=>{ b.className=cls; b.title=title; if(lbl) lbl.textContent=t; };
+}
+
 init();
+mdmLiveUi('off');
+if(/[?&]ai=1(?:&|$)/.test(location.search)) setTimeout(mdmLiveStart,300);   // v9.0.0: URL に ?ai=1 があれば開いた直後に AI連携を ON
 </script>
 </body>
 </html>
