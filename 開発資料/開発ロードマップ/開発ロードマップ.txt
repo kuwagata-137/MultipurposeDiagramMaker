@@ -283,7 +283,7 @@
       ④「Claudeに指示する」（文章と添付資料で指示 → 反映内容・元に戻す・修正指示。12/12 追加）
       ⑤デスクトップアプリ＝Claude版（アーティファクト）と html版（だれでも・API キー）。配布/作成ツール/build.js で作る。
         html版の GitHub Pages への公開はユーザーの確認待ち
-      検証: node MCPサーバー/test/selftest.js 104 項目＋画面の操作の DOM が v8.32 と完全一致（全 10 図種）。仕様は 開発資料/AI連携仕様書.md
+      検証: node MCPサーバー/test/selftest.js 105・claudetest.js 56・disttest.js 44・sectest.js 29 項目（攻撃を防げるか。12/13 追加）＋画面の操作の DOM が v8.32 と完全一致（全 10 図種）。仕様は 開発資料/AI連携仕様書.md
       ※ 操作マニュアルは未更新（ユーザー決定）。マニュアル/作成ツール/ の版参照（capture-puppeteer.js の URL・serve.js の既定のページ・
         create-manual.js の APP_VERSION）は v8.32 のまま＝撮影と serve.js は 404。マニュアルを更新するときに v9 系へ直し、
         「AI連携」の章を足す

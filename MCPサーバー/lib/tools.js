@@ -90,8 +90,8 @@ function register(server, ctx) {
     }
     return text({
       current: ss.current, documents: docs,
-      live: ctx.live ? { status: ctx.live.status, url: ctx.live.url(), error: ctx.live.error,
-        howTo: '画面の図を AI が編集するには、ユーザーがアプリの「AI連携」ボタンを押すか、' + ctx.live.url() + ' を開きます' } : null,
+      live: ctx.live ? { status: ctx.live.status, url: ctx.live.url(), code: ctx.live.code(), error: ctx.live.error,
+        howTo: '画面の図を AI が編集するには、ユーザーがアプリの「AI連携」を押して接続コード ' + ctx.live.code() + ' を入れるか、' + ctx.live.url() + ' を開きます。接続コードと URL はユーザーにだけ伝え、ファイルや外部には書かないでください' } : null,
       allowedDirs: files.allowedDirs()
     });
   }));
@@ -134,10 +134,11 @@ function register(server, ctx) {
 
   server.registerTool('mdm_save', {
     title: '図を保存する',
-    description: '図を、そのまま開ける .html（アプリごと 1 ファイル）として保存します。path を省くと、開いたとき・前に保存したときのファイルへ上書きします。',
+    description: '図を、そのまま開ける .html（アプリごと 1 ファイル）として保存します。path を省くと、開いたとき・前に保存したときのファイルへ上書きします。ほかのファイルがある場所へは overwrite:true が必要です（先にユーザーに確かめる）。',
     inputSchema: {
       path: z.string().optional().describe('保存先（.html）'),
       name: z.string().optional().describe('図の名称（省くと今の名称）'),
+      overwrite: z.boolean().optional().describe('同じ名前のファイルに上書きしてよい（先にユーザーに確かめる）'),
       session: sessionArg
     }
   }, wrap(async (a) => {
@@ -148,7 +149,7 @@ function register(server, ctx) {
     const args = { markSaved: s.kind === 'headless' };
     if (a.name !== undefined) args.name = a.name;
     const r = must(await ss.run(s, 'doc.saveHtml', args));
-    const w = files.writeFile(target, r.html, '.html');
+    const w = files.writeFile(target, r.html, '.html', { overwrite: a.overwrite, own: d && d.filePath });
     if (d) d.filePath = w.path;
     return text({ session: s.id, path: w.path, bytes: w.bytes });
   }));
@@ -215,6 +216,7 @@ function register(server, ctx) {
       format: z.enum(['png', 'svg', 'pdf', 'xlsx', 'md', 'opml', 'mm']).describe('形式'),
       path: z.string().optional().describe('書き出す先（拡張子は自動で付く）'),
       scale: z.number().optional().describe('pdf の倍率（%・10〜400）'),
+      overwrite: z.boolean().optional().describe('同じ名前のファイルに上書きしてよい（先にユーザーに確かめる）'),
       session: sessionArg
     }
   }, wrap(async (a) => {
@@ -224,26 +226,26 @@ function register(server, ctx) {
     if (fmt === 'png') {
       const r = must(await ss.run(s, 'export.png', {}));
       const out = { session: s.id, format: fmt };
-      if (a.path) Object.assign(out, files.writeFile(a.path, Buffer.from(r.base64, 'base64'), '.png'));
+      if (a.path) Object.assign(out, files.writeFile(a.path, Buffer.from(r.base64, 'base64'), '.png', { overwrite: a.overwrite }));
       return { content: [{ type: 'text', text: JSON.stringify(out) }, { type: 'image', data: r.base64, mimeType: 'image/png' }] };
     }
     if (fmt === 'svg') {
       const r = must(await ss.run(s, 'export.svg', {}));
-      if (a.path) return text(Object.assign({ session: s.id, format: fmt }, files.writeFile(a.path, r.text, '.svg')));
+      if (a.path) return text(Object.assign({ session: s.id, format: fmt }, files.writeFile(a.path, r.text, '.svg', { overwrite: a.overwrite })));
       return text(r.text);
     }
     if (fmt === 'pdf') {
       const args = {}; if (a.scale !== undefined) args.scale = a.scale;
       const r = must(await ss.run(s, 'export.pdf', args));
       const buf = await ss.headless.pdf(r.html, r.paper);
-      return text(Object.assign({ session: s.id, format: fmt, pages: pdfPages(buf), paper: r.paper, note: r.hint }, files.writeFile(a.path, buf, '.pdf')));
+      return text(Object.assign({ session: s.id, format: fmt, pages: pdfPages(buf), paper: r.paper, note: r.hint }, files.writeFile(a.path, buf, '.pdf', { overwrite: a.overwrite })));
     }
     if (fmt === 'xlsx') {
       const r = must(await ss.run(s, 'export.excel', {}));
-      return text(Object.assign({ session: s.id, format: fmt }, files.writeFile(a.path, Buffer.from(r.base64, 'base64'), '.xlsx')));
+      return text(Object.assign({ session: s.id, format: fmt }, files.writeFile(a.path, Buffer.from(r.base64, 'base64'), '.xlsx', { overwrite: a.overwrite })));
     }
     const r = must(await ss.run(s, 'export.mindText', { format: fmt }));
-    if (a.path) return text(Object.assign({ session: s.id, format: fmt }, files.writeFile(a.path, r.text, '.' + fmt)));
+    if (a.path) return text(Object.assign({ session: s.id, format: fmt }, files.writeFile(a.path, r.text, '.' + fmt, { overwrite: a.overwrite })));
     return text(r.text);
   }));
 

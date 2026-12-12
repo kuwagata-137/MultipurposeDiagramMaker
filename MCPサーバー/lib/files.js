@@ -3,6 +3,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { appPath } = require('./app');
 
 function real(p) {
   try { return fs.realpathSync.native(p); } catch (_) { return path.resolve(p); }
@@ -43,12 +44,30 @@ function readText(p) {
   if (!fs.existsSync(abs)) throw new Error('ファイルが見つかりません: ' + abs);
   return { path: abs, text: fs.readFileSync(abs, 'utf8') };
 }
-function writeFile(p, data, ext) {
+// AI への指示書・設定・アプリ本体は、上書きを頼まれても書かない（図の書き出しで壊したり、AI への指示を書き換えたりしないように）
+const PROTECTED = new Set(['claude.md', 'claude.local.md', 'agents.md', 'gemini.md', 'skill.md', 'memory.md']);
+const written = new Set();   // このサーバーが書いたファイル＝続けて保存するときは確かめなくてよい
+function guard(abs, opt) {
+  const root = allowedDirs().filter(d => inside(d.toLowerCase(), abs.toLowerCase())).sort((a, b) => a.length - b.length)[0];
+  const parts = path.relative(root, abs).split(path.sep);
+  if (PROTECTED.has(path.basename(abs).toLowerCase())) throw new Error('AI への指示書には書き込めません: ' + abs);
+  if (parts.some(s => s.startsWith('.') || s.toLowerCase() === 'node_modules')) throw new Error('設定用のフォルダ・ファイル（名前が . で始まるものなど）には書き込めません: ' + abs);
+  if (process.platform === 'win32' && parts.some(s => s.includes(':'))) throw new Error('この名前では書き込めません: ' + abs);
+  let app = null; try { app = real(appPath()); } catch (_) {}
+  if (app && app.toLowerCase() === abs.toLowerCase()) throw new Error('アプリ本体は上書きできません: ' + abs);
+  if (fs.existsSync(abs) && !written.has(abs) && !opt.overwrite && opt.own !== abs) {
+    throw new Error('同じ名前のファイルがあります: ' + abs + '（別の名前にするか、上書きしてよいかユーザーに確かめてから overwrite:true を付けてください）');
+  }
+}
+// opt.own＝この文書を開いた・保存したファイル（そのまま上書きしてよい）／opt.overwrite＝ユーザーが上書きを認めた
+function writeFile(p, data, ext, opt = {}) {
   let abs = check(p);
   if (ext && path.extname(abs).toLowerCase() !== ext) abs += ext;
   abs = check(abs);
+  guard(abs, opt);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, data);
+  written.add(abs);
   return { path: abs, bytes: Buffer.isBuffer(data) ? data.length : Buffer.byteLength(data) };
 }
 module.exports = { allowedDirs, check, readText, writeFile };

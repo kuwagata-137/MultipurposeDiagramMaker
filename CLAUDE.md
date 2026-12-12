@@ -15,7 +15,7 @@
 
 ```
 アプリケーション本体/   diagram_vX.Y.Z.html（アプリ本体＝最新版 1 本だけ・v8.32 までは vX.YZ）
-MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.js・disttest.js）（AI 連携の MCP サーバー・v9.0.0 新設）
+MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.js・disttest.js・sectest.js）（AI 連携の MCP サーバー・v9.0.0 新設）
 配布/                   作成ツール/build.js・html版/（Claude版と html版を作る・v9.0.0 新設。作ったものは 配布/出力/＝コミットしない）
 マニュアル/             操作マニュアル（.docx・最新版 1 本）
   作成ツール/           capture-puppeteer.js（撮影）・create-manual.js（Word 生成）・manual-content.js（原稿）・serve.js（ローカル配信）
@@ -46,7 +46,7 @@ MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.
     書き出しは `dl()` の受け取り（`_dlCapture`）と印刷の窓の差し替え（`_pdfCapture`）で中身を返す。テキスト作図は
     `text2DiagramCore`、インポートは `importState` に切り出し（画面の操作も同じ関数を通る）。`MDM_COVERAGE`＝画面のボタンの関数→
     命令／除外表（理由つき）
-  - **「AI連携」ボタン**（メニューバー右端の「AI」・`toggleAiLink`）: ON の間だけ `ws://127.0.0.1:8766`（`?mdmPort=`・`?ai=1` で開いた
+  - **「AI連携」ボタン**（メニューバー右端の「AI」・`toggleAiLink`）: ON の間だけ `ws://127.0.0.1:8766`（`?mdmPort=`・`#ai=接続コード` で開いた
     直後に ON）。OFF の間はネットワークに触れない・状態は保存しない（`buildSaveHtml` の前に表示を戻す）・つながらなければトースト
     「MCP サーバーが見つかりません」。画面の図を置き換える命令は未保存なら `force:true` が要る（AI がユーザーに確かめる）
   - **MCP サーバー `MCPサーバー/`**（`server.js`＝stdio・`lib/headless.js`＝puppeteer で最新アプリを裏で開く・`lib/live.js`＝127.0.0.1:8766 の
@@ -54,7 +54,7 @@ MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.
     `MDM_ALLOWED_DIRS` だけ）。ツール 11 個＝`mdm_sessions／new／open／save／get_document／apply／list_commands／run／export／screenshot／
     close`。保存した .html は中の古いアプリでなく最新のアプリに取り込む。登録はルートの `.mcp.json`。依存に `@modelcontextprotocol/sdk`・
     `ws`・`zod`。仕様は `開発資料/AI連携仕様書.md`
-  - 検証: `node MCPサーバー/test/selftest.js`＝104 項目（全 10 図種の作成→配置→取得→Ctrl+Z 1 回→整列・書き出し 7 形式・PDF のページ数指定・
+  - 検証: `node MCPサーバー/test/selftest.js`＝105 項目（全 10 図種の作成→配置→取得→Ctrl+Z 1 回→整列・書き出し 7 形式・PDF のページ数指定・
     保存と開き直しの一致・v8.32 で保存したファイル・テキスト作図・誤り 8 種・網羅チェック 110 関数・開いている画面＝file:// と http の
     両方・OFF の間は通信 0・Ctrl+Z・force・保存 HTML に接続中が残らない・ほかのサイトからの接続を断る）＋全 10 図種の画面の操作
     （配置・接続・整列・元に戻す・テキスト作図・保存→インポート）の DOM が v8.32 と完全一致
@@ -66,6 +66,10 @@ MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.
     Claude デスクトップアプリからインストール・`desktop.fs` で直接保存）と html版（PWA・サインイン不要）を `配布/出力/`（コミットしない）に作る。
     **html版の公開（GitHub Pages・`.github/workflows/pages.yml` は手動だけ）はユーザーの承認待ち**。head・body の直下の要素は行の頭から書く
     （印 `data-mdm`）。テスト＝`claudetest.js` 56・`disttest.js` 44 項目（Claude の仕組みは代役。本物の応答とインストールは未確認）
+  - **守りの見直し**（2026-12-13・ユーザー指示「まとめて直して」）: 攻撃を実際に試すと、配列に包んだ HTML で検査をすり抜けて API キーを持ち出せた等
+    3 つの穴があった → `sanitizeDoc` は値の種類まで見る・保存データの `<` は `\u003c`・「AI連携」は**接続コード**（8 文字・起動ごと）・MCP は既にある別の
+    ファイルを `overwrite:true` なしで上書きしない（`CLAUDE.md` や `.` 始まりは常に不可）・html版の CSP はアプリに書いてある処理だけをハッシュで許可。
+    **`onclick="…"` に変わる値を埋め込まない（`data-…` から読む）**。もらった図は「インポート」で開く。テスト＝`sectest.js` 29 項目
   - **操作マニュアルは未更新**（ユーザー決定）＝`マニュアル/作成ツール/` の版参照は v8.32 のまま（撮影と serve.js は 404）。マニュアルを
     更新するときに直す
 - **ディレクトリ構成の整理＋操作マニュアルを v8.32 版に更新（2026-10-15・版番据置＝アプリ本体は変更なし）**（ユーザー依頼「使用説明書を最新の

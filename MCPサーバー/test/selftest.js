@@ -217,18 +217,20 @@ async function main() {
     check('AI連携 OFF の間は通信しない', wsCount === 0 && netCount === 0, { wsCount, netCount });
     await pf.click('.dtype-card'); await sleep(300);   // 起動直後の「新規作成」で図種を選んでから（ダイアログがボタンを覆っている）
     await pf.click('#btn-ai-link');
+    await pf.type('#ai-code-input', 'AAAA-AAAA'); await pf.keyboard.press('Enter'); await sleep(800);
+    check('違う接続コードではつながらず、入力し直せる', wsCount === 1 && await pf.evaluate(() => !!document.getElementById('ai-code-modal') && !document.getElementById('btn-ai-link').classList.contains('on')));
+    await pf.type('#ai-code-input', sessions0.live.code.toLowerCase()); await pf.keyboard.press('Enter');
     await sleep(1200);
-    check('file:// の画面がつながる（Origin null）', wsCount === 1 && await pf.$eval('#btn-ai-link', el => el.classList.contains('on')));
-    // (b) サーバーが配るアプリを ?ai=1 で開く
+    check('file:// の画面がつながる（Origin null・接続コード）', wsCount === 2 && await pf.$eval('#btn-ai-link', el => el.classList.contains('on')));
+    // (b) サーバーが配るアプリを、接続コードつきの URL で開く
     const pl = await b.newPage(); pl.on('dialog', d => d.accept());
     await pl.setViewport({ width: 1440, height: 900 });
-    await pl.goto('http://127.0.0.1:' + PORT + '/?ai=1&mdmPort=' + PORT);
+    await pl.goto(sessions0.live.url);
     await sleep(1500);
     const ss1 = J(await call('mdm_sessions', {}));
     const lives = ss1.documents.filter(d => d.kind === 'live');
     check('2 つの画面が一覧に出る', lives.length === 2, lives.map(x => x.session));
-    const liveId = lives.find(d => d.title && !/mdmPort/.test(d.title)) ? null : null; void liveId;
-    // ?ai=1 で開いた方（http）の windowId を画面から読む
+    // URL で開いた方（http）の windowId を画面から読む
     const wid = await pl.evaluate(() => _mdmWinId);
     const L = 'live:' + wid;
     const nw = await call('mdm_new', { session: L, type: 'swimlane', lanes: ['受付', '審査'], name: '画面の図' });

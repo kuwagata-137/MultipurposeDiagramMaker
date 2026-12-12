@@ -40,19 +40,42 @@ function buildClaude(html, version) {
     '<script data-mdm="host" type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>');
 }
 
-// html版は、通信できる相手をページ自身にも守らせる（API キーを扱うため）
-const CSP = ["default-src 'none'", "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com blob:", "style-src 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
-  "connect-src 'self' blob: data: https://api.anthropic.com https://cdnjs.cloudflare.com", "worker-src 'self' blob:", "manifest-src 'self'", "base-uri 'none'", "form-action 'none'"].join('; ');
+// html版は、動かしてよい処理と通信できる相手をページ自身にも守らせる（API キーを扱うため）。
+//   処理は「アプリに最初から書いてあるもの」だけ（1 つずつハッシュで指定）＝図に仕込まれた処理は、画面に入り込んでも動かない。
+//   そのため、アプリの onclick="…" などには変わる値を埋め込まない（埋め込むと、ここで止まる）。値は data-… から読む。
+//   PDF はそのまま API に送るので、cdnjs（pdf.js）は要らない＝許可しない
+const sha = s => "'sha256-" + crypto.createHash('sha256').update(s, 'utf8').digest('base64') + "'";
+function scriptSrc(html) {
+  const set = new Set();
+  const blocks = [...html.matchAll(/^<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gm)].map(m => m[1]);
+  blocks.forEach(b => set.add(sha(b)));
+  const pr = /const PRINT_SCRIPT='([^'\\]+)';/.exec(html);
+  if (!pr) throw new Error('印刷の窓の処理（PRINT_SCRIPT）が見つかりません');
+  set.add(sha(pr[1]));   // 印刷の窓は、開いた画面の CSP を引き継ぐ
+  const lib = html.indexOf('<script id="exceljs-lib">'), libEnd = html.indexOf('</script>', lib);
+  const own = html.slice(0, lib) + html.slice(libEnd);
+  for (const m of own.matchAll(/[\s"](on[a-z]+)="([^"]*)"/g)) {
+    if (/\$\{|\\|&/.test(m[2])) throw new Error('画面の処理に変わる値が埋め込まれています（data-… から読む形に直す）: ' + m[0].slice(0, 120));
+    set.add(sha(m[2]));
+  }
+  const setOn = [...own.matchAll(/setAttribute\('on[a-z]+',('[^'\\]*'\))?/g)];
+  setOn.forEach(m => { if (!m[1]) throw new Error('画面の処理に変わる値が埋め込まれています: ' + own.slice(m.index, m.index + 100)); set.add(sha(m[1].slice(1, -2))); });
+  return "script-src 'self' 'unsafe-hashes' " + [...set].join(' ');
+}
+const csp = html => ["default-src 'none'", scriptSrc(html), "style-src 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
+  "connect-src 'self' blob: data: https://api.anthropic.com", "worker-src 'self'", "manifest-src 'self'", "base-uri 'none'", "form-action 'none'"].join('; ');
 function buildWeb(html) {
+  const boot = "window.MDM_HOST='web';if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});";
+  html = html.replace(/\n$/, '') + '\n';
   const h = (tag, attrs) => '<' + tag + ' data-mdm="host" ' + attrs + '>';
   return insertAfterTitle(html, [
-    h('meta', 'http-equiv="Content-Security-Policy" content="' + CSP + '"'),
+    h('meta', 'http-equiv="Content-Security-Policy" content="' + csp(html + '\n<script data-mdm="host">' + boot + '</script>\n') + '"'),
     h('meta', 'name="description" content="スイムレーン図・フローチャート・ガント工程表・マインドマップなどの業務図を、ブラウザだけで作れる無料のエディター。"'),
     h('meta', 'name="theme-color" content="#0f172a"'),
     h('link', 'rel="manifest" href="manifest.webmanifest"'),
     h('link', 'rel="icon" href="icon-192.png" type="image/png"'),
     h('link', 'rel="apple-touch-icon" href="icon-192.png"'),
-    '<script data-mdm="host">window.MDM_HOST=\'web\';if(\'serviceWorker\' in navigator)addEventListener(\'load\',function(){navigator.serviceWorker.register(\'sw.js\').catch(function(){})});</script>',
+    '<script data-mdm="host">' + boot + '</script>',
   ].join('\n'));
 }
 

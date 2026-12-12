@@ -32,6 +32,12 @@ class Headless {
     return this._browser;
   }
 
+  // 裏で開くページは、アプリ本体とページの中のデータしか読まない＝開いた図に何が書かれていても外へ通信できない
+  async offline(page, allow) {
+    await page.setRequestInterception(true);
+    page.on('request', r => { (/^(data|blob|about):/.test(r.url()) || r.url() === allow ? r.continue() : r.abort()).catch(() => {}); });
+  }
+
   // 新しいページでアプリを開き、MDM が使えるようになるまで待つ
   async openPage() {
     const b = await this.browser();
@@ -39,7 +45,9 @@ class Headless {
     await page.setViewport({ width: 1440, height: 900 });
     page.on('dialog', d => d.accept().catch(() => {}));   // 画面なしでは確認ダイアログに答える人がいない（MDM の命令は確認を出さない）
     page.on('pageerror', e => this.log('ページのエラー: ' + e.message));
-    await page.goto(pathToFileURL(appPath()).href, { waitUntil: 'load' });
+    const url = pathToFileURL(appPath()).href;
+    await this.offline(page, url);
+    await page.goto(url, { waitUntil: 'load' });
     await page.waitForFunction(() => window.MDM && typeof window.MDM.run === 'function', { timeout: 30000 });
     return page;
   }
@@ -53,6 +61,8 @@ class Headless {
     const b = await this.browser();
     const page = await b.newPage();
     try {
+      await page.setJavaScriptEnabled(false);   // 印刷用の HTML は中身だけが要る（中の処理は動かさない）
+      await this.offline(page, null);
       await page.setContent(html, { waitUntil: 'load', timeout: 60000 });
       await page.evaluate(() => Promise.all([...document.images].map(img => img.complete ? null : new Promise(r => { img.onload = img.onerror = r; }))));
       const opt = { printBackground: true, preferCSSPageSize: true };

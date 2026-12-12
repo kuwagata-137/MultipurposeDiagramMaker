@@ -1,5 +1,5 @@
 // html版をオフラインでも開けるようにする。つながっているときは必ず最新のページを使い、つながらないときだけ控えを使う。
-//   Anthropic の API や cdnjs への通信には触れない（同じ場所のファイルだけを扱う）。
+//   Anthropic の API への通信には触れない（同じ場所のファイルだけを扱う）。
 const CACHE = '__CACHE__';
 const FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
