@@ -15,7 +15,8 @@
 
 ```
 アプリケーション本体/   diagram_vX.Y.Z.html（アプリ本体＝最新版 1 本だけ・v8.32 までは vX.YZ）
-MCPサーバー/            server.js・lib/・test/selftest.js（AI 連携の MCP サーバー・v9.0.0 新設）
+MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.js・disttest.js）（AI 連携の MCP サーバー・v9.0.0 新設）
+配布/                   作成ツール/build.js・Web版/（Claude版と Web版を作る・v9.0.0 新設。作ったものは 配布/出力/＝コミットしない）
 マニュアル/             操作マニュアル（.docx・最新版 1 本）
   作成ツール/           capture-puppeteer.js（撮影）・create-manual.js（Word 生成）・manual-content.js（原稿）・serve.js（ローカル配信）
 開発資料/
@@ -57,6 +58,14 @@ MCPサーバー/            server.js・lib/・test/selftest.js（AI 連携の M
     保存と開き直しの一致・v8.32 で保存したファイル・テキスト作図・誤り 8 種・網羅チェック 110 関数・開いている画面＝file:// と http の
     両方・OFF の間は通信 0・Ctrl+Z・force・保存 HTML に接続中が残らない・ほかのサイトからの接続を断る）＋全 10 図種の画面の操作
     （配置・接続・整列・元に戻す・テキスト作図・保存→インポート）の DOM が v8.32 と完全一致
+  - **「Claudeに指示する」**（2026-12-12・ユーザー指示）: 見出しバーの `#btn-claude` → 右の欄 `#claude-panel`（指示・添付資料・Ctrl+Enter）。Claude の答え＝命令の
+    並びを `clApply` が `mdmRun` で実行（1 指示＝Ctrl+Z 1 回・失敗は全部取り消して 1 回だけ直させる）、反映内容は前後の図の比較 `clDiff`・
+    「元に戻す」・続けて修正指示。送り先は Claude版＝`sample`（使う人の利用枠）／ほか＝使う人の API キー。キーと会話は保存ファイルに入れない。
+    外から来た図は `sanitizeDoc` を通す
+  - **配布の形 `HOST`**（file／claude／web・同日）: もとの HTML は 1 本のまま `node 配布/作成ツール/build.js` で Claude版（アーティファクト＝
+    Claude デスクトップアプリからインストール・`desktop.fs` で直接保存）と Web版（PWA・サインイン不要）を `配布/出力/`（コミットしない）に作る。
+    **Web版の公開（GitHub Pages・`.github/workflows/pages.yml` は手動だけ）はユーザーの承認待ち**。head・body の直下の要素は行の頭から書く
+    （印 `data-mdm`）。テスト＝`claudetest.js` 56・`disttest.js` 44 項目（Claude の仕組みは代役。本物の応答とインストールは未確認）
   - **操作マニュアルは未更新**（ユーザー決定）＝`マニュアル/作成ツール/` の版参照は v8.32 のまま（撮影と serve.js は 404）。マニュアルを
     更新するときに直す
 - **ディレクトリ構成の整理＋操作マニュアルを v8.32 版に更新（2026-10-15・版番据置＝アプリ本体は変更なし）**（ユーザー依頼「使用説明書を最新の
@@ -1425,4 +1434,4 @@ MCPサーバー/            server.js・lib/・test/selftest.js（AI 連携の M
   （手元で作った図・スクリーンショット・PDF）はコミットしない。参考資料の PDF と `screenshots/` は
   `.gitignore` で除外済み。
 - 設計方針: 単一HTMLファイル完結／コアエンジン共通化／既存図種の後方互換を維持。例外は「AI連携」ON の間だけの
-  127.0.0.1 への接続（v9.0.0・ユーザー決定）。
+  127.0.0.1 への接続と、「Claudeに指示」を押したときの Anthropic への送信（v9.0.0・ユーザー決定。詳細は運用ルール）。

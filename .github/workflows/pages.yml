@@ -1,0 +1,25 @@
+# Web版を GitHub Pages に公開する。自動では動かない（Actions の画面で「Run workflow」を押したときだけ）。
+#   初回だけ、リポジトリの Settings → Pages → Source を「GitHub Actions」にしておく。
+name: Web版を公開
+on: workflow_dispatch
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node 配布/作成ツール/build.js
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: 配布/出力/Web版 }
+      - id: deployment
+        uses: actions/deploy-pages@v4

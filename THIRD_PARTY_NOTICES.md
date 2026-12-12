@@ -32,3 +32,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## PDF.js 3.11.174（同梱していません）
+
+「Claudeに指示する」に PDF を添付したとき、必要な場合だけ https://cdnjs.cloudflare.com から読み込みます。
+
+- 入手元: https://github.com/mozilla/pdf.js
+- ライセンス: Apache License 2.0

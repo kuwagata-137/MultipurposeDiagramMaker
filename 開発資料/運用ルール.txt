@@ -16,6 +16,13 @@
     同じパソコンの MCP サーバー（127.0.0.1:8766）へ WebSocket で接続してよい。既定は OFF・
     OFF の間はネットワークに一切触れない・接続先は 127.0.0.1 だけ（インターネットには出ない）・
     ON の状態は保存しない（保存した HTML を開いても接続しない）。詳しくは 開発資料/AI連携仕様書.md。
+  ※ 例外 2（v9.0.0・2026-12-12 ユーザー指示「Claudeに指示する」）: 利用者が「Claudeに指示」を押したときだけ、
+    api.anthropic.com（利用者自身の API キー）へ指示・図の中身・添付資料を送ってよい。PDF を添付したときだけ
+    cdnjs.cloudflare.com から pdf.js を読み込む場合がある（改ざん検査＝SRI つき）。開いただけ・図を作るだけでは通信しない。
+    API キーと会話は保存ファイル・履歴に入れない。これ以外の通信先を足すときはユーザーに確認する。
+  ※ 配布の形（v9.0.0）: もとは アプリケーション本体/ の 1 本だけ。Claude版・Web版は 配布/作成ツール/build.js で
+    そこから作る（作ったものは 配布/出力/＝コミットしない。手で直さない）。3 つの形の違いはアプリの中の HOST で分ける。
+    Web版の公開（GitHub Pages）は、ユーザーの承認を得てから行う。
 
 【ファイル構成】（2026-10-15 にフォルダへ整理・ユーザー指示）
   アプリケーション本体/
@@ -29,7 +36,11 @@
                            Word 生成（create-manual.js）・ローカル配信（serve.js）
   MCPサーバー/           : AI（Claude など）がアプリの機能を使うための MCP サーバー（v9.0.0 新設）
     server.js・lib/      : 入口と本体（画面なし＝puppeteer／開いている画面＝127.0.0.1:8766）
-    test/selftest.js     : 自動テスト（node MCPサーバー/test/selftest.js）
+    test/                : 自動テスト（node で実行）。selftest.js＝MCP と網羅チェック・claudetest.js＝「Claudeに指示する」・
+                           disttest.js＝Claude版と Web版。アプリ本体を変えたら 3 つとも通す
+  配布/                  : Claude版・Web版を作る道具（v9.0.0 新設）
+    作成ツール/build.js  : アプリ本体から 配布/出力/ に 2 つを作る（--icons でアイコンも作り直す）
+    Web版/               : Web版に添えるファイル（manifest.webmanifest・sw.js・アイコン）
   開発資料/
     運用ルール.txt       : 本ファイル（運用・開発ルール）
     改修仕様書.md        : アプリを改修するときに読む仕様（コードの索引・改修の決まりごと。
@@ -45,7 +56,8 @@
       開発ロードマップ.txt : 開発計画（全体計画・設計方針・索引・現行ステータス）
                            ※ 2026-06-15 再編で、全ての詳細計画をバージョン別アーカイブへ分離。
       開発ロードマップ_v2_Tier1.txt 〜 _v8_マインドマップ.txt : 版ごとの詳細計画（完了・保管）
-  （ルート）README.md・CLAUDE.md・THIRD_PARTY_NOTICES.md・package.json・.gitignore・.mcp.json（MCP サーバーの登録）
+  （ルート）README.md・CLAUDE.md・THIRD_PARTY_NOTICES.md・package.json・.gitignore・.mcp.json（MCP サーバーの登録）・
+          .github/workflows/pages.yml（Web版の公開。手で動かしたときだけ）
 
 ================================================================================
   運用ルール
