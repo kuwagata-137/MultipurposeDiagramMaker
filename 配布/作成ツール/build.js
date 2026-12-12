@@ -66,7 +66,7 @@ async function icons(file) {
 }
 
 async function build() {
-  const src = source(), html = fs.readFileSync(src.file, 'utf8');
+  const src = source(), html = fs.readFileSync(src.file, 'utf8').replace(/\r\n/g, '\n');   // Windows で取り出すと CRLF になる
   if (process.argv.includes('--icons')) await icons(src.file);
   const cdir = path.join(OUT, 'Claude版'), wdir = path.join(OUT, 'Web版');
   for (const d of [cdir, wdir]) fs.mkdirSync(d, { recursive: true });
