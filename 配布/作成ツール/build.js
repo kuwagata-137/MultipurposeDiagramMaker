@@ -1,10 +1,10 @@
 // 配布用のファイルを作る（v9.0.0 から）。もとは アプリケーション本体/diagram_v*.html の 1 本だけで、ここで中身は変えない。
-//   node 配布/作成ツール/build.js          → 配布/出力/Claude版/index.html・配布/出力/Web版/（index.html ほか）
-//   node 配布/作成ツール/build.js --icons  → 配布/Web版/ のアイコンも作り直す（アプリの mdmIcon から。puppeteer が要る）
+//   node 配布/作成ツール/build.js          → 配布/出力/Claude版/index.html・配布/出力/html版/（index.html ほか）
+//   node 配布/作成ツール/build.js --icons  → 配布/html版/ のアイコンも作り直す（アプリの mdmIcon から。puppeteer が要る）
 //   Claude版 … Claude のアーティファクトとして公開する 1 ファイル
-//   Web版   … https で配る一式（GitHub Pages など）。Edge・Chrome で「アプリとしてインストール」できる
+//   html版   … https で配る一式（GitHub Pages など）。Edge・Chrome で「アプリとしてインストール」できる
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const ROOT = path.resolve(__dirname, '..', '..'), OUT = path.join(ROOT, '配布', '出力'), WEB = path.join(ROOT, '配布', 'Web版');
+const ROOT = path.resolve(__dirname, '..', '..'), OUT = path.join(ROOT, '配布', '出力'), WEB = path.join(ROOT, '配布', 'html版');
 
 function source() {
   const dir = path.join(ROOT, 'アプリケーション本体');
@@ -40,7 +40,7 @@ function buildClaude(html, version) {
     '<script data-mdm="host" type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>');
 }
 
-// Web版は、通信できる相手をページ自身にも守らせる（API キーを扱うため）
+// html版は、通信できる相手をページ自身にも守らせる（API キーを扱うため）
 const CSP = ["default-src 'none'", "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com blob:", "style-src 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
   "connect-src 'self' blob: data: https://api.anthropic.com https://cdnjs.cloudflare.com", "worker-src 'self' blob:", "manifest-src 'self'", "base-uri 'none'", "form-action 'none'"].join('; ');
 function buildWeb(html) {
@@ -68,7 +68,7 @@ async function icons(file) {
 async function build() {
   const src = source(), html = fs.readFileSync(src.file, 'utf8').replace(/\r\n/g, '\n');   // Windows で取り出すと CRLF になる
   if (process.argv.includes('--icons')) await icons(src.file);
-  const cdir = path.join(OUT, 'Claude版'), wdir = path.join(OUT, 'Web版');
+  const cdir = path.join(OUT, 'Claude版'), wdir = path.join(OUT, 'html版');
   for (const d of [cdir, wdir]) fs.mkdirSync(d, { recursive: true });
   fs.writeFileSync(path.join(cdir, 'index.html'), buildClaude(html, src.version));
   const web = buildWeb(html); fs.writeFileSync(path.join(wdir, 'index.html'), web);

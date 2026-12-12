@@ -1,4 +1,4 @@
-// 配布用の 2 つ（Claude版・Web版）の自動テスト。Claude の仕組み（downloads・desktop）は代役で確かめる。
+// 配布用の 2 つ（Claude版・html版）の自動テスト。Claude の仕組み（downloads・desktop）は代役で確かめる。
 //   実行: リポジトリのルートで node MCPサーバー/test/disttest.js（先に配布用のファイルを作り直す。画像も残すなら SHOT=<フォルダ>）
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
@@ -37,7 +37,7 @@ function fakeClaude(mode, perm) {
 
 (async () => {
   await build();
-  const cfile = path.join(OUT, 'Claude版', 'index.html'), wdir = path.join(OUT, 'Web版');
+  const cfile = path.join(OUT, 'Claude版', 'index.html'), wdir = path.join(OUT, 'html版');
   const br = await puppeteer.launch({ headless: true, args: ['--proxy-server=direct://', '--proxy-bypass-list=*'] });
   const errs = [];
   const open = async (url, before, ...args) => {
@@ -122,12 +122,12 @@ function fakeClaude(mode, perm) {
   let d = await open(curl, fakeClaude, 'app', 'no'); await draw(d); await d.evaluate(() => overwriteSave());
   check('権限を断られてもダウンロードで保存できる', await d.evaluate(() => window.__saved.length === 1 && !isDirty()));
 
-  console.log('■ Web版（Edge・Chrome でインストールできる一般版）');
+  console.log('■ html版（https に置いた形。Edge・Chrome でインストールできる）');
   const T = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.md': 'text/plain' };
   const srv = http.createServer((q, s) => { let u = decodeURIComponent(q.url.split('?')[0]); if (!u.startsWith('/app/')) { s.writeHead(404); return s.end(); } u = u.slice(5) || 'index.html'; const f = path.join(wdir, u); if (!f.startsWith(wdir) || !fs.existsSync(f)) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); s.end(fs.readFileSync(f)); });
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const base2 = 'http://127.0.0.1:' + srv.address().port + '/app/';
   const csp = []; let w = await open(base2); w.on('console', m => { if (/Content Security Policy/.test(m.text())) csp.push(m.text()); });
-  check('「AI連携」は出さない・Web版として動く', await w.evaluate(() => HOST === 'web' && document.getElementById('grp-ai').offsetParent === null));
+  check('「AI連携」は出さない・html版として動く', await w.evaluate(() => HOST === 'web' && document.getElementById('grp-ai').offsetParent === null));
   await w.evaluate(() => navigator.serviceWorker.ready); await sleep(300);
   const cdp = await w.createCDPSession(); const mf = await cdp.send('Page.getAppManifest'); const ins = await cdp.send('Page.getInstallabilityErrors');
   check('マニフェストに誤りなし・インストールの条件を満たす', !mf.errors.length && !ins.installabilityErrors.filter(e => e.errorId !== 'in-incognito').length, [mf.errors, ins.installabilityErrors]);
@@ -135,7 +135,7 @@ function fakeClaude(mode, perm) {
   check('「アプリとしてインストール」が出て、押すとブラウザの確認へ', await (async () => { const s = await w.$eval('#btn-install', e => e.offsetParent !== null); return s; })());
   await draw(w); await shot(w, 'd06_web'); await w.evaluate(() => document.getElementById('btn-install').click()); check('押したあとはボタンを消す', await w.evaluate(() => window.__p === 1 && document.getElementById('btn-install').style.display === 'none'));
   const wh = await w.evaluate(() => buildSaveHtml('x').html);
-  check('保存した図に配布用の印・通信の制限・Web版の設定が残らない', !/data-mdm=|MDM_HOST='web'|Content-Security-Policy|manifest\.webmanifest|data-host=/.test(wh.replace(/<script>[\s\S]*?<\/script>/g, '')));
+  check('保存した図に配布用の印・通信の制限・html版の設定が残らない', !/data-mdm=|MDM_HOST='web'|Content-Security-Policy|manifest\.webmanifest|data-host=/.test(wh.replace(/<script>[\s\S]*?<\/script>/g, '')));
   check('キーの「このブラウザに記憶する」が選べる', await w.evaluate(() => { toggleClaudePanel(); return clCanRemember() && !!document.querySelector('#cl-key input[type=checkbox]'); })); await shot(w, 'd07_webpanel');
   check('開いて図を作るだけでは外と通信しない', w.net.every(u => u.startsWith(base2)), w.net.filter(u => !u.startsWith(base2)));
   check('決めた相手以外への通信は、ページ自身が止める', await w.evaluate(() => fetch('https://example.com/').then(() => false, () => true)) && csp.length > 0);

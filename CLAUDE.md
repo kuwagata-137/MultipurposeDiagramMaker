@@ -16,7 +16,7 @@
 ```
 アプリケーション本体/   diagram_vX.Y.Z.html（アプリ本体＝最新版 1 本だけ・v8.32 までは vX.YZ）
 MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.js・disttest.js）（AI 連携の MCP サーバー・v9.0.0 新設）
-配布/                   作成ツール/build.js・Web版/（Claude版と Web版を作る・v9.0.0 新設。作ったものは 配布/出力/＝コミットしない）
+配布/                   作成ツール/build.js・html版/（Claude版と html版を作る・v9.0.0 新設。作ったものは 配布/出力/＝コミットしない）
 マニュアル/             操作マニュアル（.docx・最新版 1 本）
   作成ツール/           capture-puppeteer.js（撮影）・create-manual.js（Word 生成）・manual-content.js（原稿）・serve.js（ローカル配信）
 開発資料/
@@ -63,8 +63,8 @@ MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.
     「元に戻す」・続けて修正指示。送り先は Claude版＝`sample`（使う人の利用枠）／ほか＝使う人の API キー。キーと会話は保存ファイルに入れない。
     外から来た図は `sanitizeDoc` を通す
   - **配布の形 `HOST`**（file／claude／web・同日）: もとの HTML は 1 本のまま `node 配布/作成ツール/build.js` で Claude版（アーティファクト＝
-    Claude デスクトップアプリからインストール・`desktop.fs` で直接保存）と Web版（PWA・サインイン不要）を `配布/出力/`（コミットしない）に作る。
-    **Web版の公開（GitHub Pages・`.github/workflows/pages.yml` は手動だけ）はユーザーの承認待ち**。head・body の直下の要素は行の頭から書く
+    Claude デスクトップアプリからインストール・`desktop.fs` で直接保存）と html版（PWA・サインイン不要）を `配布/出力/`（コミットしない）に作る。
+    **html版の公開（GitHub Pages・`.github/workflows/pages.yml` は手動だけ）はユーザーの承認待ち**。head・body の直下の要素は行の頭から書く
     （印 `data-mdm`）。テスト＝`claudetest.js` 56・`disttest.js` 44 項目（Claude の仕組みは代役。本物の応答とインストールは未確認）
   - **操作マニュアルは未更新**（ユーザー決定）＝`マニュアル/作成ツール/` の版参照は v8.32 のまま（撮影と serve.js は 404）。マニュアルを
     更新するときに直す

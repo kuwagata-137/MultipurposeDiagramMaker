@@ -558,8 +558,8 @@ body{font-family:'Segoe UI','Helvetica Neue',sans-serif;background:#e2e8f0;displ
 .cl-flash{animation:cl-flash 2.2s ease-out 1}
 @media (prefers-reduced-motion:reduce){.cl-run i{animation-duration:3s}.cl-flash{animation:none}}
 @media (max-width:900px){#main{position:relative}#claude-panel{position:absolute;right:0;top:0;bottom:0;z-index:60;width:min(360px,100%);box-shadow:-6px 0 20px rgba(15,23,42,.2)}}
-/* v9.0.0: 配布の形（Claude版・一般版）。html[data-host] は起動時に付く＝ふつうの HTML ファイルでは何も変わらない */
-html[data-host] #grp-ai{display:none}   /* 「AI連携」はこのパソコンの MCP サーバーへつなぐので、Claude版・一般版からは使えない */
+/* v9.0.0: 配布の形（Claude版・html版）。html[data-host] は起動時に付く＝ふつうの HTML ファイルでは何も変わらない */
+html[data-host] #grp-ai{display:none}   /* 「AI連携」はこのパソコンの MCP サーバーへつなぐので、Claude版と https に置いた html版では出さない */
 #btn-nm-draft{margin-top:16px;width:100%;padding:11px 14px;border-radius:9px;border:1.5px solid #d97706;background:#fffbeb;color:#92400e;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
 #btn-nm-draft:hover{background:#fef3c7}
 #fs-modal{position:fixed;inset:0;z-index:4200;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.6)}
@@ -14486,7 +14486,7 @@ function buildSaveHtml(name){
   const stateJson=JSON.stringify(st).replace(new RegExp(CSCR,'gi'),'<\\/script>');
   const _aiUnmask=mdmLiveMaskForSave();   // v9.0.0: 「AI連携」の点灯は保存ファイルに書かない（開いた直後は必ず OFF）
   const _clUnmask=clMaskForSave();        // v9.0.0: 「Claudeに指示する」の会話と資料名も書かない
-  let html='<!DOCTYPE html>\n'+hostPageHtml();   // v9.0.0: Claude版・一般版では配布用の印を外す
+  let html='<!DOCTYPE html>\n'+hostPageHtml();   // v9.0.0: Claude版・html版では配布用の印を外す
   if(_clUnmask) _clUnmask();
   if(_aiUnmask) _aiUnmask();
   html=html.replace(new RegExp(SCR+' id="__state__">[\\s\\S]*?'+CSCR+'\\s*','g'),'');
@@ -19636,7 +19636,7 @@ function clMaskForSave(){
 //   claude… Claude のアーティファクト（Claude版）。枠の中では保存画面・印刷の窓・ダウンロードが塞がれているので、Claude の仕組みを通す:
 //           Claude デスクトップアプリからインストールした窓＝desktop.fs でファイルを直接読み書き（場所を選ぶ画面はこのページの中に作る）／
 //           それ以外＝downloads.save（ユーザーの確認つきのダウンロード）
-//   web   … 一般版（https で開く Web アプリ）。保存・印刷は HTML ファイルと同じ仕組みがそのまま使える。違いはインストールと下書きだけ
+//   web   … https に置いた html版（Web アプリ）。保存・印刷は HTML ファイルと同じ仕組みがそのまま使える。違いはインストールと下書きだけ
 //   どの形でも、保存した図は「file の HTML」になる（hostPageHtml が配布用の印を外す）
 // ════════════════════════════════════════════════════════════════════════════
 const HOST=clInClaude()?'claude':(window.MDM_HOST==='web'?'web':'file');
@@ -19664,7 +19664,7 @@ async function hostFs(){
 }
 async function hostDownloadOnly(data,name){
   await host.ready;
-  if(!host.downloads) throw new Error('この画面では保存できません。Claude にサインインして開くか、一般版をお使いください');
+  if(!host.downloads) throw new Error('この画面では保存できません。Claude にサインインして開くか、html版をお使いください');
   if(/\.(opml|mm|xml)$/i.test(name)) name+='.txt';   // Claude が受け付けない拡張子
   await host.downloads.save({filename:name,data}); return name;
 }
