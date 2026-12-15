@@ -143,3 +143,23 @@
 
   検証: node MCPサーバー/test/ の sectest.js 29（新設）・selftest.js 105・claudetest.js 56・disttest.js 44 項目。sectest.js を修正前の版に
     流すと、細工した図で不合格になる（テストが攻撃を見つけられることの確認）。ふつうの図は検査を通しても 1 字も変わらない。
+
+--------------------------------------------------------------------------------
+■ main の v8.33・v8.34 の取り込み（2026-12-15・PR の前・ユーザー指示「取り込んでから作る」）
+--------------------------------------------------------------------------------
+  経緯: PR を作る前に確かめると、このブランチの分岐（v8.32）の後に main へ v8.33・v8.34 が 51 コミット入っていた。そのまま出すと
+    v9.0.0 から v8.33・v8.34 の機能が抜け、アプリ本体の改名どうし（diagram_v9.0.0 と MultipurposeDiagramMaker_v8.34）も衝突する。
+  決めたこと:
+    ・ファイル名は v8.33 の付け方にそろえて MultipurposeDiagramMaker_v9.0.0.html。MCP サーバーと build.js は旧名（diagram_v…）も探せる
+    ・保存: v8.33追補は「head の先頭の AI作図の手引き（コメント）の中の </head> に当たらないよう、DOM で head の末尾に入れる」、v9 は
+      「配布の形の印を外した写し（hostPageHtml）を書く」。両方を満たすよう、写しの DOM の head に図のデータの script を要素で足す
+      （文字の置き換えで探さない）。図のデータの「<」は v9 のとおり \u003c
+    ・開くとき: sanitizeDoc（値の種類の検査）→ fillStateDefaults（AI が省いた項目を埋める）の順。線の id は無くてもよい
+      （fillStateDefaults が付ける）ように sanitizeDoc を緩めた。透過性・太さ（fillT／strokeT／sw）は数の欄に足した
+    ・v8.33 で足された編集画面・凡例の onclick に値を埋め込む書き方（'${row}' など）は、v9 の決まりどおり data-… から読む形に直した
+    ・AI の命令: 色の設定＝edit.setFormat（画面の oc… と同じ関数を通す）、印刷のタイトル欄＝doc.set の printDate／printNamePt／printDatePt、
+      ガントの情報欄の行＝gantt.addRow／deleteRow・gantt.setCell の row は行の id、タスク名の項目名＝gantt.set の nameLabel
+    ・運用の規則は v9 の決定（3 桁・指定が無ければ 1 PR ごとに 1 版上げる）を残し、main 側の「版は指示があったときだけ」は v8 期の規則とした
+  確かめたこと: selftest 112・sectest 29・claudetest 56・disttest 44 項目。全 10 図種で同じ操作をしたときの描画が v8.34 と同じ・
+    色の設定と保存の往復が v8.34 と同じ（図のデータの script は 1 つだけ）
+  残り: 操作マニュアル（v8.34 版のまま）・用語集.md に v9 の言葉（AI連携・接続コード・Claudeに指示する）を足すこと

@@ -1,4 +1,4 @@
-// 配布用のファイルを作る（v9.0.0 から）。もとは アプリケーション本体/diagram_v*.html の 1 本だけで、ここで中身は変えない。
+// 配布用のファイルを作る（v9.0.0 から）。もとは アプリケーション本体/MultipurposeDiagramMaker_v*.html の 1 本だけで、ここで中身は変えない。
 //   node 配布/作成ツール/build.js          → 配布/出力/Claude版/index.html・配布/出力/html版/（index.html ほか）
 //   node 配布/作成ツール/build.js --icons  → 配布/html版/ のアイコンも作り直す（アプリの mdmIcon から。puppeteer が要る）
 //   Claude版 … Claude のアーティファクトとして公開する 1 ファイル
@@ -8,8 +8,8 @@ const ROOT = path.resolve(__dirname, '..', '..'), OUT = path.join(ROOT, '配布'
 
 function source() {
   const dir = path.join(ROOT, 'アプリケーション本体');
-  const ver = f => f.match(/\d+/g).map(Number);
-  const list = fs.readdirSync(dir).filter(f => /^diagram_v\d+(\.\d+)+\.html$/.test(f)).sort((a, b) => { const x = ver(a), y = ver(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (y[i] || 0) - (x[i] || 0); return 0; });
+  const ver = f => f.match(/_v([\d.]+)\.html$/)[1].split(".").map(Number);
+  const list = fs.readdirSync(dir).filter(f => /^(MultipurposeDiagramMaker|diagram)_v\d+(\.\d+)+\.html$/.test(f)).sort((a, b) => { const x = ver(a), y = ver(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (y[i] || 0) - (x[i] || 0); return 0; });
   if (!list.length) throw new Error('アプリ本体が見つかりません');
   return { file: path.join(dir, list[0]), version: list[0].match(/v([\d.]+)\.html$/)[1] };
 }

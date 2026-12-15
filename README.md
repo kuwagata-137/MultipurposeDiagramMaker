@@ -6,8 +6,8 @@
 スイムレーン図メーカーを起点に、ノード配置・接続線ルーティング・保存/復元・各種エクスポートを
 備えた汎用ダイアグラムエディタへ発展させました。インストール不要で、HTML を開くだけで使えます。
 
-- **アプリ本体（最新版）**: [`アプリケーション本体/diagram_v9.0.0.html`](アプリケーション本体/diagram_v9.0.0.html)（2026-12-11）
-- **操作マニュアル**: [`マニュアル/MultipurposeDiagramMaker_操作マニュアル_v8.32.docx`](マニュアル/MultipurposeDiagramMaker_操作マニュアル_v8.32.docx)（v8.32 版。v9.0.0 の AI 連携は未反映）
+- **アプリ本体（最新版）**: [`アプリケーション本体/MultipurposeDiagramMaker_v9.0.0.html`](アプリケーション本体/MultipurposeDiagramMaker_v9.0.0.html)（2026-12-11）
+- **操作マニュアル**: [`マニュアル/MultipurposeDiagramMaker_操作マニュアル_v8.34.docx`](マニュアル/MultipurposeDiagramMaker_操作マニュアル_v8.34.docx)（v8.34 版。v9.0.0 の AI 連携は未反映）
 - 開発計画は [`開発資料/開発ロードマップ/開発ロードマップ.txt`](開発資料/開発ロードマップ/開発ロードマップ.txt)、
   変更履歴は [`開発資料/開発記録/開発記録.txt`](開発資料/開発記録/開発記録.txt) を参照してください。
 
@@ -49,7 +49,7 @@ BPMN・状態遷移図・ER 図・シーケンス図・UML クラス図は、新
 
 ## 使い方
 
-`アプリケーション本体` フォルダの [`diagram_v9.0.0.html`](アプリケーション本体/diagram_v9.0.0.html) をブラウザで開くだけです。
+`アプリケーション本体` フォルダの [`MultipurposeDiagramMaker_v9.0.0.html`](アプリケーション本体/MultipurposeDiagramMaker_v9.0.0.html) をブラウザで開くだけです。
 このフォルダに置くのは常に最新版 1 本だけです（過去版は Git の履歴から取り出せます）。
 操作方法は `マニュアル` フォルダの操作マニュアル（Word）を参照してください。
 
@@ -144,7 +144,7 @@ npm install          # リポジトリのルートで（@modelcontextprotocol/sd
 
 ```
 アプリケーション本体/
-  diagram_v9.0.0.html    アプリ本体（最新版 1 本だけ。これをブラウザで開く）
+  MultipurposeDiagramMaker_v9.0.0.html  アプリ本体（最新版 1 本だけ。これをブラウザで開く）
 MCPサーバー/
   server.js・lib/        AI 連携の MCP サーバー
   test/                  自動テスト（selftest.js＝MCP、claudetest.js＝Claudeに指示する、disttest.js＝配布の形、sectest.js＝攻撃を防げるか）
@@ -152,7 +152,7 @@ MCPサーバー/
   作成ツール/build.js    Claude版と html版を作る
   html版/                 html版に添えるファイル（マニフェスト・オフライン用の sw.js・アイコン）
 マニュアル/
-  MultipurposeDiagramMaker_操作マニュアル_v8.32.docx   操作マニュアル（Word）
+  MultipurposeDiagramMaker_操作マニュアル_v8.34.docx   操作マニュアル（Word）
   作成ツール/
     capture-puppeteer.js マニュアル用のスクリーンショット撮影（注釈つき。Puppeteer／Playwright）
     manual-content.js    マニュアルの原稿

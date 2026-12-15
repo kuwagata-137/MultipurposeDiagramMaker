@@ -23,10 +23,13 @@ const os = require('os');
 
 // マニュアル用の撮影対象。版を上げたらここも上げる（旧版はリネームで消えるため参照できなくなる）。
 // serve.js はリポジトリのルートを配る＝本体は アプリケーション本体/ の下（日本語のフォルダ名は URL 用に符号化する）
-const URL = 'http://localhost:8765/' + encodeURI('アプリケーション本体/diagram_v8.32.html');
+const URL = 'http://localhost:8765/' + encodeURI('アプリケーション本体/MultipurposeDiagramMaker_v8.34.html');
 // 撮った画面はリポジトリのルートの screenshots/manual/（.gitignore 対象）
 const outDir = path.join(__dirname, '..', '..', 'screenshots', 'manual');
-const VW = 1600, VH = 900, DSF = 2;   // メニューバーが ‹ › なしで全部見える幅（実測 1583px）・2 倍の解像度
+// 画面全体の撮影の幅・高さ・2 倍の解像度。v8.32 まではメニューバーが ‹ › なしで全部見える幅（実測 1583px）だったが、
+// v8.34 で色のボタンと印刷の欄が増え、メニューバーはスイムレーン図で 1929px・ガントチャートで 2250px になった。
+// 画面全体の図の文字が小さくならないよう幅はそのままにし、メニューバーのボタン・ジャンルを撮るときだけ広げる（wideToolbar）
+const VW = 1600, VH = 900, DSF = 2;
 fs.mkdirSync(outDir, { recursive: true });
 
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
@@ -58,7 +61,11 @@ async function launch() {
   let pp = null;
   try { pp = require('puppeteer'); } catch (e) { }
   if (pp) {
-    const browser = await pp.launch({ headless: 'new', args: ['--no-sandbox'] });
+    // puppeteer に同梱の Chrome が無い PC（npx puppeteer browsers install をしていない）では、その PC の Chrome で撮る。
+    // プロキシのある環境では localhost への接続がプロキシへ回されて止まるので、直接つなぐ（2026-11-17）
+    let browser;
+    try { browser = await pp.launch({ headless: 'new', args: ['--no-sandbox'] }); }
+    catch (e) { browser = await pp.launch({ headless: 'new', channel: 'chrome', args: ['--no-sandbox', '--proxy-server=direct://', '--proxy-bypass-list=*'] }); }
     const page = await browser.newPage();
     await page.setViewport({ width: VW, height: VH, deviceScaleFactor: DSF });
     return {
@@ -68,8 +75,9 @@ async function launch() {
     };
   }
   const { chromium } = require('playwright');
-  const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: DSF });
+  // 日付欄の表示の形（2026/11/02）は Chromium が環境変数 LANG で決める（locale の指定だけでは 11/02/2026 のまま）
+  const browser = await chromium.launch({ env: Object.assign({}, process.env, { LANG: 'ja_JP.UTF-8', LC_ALL: 'ja_JP.UTF-8', LANGUAGE: 'ja' }) });
+  const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: DSF, locale: 'ja-JP' });
   const page = await ctx.newPage();
   return {
     browser, page, kind: 'playwright',
@@ -283,6 +291,10 @@ async function drag(a, b, opts = {}) {
   return [x1, y1];
 }
 async function clickSel(sel) { await page.click(sel); await wait(150); }
+// 入力欄の文字を全部選んでから打ち直す。ヘッドレスの Chrome ではトリプルクリックで全部選ばれないことがあり、
+// 打った文字が元の文字の後ろに追加されていた（2026-11-17・「役職名総務部長」になった）。
+// page.$eval は、セレクターで選んだ要素に関数を実行する puppeteer／playwright の API（文字列を評価する eval ではない）
+async function retype(sel, v) { await page.click(sel); await page.$eval(sel, el => el.select()); await page.keyboard.type(v); }
 
 // 画面の撮影。opts:
 //   clip   … 省略＝画面全体（JPEG）／対象（box と同じ指定）＝その範囲を切り抜き（PNG）
@@ -291,7 +303,9 @@ async function clickSel(sel) { await page.click(sel); await wait(150); }
 //   noAnnoInClip … 注釈の外接矩形を切り抜きに含めない
 //   within … 切り抜きをこの対象の範囲に収める（例 '#canvas-wrap'＝サイドバーの端を写さない）
 //   fmt    … 'png'|'jpeg' を明示
+//   wide   … メニューバーが全部入る幅に画面を広げてから撮り、撮った後に戻す（wideToolbar）
 async function shot(name, opts = {}) {
+  const narrow = opts.wide ? await wideToolbar() : null;
   let annoBox = null;
   if (opts.anno && opts.anno.length) annoBox = await page.evaluate((a) => window.__mnl.draw(a), opts.anno);
   await wait(60);
@@ -321,6 +335,15 @@ async function shot(name, opts = {}) {
   await page.evaluate(() => window.__mnl.clear());
   manifest[name] = { file, w: clip ? clip.width : vw, h: clip ? clip.height : vh, dsf: DSF };
   console.log('  ' + file + '  ' + manifest[name].w + '×' + manifest[name].h);
+  if (narrow) await narrow();
+}
+// メニューバー（#toolbar-scroll）が全部入る幅に画面を広げる。戻り値＝元の大きさに戻す関数
+async function wideToolbar() {
+  const w = await ev(() => document.getElementById('toolbar-scroll').scrollWidth);
+  const vw0 = page.viewportSize ? page.viewportSize().width : (page.viewport() || {}).width;
+  const vh0 = page.viewportSize ? page.viewportSize().height : (page.viewport() || {}).height;
+  if (w + 40 > vw0) { await B.setSize(w + 40, vh0); await wait(300); }
+  return async () => { if (w + 40 > vw0) { await B.setSize(vw0, vh0); await wait(300); } };
 }
 
 // ============================================================
@@ -702,6 +725,8 @@ sections.m03 = async () => {
   await ev(() => { document.getElementById('btn-show-toolbar').style.display = 'none'; });
   await B.setSize(VW, VH); await wait(300);
   // 3.2 メニューバー全体（ジャンル番号）。1 枚だと文書で小さくなるので前半（ファイル〜書式）と後半に分ける
+  //   v8.34 からメニューバーが 1600px に収まらない＝ジャンルとボタンの撮影の間だけ画面を広げる
+  const narrow3 = await wideToolbar();
   const groups = await ev(() => [...document.querySelectorAll('#toolbar-scroll > .rgroup')].map((g, i) => ({ i, vis: g.getBoundingClientRect().width > 0, name: g.querySelector('.glabel')?.textContent })));
   const visGroups = groups.filter(g => g.vis);
   const ribAnno = (ks) => ks.map(k => ({ box: { sel: '#toolbar-scroll > .rgroup', i: k }, n: k + 1, at: 'br', inset: true, r: 11, pad: -2, rx: 4, sw: 2 }));
@@ -714,16 +739,24 @@ sections.m03 = async () => {
     ['save', '#toolbar .bigbtn.save'], ['saveas', { sel: '#toolbar .tbtn', text: '名前をつけて保存' }], ['import', { sel: '#toolbar .tbtn', text: 'インポート' }],
     ['text2d', { sel: '#toolbar .tbtn', text: 'テキスト作図' }], ['paste', '#btn-paste'], ['copy', { sel: '#toolbar .tbtn', text: 'コピー' }],
     ['delete', { sel: '#toolbar .tbtn.red', text: '削除' }], ['undo', { sel: '#toolbar .tbtn', text: '元に戻す' }], ['redo', { sel: '#toolbar .tbtn', text: 'やり直す' }],
-    ['select', '#btn-select'], ['connect', '#btn-connect'], ['hand', '#btn-hand'], ['color', { sel: '#toolbar .tbtn', text: '色' , i: 0 }],
-    ['fontsize', '#fontsize-tools'], ['align', { sel: '#toolbar .rrow', text: '文字揃え' }], ['group', '#btn-group'], ['ungroup', '#btn-ungroup'],
+    ['select', '#btn-select'], ['connect', '#btn-connect'], ['hand', '#btn-hand'],
+    // v8.34: 色のボタンは Office と同じ 3 つ（左側＝直前の色・▾＝色の一覧）と、下段の「一括」
+    ['fill', { sel: '#oc-tools .osplit', i: 0 }], ['line', { sel: '#oc-tools .osplit', i: 1 }], ['fontcolor', { sel: '#oc-tools .osplit', i: 2 }],
+    ['style', '#toolbar .osplit.ostyle'],
+    ['fontsize', '#fontsize-tools'], ['align', ['#toolbar button[title="テキストを左揃え"]', { sel: '#toolbar .rlabel', text: '文字揃え' }]],   // v8.34: 同じ行の左に「一括」が並んだので、行全体ではなく左揃えのボタンから「文字揃え」まで ['group', '#btn-group'], ['ungroup', '#btn-ungroup'],
     ['dashed', '#btn-dashed'], ['orient', '#btn-orient'], ['arrange', '#btn-arrange'],
     ['zoom', { sel: '#toolbar .rrow', text: '全体' }], ['search', { sel: '#toolbar .tbtn', text: '検索' }], ['print', { sel: '#toolbar .bigbtn', text: '印刷' }],
     ['png', { sel: '#toolbar .tbtn', text: 'PNG' }],
-    ['pdfscale', { sel: '#toolbar .rrow', text: '倍率' }], ['paper', { sel: '#toolbar .rrow', text: '用紙' }], ['fitpages', { sel: '#toolbar .rrow', text: 'ページ数' }],
+    // v8.34追補: 「用紙」の行の右に「日付を印刷」と文字サイズの欄が入った＝用紙は「用紙」〜向きの選択欄だけを切り抜く
+    //   倍率とページ数の行も、列の幅いっぱいに伸びて右に空白が入る＝「倍率」〜「%」、「ページ数」〜横の欄だけを切り抜く（改ページ位置は別の画像）
+    ['pdfscale', [{ sel: '#toolbar .rlabel', text: '倍率' }, { sel: '#toolbar .rlabel', text: '%' }]], ['paper', [{ sel: '#toolbar .rlabel', text: '用紙' }, '#print-orient']], ['fitpages', [{ sel: '#toolbar .rlabel', text: 'ページ数' }, '#print-fit-wide']],
     ['pagebreak', '#btn-pagebreak'],
+    ['printdate', '#print-band-set label'],
+    ['bandpt', [{ sel: '#print-band-set .rlabel', text: '文字サイズ' }, { sel: '#print-band-set .rlabel', text: 'pt', i: 1 }]],
     ['hidemenu', '#btn-hide-toolbar'],
   ];
   for (const [nm, t] of btns) await shot('btn_' + nm, { clip: t, pad: 2 });
+  await narrow3();
   // メニューバーの横スクロール（狭い画面）
   await B.setSize(1150, 760); await wait(300);
   await ev(() => { try { updateTbArrows(); } catch (e) { } });
@@ -1037,13 +1070,55 @@ sections.m06 = async () => {
     await page.mouse.up(); await page.keyboard.up('Control'); await wait(200);
   }
 
-  // ---- 6.3 色 ----
+  // ---- 6.3 色（v8.34: Office と同じ「図形の塗りつぶし」「図形の枠線」「フォントの色」と、下段の「一括」）----
   await open('flowchart');
   await ev(() => { S.gridOn = false; updateGridBtn(); const n = addNode('rect', 200, 120, { text: '内容を確認' }); S.sel = [n.id]; render(); markSaved(); });
-  await click({ sel: '#toolbar .tbtn', text: '色', i: 0 });
-  await wait(250);
-  await shot('m06_color', { clip: ['#lane-choice', { sel: '#toolbar .tbtn', text: '色', i: 0 }], pad: 8, anno: [{ box: { sel: '#toolbar .tbtn', text: '色', i: 0 }, n: 1, at: 'r', out: true, pad: 2 }] });
-  await page.keyboard.press('Escape'); await ev(() => document.getElementById('lane-choice')?.remove());
+  // 一覧の「最近使用した色」の段を撮影するため、3 色を入れておく（このブラウザに覚えるだけで、図のデータには入らない）
+  await ev(() => { ['#70AD47', '#ED7D31', '#4472C4'].forEach(c => ocPushRecent(c)); });
+  const ocSplit = (i) => ({ sel: '#oc-tools .osplit', i });
+  await shot('m06_color_tools', {
+    clip: ['#oc-tools', '#toolbar .osplit.ostyle'], pad: 6,
+    anno: [
+      { box: ocSplit(0), n: 1, at: 't', out: true, pad: 1, r: 11 },
+      { box: ocSplit(1), n: 2, at: 't', out: true, pad: 1, r: 11 },
+      { box: ocSplit(2), n: 3, at: 't', out: true, pad: 1, r: 11 },
+      { box: '#toolbar .osplit.ostyle', n: 4, at: 'b', out: true, pad: 1, r: 11 },
+    ],
+  });
+  // 「図形の塗りつぶし」の ▾ ＝色の一覧
+  await click({ sel: '#oc-tools .osplit .od', i: 0 }); await wait(250);
+  const ocHd = (t) => ({ sel: '#lane-choice .oc-hd', text: t });
+  const ocIt = (t) => ({ sel: '#lane-choice .oc-item', text: t });
+  await shot('m06_color', {
+    clip: ['#lane-choice', ocSplit(0)], pad: 8,
+    anno: [
+      { box: ocHd('テーマの色'), n: 1, at: 'l', out: true, pad: 2, r: 11 },
+      { box: ocHd('標準の色'), n: 2, at: 'l', out: true, pad: 2, r: 11 },
+      { box: ocHd('最近使用した色'), n: 3, at: 'l', out: true, pad: 2, r: 11 },
+      { box: ocIt('塗りつぶしなし'), n: 4, at: 'l', out: true, pad: 1, r: 11 },
+      { box: ocIt('塗りつぶしの色'), n: 5, at: 'l', out: true, pad: 1, r: 11 },
+      { box: ocIt('グラデーション'), n: 6, at: 'l', out: true, pad: 1, r: 11 },
+    ],
+  });
+  // 「塗りつぶしの色」＝「色の設定」のダイアログ（開いたときはユーザー設定のタブ）
+  await click(ocIt('塗りつぶしの色')); await wait(300);
+  await shot('m06_color_dialog', {
+    clip: '#oc-dlg .ocd-box', pad: 10,
+    anno: [
+      { box: '#oc-dlg .ocd-tabs', n: 1, at: 'r', out: true, pad: 1, r: 11 },
+      { box: [{ sel: '#oc-dlg .ocd-f', i: 0 }, { sel: '#oc-dlg .ocd-f', i: 3 }], n: 2, at: 'l', out: true, pad: 2, r: 11 },
+      { box: { sel: '#oc-dlg .ocd-f', i: 4 }, n: 3, at: 'l', out: true, pad: 2, r: 11 },
+      { box: '#oc-dlg .ocd-newcur', n: 4, at: 'r', out: true, pad: 2, r: 11 },
+      { box: ['#oc-dlg [data-a=ok]', '#oc-dlg [data-a=cancel]'], n: 5, at: 'r', out: true, pad: 2, r: 11 },
+      { box: '#oc-dlg .ocd-alpha', n: 6, at: 'l', out: true, pad: 2, r: 11 },
+    ],
+  });
+  await click('#oc-dlg [data-a=cancel]'); await wait(200);
+  if (await ev(() => !!document.getElementById('oc-dlg'))) throw new Error('「色の設定」の「キャンセル」で閉じません');
+  // 「一括」の ▾
+  await click('#toolbar .osplit.ostyle .od'); await wait(250);
+  await shot('m06_color_style', { clip: ['#lane-choice', '#toolbar .osplit.ostyle'], pad: 8 });
+  await ev(() => ocClose());
 
   // ---- 6.4 整列（レーンを保つ）----
   await open('swimlane'); await lanes3();
@@ -1240,6 +1315,8 @@ sections.m07 = async () => {
   await shot('m07_width_drag', { clip: { d: [200, 0, 520, 330] }, pad: 0, anno: [{ cursor: b1 }, { arrow: [[b0[0], b0[1] + 50], [b1[0], b1[1] + 50]] }] });
   await page.mouse.up(); await wait(200);
   // 7.6 色
+  // 日本語の環境ではサイドバーの中身が少し高くなり、丸が下端の「隠す」帯の下に入る＝押す前に見える位置へ
+  await ev(() => document.querySelectorAll('#lane-list .lane-color-dot')[1].scrollIntoView({ block: 'center' })); await wait(150);
   await click({ sel: '#lane-list .lane-color-dot', i: 1 }); await wait(250);
   await shot('m07_color', { clip: ['#lane-choice', { sel: '#lane-list .lr', i: 1 }], pad: 8 });
   await ev(() => document.getElementById('lane-choice')?.remove());
@@ -1333,7 +1410,7 @@ sections.m10s = async () => {
   await shot('m10_flowchart', { clip: { d: [140, 20, 520, 490] }, pad: 0 });
 };
 
-// ---------- 第10章 樹状図 ----------
+// ---------- 第5章 樹状図（章の冒頭の例）----------
 sections.m10o = async () => {
   await open('orgchart');
   await ev(() => {
@@ -1347,23 +1424,187 @@ sections.m10o = async () => {
   await page.mouse.move(5, VH - 5);
   const ob = await ev(() => { const ns = S.nodes; const x0 = Math.min(...ns.map(n => n.x)), y0 = Math.min(...ns.map(n => n.y)), x1 = Math.max(...ns.map(n => n.x + n.w)), y1 = Math.max(...ns.map(n => n.y + n.h)); return [x0 - 40, y0 - 30, x1 - x0 + 80, y1 - y0 + 90]; });
   await shot('m10_org', { clip: { d: ob }, pad: 0, within: '#canvas-wrap' });   // 左端が図の座標で負になる＝サイドバーを写さない
-  // 選んだところ（＋部下追加など）
-  await click({ node: '開発部長' }); await wait(250);
-  await page.mouse.move(5, VH - 5);
-  await shot('m10_org_sel', {
-    clip: { d: ob }, pad: 0, within: '#canvas-wrap',
-    anno: [
-      { box: { sel: '#g-dividers g.ui-only', i: 0 }, n: 1, at: 'b', out: true, pad: 2, rx: 12, r: 11 },
-      { box: { sel: '#g-dividers g.ui-only', i: 1 }, n: 2, at: 'b', out: true, pad: 2, rx: 12, r: 11 },
-    ],
-  });
-  // 編集ダイアログ
-  await dblclick({ node: '開発部長' }); await wait(400);
-  await shot('m10_org_edit', { clip: '#org-modal-box', pad: 10 }).catch(async () => { await shot('m10_org_edit', { clip: '#org-modal', pad: 0 }); });
-  await page.keyboard.press('Escape');
 };
 
-// ---------- 第10章 ガントチャート ----------
+// ---------- 第5章 樹状図（作例「総務部の組織図」と機能ごとの画面）----------
+// 操作は実際の UI（パレットのクリック配置・選んだノードの ＋／≡／▣・編集ダイアログ・⊞ 整列・ドラッグ）で行う。
+// 役職名・氏名の入力は手順 2 だけダイアログで実際に打ち、ほかの箱は同じ結果を ev で入れる（作例の下ごしらえ）。
+sections.org = async () => {
+  const ORG_BTN = '#g-dividers g.ui-only';
+  // ノードの外接矩形（図の座標）＋余白。ボタンが下に出るので下は多めに取る
+  const allBox = (m = 30, bottom = 40) => ev(([m, bottom]) => {
+    const ns = S.nodes; const x0 = Math.min(...ns.map(n => n.x)), y0 = Math.min(...ns.map(n => n.y));
+    const x1 = Math.max(...ns.map(n => n.x + n.w)), y1 = Math.max(...ns.map(n => n.y + n.h));
+    return [x0 - m, y0 - m, x1 - x0 + m * 2, y1 - y0 + m + bottom];
+  }, [m, bottom]);
+  // 役職名（1段目）でノードを引き、役職名と氏名を入れる
+  const setRole = (pairs) => ev((pairs) => {
+    for (const [cur, role, name] of pairs) {
+      const n = S.nodes.find(x => x.type === 'org_node' && x.sections && x.sections.some(s => s.text === cur));
+      if (!n) throw new Error('ノードがありません: ' + cur);
+      n.sections = [{ text: role, style: 'header' }, { style: 'table', cols: 1, rows: [[name]] }]; n.text = '';
+    }
+    snap(); render(); markSaved();
+  }, pairs);
+  // 親の子を、子の並び順で役職名を付ける（＋で増やした直後の箱は「役職名」のまま区別できないため）
+  const nameChildren = (parentRole, list) => ev(([parentRole, list]) => {
+    const p = S.nodes.find(x => x.sections && x.sections.some(s => s.text === parentRole));
+    const kids = orgChildrenOf(p.id).sort((a, b) => a.x - b.x);
+    if (kids.length < list.length) throw new Error('子が足りません: ' + parentRole);
+    list.forEach(([role, name], i) => { kids[i].sections = [{ text: role, style: 'header' }, { style: 'table', cols: 1, rows: [[name]] }]; kids[i].text = ''; });
+    snap(); render(); markSaved();
+  }, [parentRole, list]);
+  const away = () => page.mouse.move(5, VH - 5);
+  const btn = (i) => ({ sel: ORG_BTN, i });
+
+  await open('orgchart');
+  const nm = await ev(() => { const el = document.getElementById('diagram-name'); el.value = '総務部 組織図'; onDiagramNameInput(el.value); markSaved(); return 1; });
+  // 1. パレットで「ノード（ラベル有）」を選び、キャンバスをクリックして置く
+  await clickSel('#ps-org_node');
+  await move({ dp: [200, 60] });
+  await page.mouse.down(); await page.mouse.up(); await wait(250);
+  await page.keyboard.press('Escape'); await wait(100);
+  await clean();
+  await move({ dp: [220, 78] });
+  await shot('m_org_01_place', {
+    clip: ['#ps-org_node', { d: await allBox(20, 20) }], pad: 10,
+    anno: [{ box: '#ps-org_node', n: 1, at: 'r', out: true, pad: 2 }, { box: { node: '役職名' }, n: 2, at: 'r', out: true, pad: 4 }, { cursor: { dp: [220, 78] } }],
+  });
+  // 2. ダブルクリックで編集ダイアログ → 役職名と氏名を入力
+  await dblclick({ node: '役職名' }); await wait(400);
+  await retype('#om-title', '総務部長');
+  await retype('.om-cell', '山田 太郎');
+  await wait(100);
+  await shot('m_org_02_edit', {
+    clip: '#org-modal-box', pad: 12,
+    anno: [{ box: '#om-title', n: 1, at: 'l', out: true, pad: 2 }, { box: '.om-cell', n: 2, at: 'l', out: true, pad: 2 }, { box: '#org-modal-footer .btn-primary', n: 3, at: 'b', out: true, pad: 2 }],
+  });
+  await page.click('#org-modal-footer .btn-primary'); await wait(250); await clean();
+  // 3. 選んで ＋ を3回 → 課長の箱が3つ
+  await click({ node: '総務部長' }); await wait(200);
+  for (let k = 0; k < 3; k++) { await click(btn(0)); await wait(250); }
+  await clean(); await away();
+  await shot('m_org_03_add', { clip: { d: await allBox() }, pad: 0, within: '#canvas-wrap', anno: [{ box: btn(0), n: 1, at: 'r', out: true, pad: 2, rx: 12, r: 11 }] });
+  // 4. 課長の役職名と氏名（ダイアログで入れたものと同じ結果を入れる）
+  await nameChildren('総務部長', [['総務課長', '佐藤 花子'], ['人事課長', '鈴木 一郎'], ['経理課長', '田中 美咲']]);
+  await ev(() => { S.sel = []; render(); });
+  await away();
+  await shot('m_org_04_named', { clip: { d: await allBox() }, pad: 0, within: '#canvas-wrap' });
+  // 5. 総務課長の下に係長・主任
+  await click({ node: '総務課長' }); await wait(200);
+  for (let k = 0; k < 2; k++) { await click(btn(0)); await wait(250); }
+  await nameChildren('総務課長', [['総務係長', '高橋 健'], ['庶務主任', '伊藤 彩']]);
+  await ev(() => { S.sel = []; render(); });
+  await click({ node: '人事課長' }); await wait(200);
+  await click(btn(0)); await wait(250);
+  await nameChildren('人事課長', [['人事係長', '渡辺 誠']]);
+  await ev(() => { S.sel = []; render(); markSaved(); });
+  // 6. ⊞ 整列（足した箱をツリーの形に並べ直す）
+  await clickSel('#btn-arrange'); await wait(300); await clean(); await away();
+  await shot('m_org_05_arrange', { clip: { d: await allBox() }, pad: 0, within: '#canvas-wrap' });
+  // 7. 総務課長を選んで ▣ → 配下を部門枠で囲む → 枠の見出しをダブルクリックして「総務課」
+  await click({ node: '総務課長' }); await wait(200);
+  await click(btn(2)); await wait(300);
+  const gb = await ev(() => { const g = S.nodes.find(n => n.type === 'org_group'); return [g.x + g.w / 2, g.y + 10]; });
+  await dblclick({ dp: gb }); await wait(250);
+  await page.keyboard.down('Control'); await page.keyboard.press('a'); await page.keyboard.up('Control'); await page.keyboard.type('総務課'); await page.keyboard.press('Enter'); await wait(250);
+  await ev(() => { S.sel = []; render(); markSaved(); });
+  await click({ node: '総務課長' }); await wait(200); await away();
+  await shot('m_org_07_wrap', { clip: { d: await allBox() }, pad: 0, within: '#canvas-wrap', anno: [{ box: btn(2), n: 1, at: 'r', out: true, pad: 2, rx: 12, r: 11 }] });
+  await ev(() => { S.sel = []; render(); }); await away();
+  await shot('m_org_done', { clip: { d: await allBox(30, 30) }, pad: 0, within: '#canvas-wrap' });
+  // 作例の状態を控える（以下の節はここから始める）
+  const saved = await ev(() => JSON.stringify({ nodes: S.nodes, edges: S.edges }));
+  const reset = () => ev((j) => { const o = JSON.parse(j); S.nodes = o.nodes; S.edges = o.edges; S.sel = []; if (S.orientation !== 'vertical') toggleOrientation(); snap(); render(); markSaved(); }, saved);
+
+  // 5.4 選んだノードのボタン（＋・≡・▣）
+  await click({ node: '総務課長' }); await wait(200); await away();
+  const kb = await ev(() => { const p = S.nodes.find(x => x.sections && x.sections.some(s => s.text === '総務課長')); const ids = [p.id, ...orgChildrenOf(p.id).map(n => n.id)]; const ns = S.nodes.filter(n => ids.includes(n.id)); const x0 = Math.min(...ns.map(n => n.x)), y0 = Math.min(...ns.map(n => n.y)), x1 = Math.max(...ns.map(n => n.x + n.w)), y1 = Math.max(...ns.map(n => n.y + n.h)); return [x0 - 40, y0 - 40, x1 - x0 + 80, y1 - y0 + 70]; });
+  await shot('m_org_btns', {
+    clip: { d: kb }, pad: 0, within: '#canvas-wrap',
+    anno: [btn(0), btn(1), btn(2)].map((b, i) => ({ box: b, n: i + 1, at: ['l', 'b', 'r'][i], out: true, pad: 2, rx: 12, r: 10 })),
+  });
+  // 5.5 編集ダイアログ（行・列を足したところ）
+  await dblclick({ node: '人事課長' }); await wait(400);
+  await click({ sel: '.om-add', i: 1 });
+  await wait(150);
+  await ev(() => orgAddRow()); await wait(150);
+  await ev(() => { const cs = [...document.querySelectorAll('#org-modal-fields .om-cell')]; const v = ['鈴木 一郎', '課員 5名', '人事・採用', '研修']; cs.forEach((c, i) => { c.value = v[i] || ''; }); });
+  await shot('m_org_dialog', {
+    clip: '#org-modal-box', pad: 12,
+    anno: [
+      { box: '#om-title', n: 1, at: 'l', out: true, pad: 2 },
+      { box: '#om-grid', n: 2, at: 'l', out: true, pad: 2 },
+      { box: { sel: '.om-add', i: 0 }, n: 3, at: 'b', out: true, pad: 2 },
+      { box: { sel: '.om-add', i: 1 }, n: 4, at: 'b', out: true, pad: 2 },
+      { box: { sel: '.om-xcol', i: 1 }, n: 5, at: 'r', out: true, pad: 2 },
+      { box: '#org-modal-footer .btn-primary', n: 6, at: 'b', out: true, pad: 2 },
+    ],
+  });
+  await page.keyboard.press('Escape'); await ev(() => closeOrgModal()); await wait(150);
+  // 5.6 親の付け替え（庶務主任を人事課長の上へドラッグ）
+  await reset();
+  const from = await pt({ node: '庶務主任' }), to = await pt({ node: '人事課長' });
+  await page.mouse.move(from[0], from[1], { steps: 4 }); await page.mouse.down();
+  await page.mouse.move((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, { steps: 8 });
+  await page.mouse.move(to[0], to[1] + 4, { steps: 8 }); await wait(200);
+  await shot('m_org_reparent_1', { clip: { d: await allBox() }, pad: 0, within: '#canvas-wrap', anno: [{ cursor: [to[0], to[1] + 4] }] });
+  await page.mouse.up(); await wait(300); await clean();
+  await ev(() => { S.sel = []; render(); }); await away();
+  await shot('m_org_reparent_2', { clip: { d: await allBox() }, pad: 0, within: '#canvas-wrap' });
+  // 5.7 整列の前と後（箱を散らしてから ⊞ 整列）
+  await reset();
+  await ev(() => { const dx = [0, -60, 50, 30, -40, 70, 20, -30]; S.nodes.filter(n => n.type === 'org_node').forEach((n, i) => { n.x += 70 + dx[i % dx.length] * 1.5; n.y += dx[(i + 3) % dx.length]; }); S.sel = []; render(); markSaved(); });
+  await away();
+  const ab = await allBox();
+  await shot('m_org_arrange_1', { clip: { d: ab }, pad: 0, within: '#canvas-wrap' });
+  await clickSel('#btn-arrange'); await wait(300); await clean(); await away();
+  await shot('m_org_arrange_2', { clip: { d: await allBox() }, pad: 0, within: '#canvas-wrap' });
+  // 5.8 リストの形（総務課長の ≡）
+  await reset();
+  await click({ node: '総務課長' }); await wait(200);
+  await click(btn(1)); await wait(300); await clean();
+  await click({ node: '総務課長' }); await wait(200); await away();
+  await shot('m_org_stack', { clip: { d: await allBox() }, pad: 0, within: '#canvas-wrap', anno: [{ box: btn(1), n: 1, at: 'r', out: true, pad: 2, rx: 12, r: 11 }] });
+  // 5.9 部門枠の入れ子（総務部長を ▣ で囲み「総務部」）
+  await reset();
+  await click({ node: '総務部長' }); await wait(200);
+  await click(btn(2)); await wait(300);
+  await ev(() => { const g = S.nodes.find(n => n.type === 'org_group' && n.text === '部門名'); g.text = '総務部'; S.sel = []; snap(); render(); markSaved(); });
+  await away();
+  await shot('m_org_wrap_nest', { clip: { d: await allBox() }, pad: 0, within: '#canvas-wrap' });
+  // 5.10 接続線（横棒の高さのハンドル）: 総務部長の真下の縦線をクリックして選ぶ
+  await reset();
+  const bp = await ev(() => { const p = S.nodes.find(x => x.sections && x.sections.some(s => s.text === '総務部長')); const k = orgChildrenOf(p.id).sort((a, b) => a.x - b.x)[0]; return [k.x + k.w / 2 + 20, (p.y + p.h + k.y) / 2]; });
+  await click({ dp: bp }); await wait(250); await away();
+  await shot('m_org_bus', {
+    clip: { d: await allBox() }, pad: 0, within: '#canvas-wrap',
+    anno: [{ box: 'rect[width="10"][fill="white"][stroke="#2563eb"]', n: 1, at: 'r', out: true, pad: 4 }],
+  });
+  // 5.11 横向き
+  await reset();
+  await clickSel('#btn-orient'); await wait(300); await clickSel('#btn-arrange'); await wait(300); await clean(); await away();
+  await shot('m_org_horiz', { clip: { d: await allBox() }, pad: 0, within: '#canvas-wrap' });
+  await clickSel('#btn-orient'); await wait(300);
+  // 5.12 表（CSV）から作る
+  await ev(() => openText2Diagram()); await wait(300);
+  await ev(() => {
+    const f = document.getElementById('t2d-format'); f.value = 'csv-orgchart'; f.dispatchEvent(new Event('change'));
+    const ta = document.getElementById('t2d-input');
+    ta.value = '役職,氏名,上司\n総務部長,山田 太郎,\n総務課長,佐藤 花子,山田 太郎\n人事課長,鈴木 一郎,山田 太郎\n総務係長,高橋 健,佐藤 花子\n人事係長,渡辺 誠,鈴木 一郎';
+    ta.dispatchEvent(new Event('input'));
+  });
+  await wait(200);
+  await shot('m_org_csv_1', { clip: '#t2d-modal > div:nth-child(2)', pad: 4 });
+  await page.keyboard.down('Control'); await page.keyboard.press('Enter'); await page.keyboard.up('Control');
+  await wait(600);
+  await ev(() => { try { closeText2Diagram(); } catch (e) { } });
+  await clean(); await away();
+  await shot('m_org_csv_2', { clip: { d: await allBox() }, pad: 0, within: '#canvas-wrap' });
+  void nm;
+};
+
+// ---------- 第6章 ガントチャート（機能ごとの画面＝旧10.4 から引き継いだもの。画像の名前は m10_ のまま）----------
 async function ganttSample(opts = {}) {
   await ev((o) => {
     S.nodes = []; S.edges = [];
@@ -1417,10 +1658,6 @@ sections.m10g = async () => {
       ],
     });
   }
-  // 詳細編集（ダブルクリック）
-  await dblclick({ node: '配筋' }); await wait(400);
-  await shot('m10_gantt_modal', { clip: '#gantt-modal-box', pad: 8 });
-  await page.keyboard.press('Escape'); await ev(() => { try { closeGanttModal(); } catch (e) { } });
   // 依存関係の種類
   await ev(() => { S.sel = []; render(); });
   // 見出し欄（表題部・承認欄・凡例）: 全幅を収めるため画面を広げる
@@ -1464,9 +1701,249 @@ sections.m10g = async () => {
   await shot('m10_gantt_hour', { clip: { c: [cw.x, cw.y, 1060, 250] }, pad: 0 });
   // 工程表ツールのボタン実物
   await ev(() => { ganttSetScale('day'); });
-  await shot('btn_gantt_dates', { clip: { sel: '#gantt-tools .rrow', i: 0 }, pad: 2 });
-  await shot('btn_gantt_wrap', { clip: { sel: '#gantt-tools .rrow', i: 1 }, pad: 2 });
-  await shot('btn_excel_on', { clip: '#btn-excel', pad: 2 });
+  await shot('btn_gantt_dates', { clip: { sel: '#gantt-tools .rrow', i: 0 }, pad: 2, wide: true });
+  await shot('btn_gantt_wrap', { clip: { sel: '#gantt-tools .rrow', i: 1 }, pad: 2, wide: true });
+  await shot('btn_excel_on', { clip: '#btn-excel', pad: 2, wide: true });
+};
+
+// ---------- 第6章 ガントチャート（作例「倉庫の改修工事の工程表」と機能ごとの画面）----------
+// 操作は実際の UI（サイドバーの欄・タスク一覧・パレットのドラッグ・編集ダイアログ・C キーの接続・フェーズのハンドル）で行う。
+// 同じ操作のくり返し（残りのタスク・フェーズ・依存関係）は、UI で入れたものと同じ結果を ev で入れる（作例の下ごしらえ）。
+sections.gantt = async () => {
+  const away = async () => { await page.mouse.move(5, VH - 5); await ev(() => hint('')); };   // ヒント帯が図に重ならないように消す
+  const setVal = (sel, v) => ev(([sel, v]) => { const el = document.querySelector(sel); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }, [sel, v]);
+  const typeIn = (sel, v) => retype(sel, v);
+  // 工程表の範囲（画面座標）: 図の左上から、最後の行の下＋余白まで。w＝幅（省略時は図の幅）
+  const chartBox = (o = {}) => ev((o) => {
+    const svg = document.getElementById('diagram-svg').getBoundingClientRect(), cw = document.getElementById('canvas-wrap').getBoundingClientRect();
+    const rows = S.nodes.filter(n => ganttIsRowNode(n.type));
+    const ctm = document.getElementById('diagram-svg').getScreenCTM();
+    const by = rows.length ? Math.max(...rows.map(n => n.y + n.h)) : 300;
+    const yb = new DOMPoint(0, by).matrixTransform(ctm).y + (o.bottom || 18);
+    const x0 = Math.max(cw.left, svg.left), y0 = Math.max(cw.top, svg.top) + (o.top || 0);
+    const x1 = Math.min(cw.right - 16, svg.right, o.w ? x0 + o.w : 1e9);
+    return { c: [x0, y0, x1 - x0, Math.min(cw.bottom - 16, yb) - y0] };
+  }, o);
+  // 作例のタスク（工程）を入れる。phase＝フェーズ名（無ければフェーズなし）
+  const putTasks = (list) => ev((list) => {
+    const ph = {};
+    list.forEach(t => { if (t.phase && !ph[t.phase]) { const p = S.nodes.find(n => n.type === 'gantt_summary' && n.text === t.phase) || { id: uid(), type: 'gantt_summary', text: t.phase, color: t.pcolor }; if (!S.nodes.includes(p)) S.nodes.push(p); ph[t.phase] = p; } });
+    list.forEach(t => {
+      let n = S.nodes.find(x => ganttIsRowNode(x.type) && x.text === t.text);
+      if (!n) { n = { id: uid(), type: t.ms ? 'gantt_milestone' : 'gantt_task', row: 999, progress: 0, desc: '', assignee: '' }; S.nodes.push(n); }
+      n.text = t.text; n.row = t.row;
+      if (t.ms) n.date = t.s; else { n.startDate = t.s; n.endDate = t.e; n.progress = t.p || 0; n.desc = t.desc || ''; n.assignee = t.who || ''; }
+      if (t.phase) n.phaseId = ph[t.phase].id; else delete n.phaseId;
+    });
+    ganttNodesSorted().forEach((nd, i) => nd.row = i);
+    ganttPruneEmptyPhases(); ganttSyncAllTaskColors();
+    S.sel = []; snap(); render(); markSaved();
+  }, list);
+  const T = [
+    { text: '仮設・養生', s: '2026-11-02', e: '2026-11-06', p: 100, desc: '足場・床の養生', who: '佐藤', phase: '準備工事', pcolor: '#0e7490' },
+    { text: '資材搬入', s: '2026-11-09', e: '2026-11-10', p: 100, who: '佐藤', phase: '準備工事', pcolor: '#0e7490' },
+    { text: '既存内装の撤去', s: '2026-11-11', e: '2026-11-19', p: 60, desc: '天井・壁・床', who: '鈴木', phase: '解体工事', pcolor: '#b45309' },
+    { text: '廃材の搬出', s: '2026-11-16', e: '2026-11-20', p: 20, who: '鈴木', phase: '解体工事', pcolor: '#b45309' },
+    { text: '軽量鉄骨下地', s: '2026-11-24', e: '2026-12-02', who: '田中', phase: '内装工事', pcolor: '#1e3a8a' },
+    { text: 'ボード張り', s: '2026-12-03', e: '2026-12-10', who: '田中', phase: '内装工事', pcolor: '#1e3a8a' },
+    { text: '塗装・床仕上げ', s: '2026-12-11', e: '2026-12-18', who: '高橋', phase: '内装工事', pcolor: '#1e3a8a' },
+    { text: '完了検査', ms: true, s: '2026-12-21', phase: '検査・引渡し', pcolor: '#15803d' },
+    { text: '引渡し', ms: true, s: '2026-12-24', phase: '検査・引渡し', pcolor: '#15803d' },
+  ].map((t, i) => Object.assign({ row: i }, t));
+
+  await open('gantt');
+  await away();
+  // 1. 新しいガントチャート（見本のタスクが入った状態）
+  let cb = await chartBox({ w: 1180 });
+  await shot('m_gantt_01_new', { clip: cb, pad: 0 });
+  // 2. 図の名称・開始日・完了日・目盛り（サイドバーのプロジェクト設定）
+  await typeIn('#diagram-name', '○○倉庫 改修工事');
+  await setVal('#gantt-start-sb', '2026-11-02');
+  await setVal('#gantt-end-sb', '2026-12-25');
+  await setVal('#gantt-scale-sb', 'day');
+  await clean(); await away();
+  await shot('m_gantt_02_settings', {
+    clip: [{ sel: '#gantt-settings .ph', i: 0 }, { sel: '#gantt-settings .gset-body', i: 0 }], pad: 6,
+    anno: [
+      { box: '#gantt-start-sb', n: 1, at: 'r', out: true, pad: 2 },
+      { box: '#gantt-end-sb', n: 2, at: 'r', out: true, pad: 2 },
+      { box: '#gantt-scale-sb', n: 3, at: 'r', out: true, pad: 2 },
+    ],
+  });
+  // 3. タスク一覧で見本を書き換える（1・2行目の名前を打ち替え）／残りは ✕ で消す
+  await ev(() => document.getElementById('gantt-list-sec').scrollIntoView({ block: 'end' }));
+  // v8.33追補: タスク一覧はフェーズのパネル（.gph）とタスクの行（.lr）を並べたグリッドになった＝:nth-child では行を指せない。
+  //   行は「何番目の .lr か」で選ぶ
+  const rowPart = async (i, part) => (await page.$$('#gantt-row-list .lr ' + part))[i];
+  const retypeRow = async (i, v) => { const h = await rowPart(i, '.lname'); await h.click(); await h.evaluate(el => el.select()); await page.keyboard.type(v); };
+  await retypeRow(0, '仮設・養生');
+  await retypeRow(1, '資材搬入');
+  await ev(() => { document.activeElement.blur(); render(); }); await wait(200);
+  await shot('m_gantt_03_list', {
+    clip: '#gantt-list-sec', pad: 6,
+    anno: [
+      { box: { sel: '#gantt-row-list .lr .lname', i: 0 }, n: 1, at: 'l', out: true, pad: 1 },
+      { box: { sel: '#gantt-row-list .lr .ldel', i: 2 }, n: 2, at: 'r', out: true, pad: 1 },
+    ],
+  });
+  for (let k = 0; k < 4; k++) { await (await rowPart(2, '.ldel')).click(); await wait(150); await ev(() => { document.activeElement.blur(); render(); }); await wait(150); }
+  // タスク一覧を scrollIntoView で見せたときに、ページ全体も上へずれる（v8.33追補でタスク一覧が高くなった）＝ページのスクロールも戻す。
+  //   戻さないとパレットの「タスク」がメニューバーの下に隠れ、次のドラッグがメニューバーから始まって置けない
+  //   scrollIntoView はスクロールバーの無い（overflow:hidden の）祖先の要素もずらすので、タスク一覧の祖先をすべて戻す
+  await ev(() => { for (let el = document.getElementById('gantt-list-sec'); el; el = el.parentElement) { el.scrollTop = 0; el.scrollLeft = 0; } window.scrollTo(0, 0); });
+  await wait(200);
+  if (await ev(() => document.getElementById('ps-gantt_task').getBoundingClientRect().top < document.getElementById('toolbar').getBoundingClientRect().bottom)) throw new Error('パレットの「タスク」がメニューバーに隠れています');
+  // 残った2つに日程を入れ、フェーズを外す（手順 5・6 で作り直す）
+  await putTasks(T.slice(0, 2).map(t => Object.assign({}, t, { phase: null })));
+  await ev(() => { S.nodes = S.nodes.filter(n => n.type !== 'gantt_summary'); ganttSyncAllTaskColors(); ganttSetHoliday('jp', true); S.gantt.colWidth = 22; S.sel = []; snap(); render(); markSaved(); });
+  // 4. パレットの「タスク」を資材搬入の下へドラッグ（離す前＝入る位置の青い線）
+  const below = await ev(() => { const n = S.nodes.find(x => x.text === '資材搬入'); return [n.x + 120, n.y + n.h * 0.8]; });
+  await drag('#ps-gantt_task', { dp: below }, { hold: true }); await wait(250);
+  cb = await chartBox({ w: 780, bottom: 60 });
+  const cur = await d2c(below[0], below[1]);
+  await shot('m_gantt_04_insert', { clip: ['#ps-gantt_task', cb], pad: 0, anno: [{ box: '#ps-gantt_task', n: 1, at: 'r', out: true, pad: 2 }, { cursor: cur }] });
+  await page.mouse.up(); await wait(300); await clean();
+  // 5. 置いたタスクをダブルクリック → タスク名・概要・担当・日程・進捗
+  await dblclick({ node: '新規タスク' }); await wait(400);
+  await typeIn('#gm-name', '既存内装の撤去');
+  await typeIn('#gm-col-c0-r3-v', '天井・壁・床');
+  await typeIn('#gm-col-c0-r4-v', '鈴木');
+  await setVal('#gm-start', '2026-11-11'); await setVal('#gm-end', '2026-11-19');
+  await setVal('#gm-prog-num', '60'); await ev(() => { document.getElementById('gm-prog-range').value = 60; });
+  await shot('m_gantt_05_modal', {
+    clip: '#gantt-modal-box', pad: 8,
+    anno: [
+      { box: '#gm-name', n: 1, at: 'l', out: true, pad: 2 },
+      { box: '#gm-cols-field', n: 2, at: 'l', out: true, pad: 2 },
+      { box: '.gm-dates', n: 3, at: 'l', out: true, pad: 2 },
+      { box: '.gm-prog-row', n: 4, at: 'l', out: true, pad: 2 },
+      { box: '#gantt-modal-footer .btn-primary', n: 5, at: 'b', out: true, pad: 2 },
+    ],
+  });
+  await page.click('#gantt-modal-footer .btn-primary'); await wait(300); await clean();
+  // 残りのタスク・マイルストーン（同じ操作で入れたものと同じ結果）
+  await putTasks(T.map(t => Object.assign({}, t, { phase: null })));
+  // 6. 仮設・養生を選び、パレットの「フェーズ」を工程表へドラッグ → 仮設・養生を含むフェーズ
+  await click({ node: '仮設・養生' }); await wait(350);
+  const mid = await ev(() => { const n = S.nodes.find(x => x.text === '資材搬入'); return [n.x + n.w + 160, n.y + n.h / 2]; });
+  await drag('#ps-gantt_summary', { dp: mid }); await wait(300); await clean();
+  // フェーズの帯（フェーズの列）をクリックして選ぶ → 下のハンドルを資材搬入の行までドラッグ
+  const phEl = 'rect[width="6"][height="5"][fill="#2563eb"]';
+  // フェーズの列の縦の帯（名前の文字が縦に書かれている所）の中心
+  const spine = (nm) => ev((nm) => { const t = [...document.querySelectorAll('#g-gantt-left text')].find(t => t.textContent === nm && t.getBoundingClientRect().height > t.getBoundingClientRect().width); const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, nm);
+  const phSpine = await spine('フェーズ');
+  await click(phSpine); await wait(400);
+  await away();
+  const top2 = await ev(() => { const a = S.nodes.find(x => x.text === '仮設・養生'), b = S.nodes.find(x => x.text === '既存内装の撤去'); const ctm = document.getElementById('diagram-svg').getScreenCTM(); const q0 = new DOMPoint(0, a.y - 30).matrixTransform(ctm), q1 = new DOMPoint(0, b.y + b.h + 10).matrixTransform(ctm); return [q0.y, q1.y]; });
+  const leftBox = async () => { const r = await box('#diagram-svg'); return { c: [Math.max(r.x, 196), top2[0], 660, top2[1] - top2[0]] }; };
+  await shot('m_gantt_phase_1', { clip: await leftBox(), pad: 0, anno: [{ box: { sel: phEl, i: 1 }, n: 1, at: 'r', out: true, pad: 3 }] });
+  const hb = await box({ sel: phEl, i: 1 });
+  const tgt = await ev(() => { const n = S.nodes.find(x => x.text === '資材搬入'); const ctm = document.getElementById('diagram-svg').getScreenCTM(); return new DOMPoint(0, n.y + n.h - 2).matrixTransform(ctm).y; });
+  await page.mouse.move(hb.x + hb.w / 2, hb.y + hb.h / 2, { steps: 4 }); await page.mouse.down();
+  await page.mouse.move(hb.x + hb.w / 2, tgt, { steps: 10 }); await wait(150);
+  await page.mouse.up(); await wait(300); await clean();
+  await click(await spine('フェーズ')); await wait(400); await away();
+  await shot('m_gantt_phase_2', { clip: await leftBox(), pad: 0 });
+  // フェーズをダブルクリック → 名前と色
+  await dblclick(await spine('フェーズ')); await wait(400);
+  await typeIn('#gm-name', '準備工事');
+  // v8.34: 色は見本の並びから、色のボタン（.oc-cbtn）で開く色の一覧になった＝一覧の「これまでの色」の最初の色を選ぶ
+  await click('#gm-colors .oc-cbtn'); await wait(250);
+  await click({ sel: '#lane-choice .oc-style', i: 0 }); await wait(200);
+  await shot('m_gantt_06_phase', {
+    clip: '#gantt-modal-box', pad: 8,
+    anno: [{ box: '#gm-name', n: 1, at: 'l', out: true, pad: 2 }, { box: '#gm-colors', n: 2, at: 'l', out: true, pad: 2 }],
+  });
+  await page.click('#gantt-modal-footer .btn-primary'); await wait(300); await clean();
+  // 残りのフェーズ（同じ操作で作ったものと同じ結果）
+  await ev(() => { const p = S.nodes.find(n => n.type === 'gantt_summary'); p.color = '#0e7490'; snap(); });
+  await putTasks(T);
+  // 7. 依存関係: C → 既存内装の撤去 → 廃材の搬出 → 種類のメニュー
+  await page.keyboard.press('c'); await wait(150);
+  await click({ node: '既存内装の撤去' }); await wait(200);
+  await click({ node: '廃材の搬出' }); await wait(300);
+  const dbx = await ev(() => { const a = S.nodes.find(x => x.text === '既存内装の撤去'), b = S.nodes.find(x => x.text === '廃材の搬出'); return [Math.min(a.x, b.x) - 40, a.y - 40, Math.max(a.x + a.w, b.x + b.w) - Math.min(a.x, b.x) + 120, b.y + b.h - a.y + 60]; });
+  await ev(() => { document.getElementById('hint').style.display = 'none'; });
+  await shot('m_gantt_07_dep', { clip: [{ d: dbx }, '#lane-choice'], pad: 8, anno: [{ box: { sel: '#lane-choice button', i: 1 }, n: 1, at: 'r', out: true, pad: 1 }] });
+  await page.click('#lane-choice button:nth-of-type(2)'); await wait(300);
+  await page.keyboard.press('v'); await wait(100);
+  await ev(() => {
+    const id = (t) => S.nodes.find(x => x.text === t).id;
+    [['仮設・養生', '資材搬入'], ['資材搬入', '既存内装の撤去'], ['軽量鉄骨下地', 'ボード張り'], ['ボード張り', '塗装・床仕上げ'], ['塗装・床仕上げ', '完了検査']].forEach(([a, b]) => addEdge(id(a), id(b), { depType: 'FS', noSnap: true }));
+    S.sel = []; snap(); render(); markSaved();
+  });
+  // 8. 見出し欄: 見出しをダブルクリック → 工事場所・発注者・施工者・工期・担当
+  await ev(() => openGanttHeadEditor('ghm-rv-0')); await wait(400);
+  const vals = ['東京都○○区○○ 1-2-3', '株式会社○○物流', '○○建設株式会社', '2026/11/02〜2026/12/25', '山田 太郎', '第1版'];
+  for (let i = 0; i < vals.length; i++) await typeIn('#ghm-rv-' + i, vals[i]);
+  await ev(() => { const s = S.gantt.header.approval; s.show = true; if (s.slots) { s.slots[0].name = '部長'; s.slots[1].name = '課長'; s.slots[2].name = '山田'; } });
+  await page.click('#gantt-head-modal .pri'); await wait(400); await clean(); await away();
+  // 完成図（見出し欄の右端の承認欄・凡例まで入るように画面を広げる）
+  await B.setSize(1900, 1500); await wait(300);
+  await ev(() => { ganttFit(); }); await wait(300);
+  await ev(() => { S.sel = []; hint(''); render(); markSaved(); }); await page.mouse.move(5, 1495);
+  await shot('m_gantt_done', { clip: await chartBox(), pad: 0 });
+  await B.setSize(VW, VH); await wait(300);
+  await ev(() => { S.gantt.colWidth = 22; render(); }); await wait(200);
+  const saved = await ev(() => JSON.stringify({ nodes: S.nodes, edges: S.edges, gantt: S.gantt }));
+  const reset = () => ev((j) => { const o = JSON.parse(j); S.nodes = o.nodes; S.edges = o.edges; S.gantt = o.gantt; S.sel = []; S.printFitTall = null; S.pbPreview = false; snap(); render(); markSaved(); }, saved);
+
+  // 6.10 依存関係の4種類
+  await ev(() => {
+    S.nodes = []; S.edges = [];
+    const g = S.gantt; g.header.show = false; g.legend.show = false; g.startDate = '2026-11-02'; g.endDate = '2026-11-20'; g.colWidth = 26;
+    const add = (row, text, s, e) => { const n = { id: uid(), type: 'gantt_task', row, text, startDate: s, endDate: e, progress: 0, desc: '', assignee: '' }; S.nodes.push(n); return n; };
+    const pairs = [['FS', '2026-11-02', '2026-11-05', '2026-11-06', '2026-11-10'], ['SS', '2026-11-04', '2026-11-09', '2026-11-04', '2026-11-11'], ['FF', '2026-11-05', '2026-11-12', '2026-11-09', '2026-11-12'], ['SF', '2026-11-12', '2026-11-16', '2026-11-05', '2026-11-11']];
+    pairs.forEach(([k, a0, a1, b0, b1], i) => { const a = add(i * 2, k + ' 前のタスク', a0, a1), b = add(i * 2 + 1, k + ' 後のタスク', b0, b1); addEdge(a.id, b.id, { depType: k, noSnap: true }); });
+    S.sel = []; snap(); render(); markSaved();
+  });
+  await away();
+  await shot('m_gantt_deps', { clip: await chartBox({ w: 900 }), pad: 0 });
+  // 6.12 見出しの編集（凡例の部分・工種の色を1つ足したところ）
+  await reset();
+  await ev(() => openGanttHeadEditor()); await wait(300);
+  await ev(() => { document.activeElement.blur(); ganttLegendAddExtra(); const ex = S.gantt.legend.extra[0]; ex.label = '協力会社の作業'; ex.color = '#fde68a'; ex.stroke = '#fde68a'; ganttHeadDlgRefresh(); }); await wait(200);
+  await ev(() => { const el = document.querySelector('#ghm-body .ghm-sub'); el.scrollIntoView({ block: 'start' }); }); await wait(150);
+  await shot('m_gantt_legend', {
+    clip: [{ sel: '#ghm-body .ghm-inline', i: 1 }, { sel: '#ghm-body .ghm-add', i: 1 }], pad: 8,
+    anno: [{ box: { sel: '#ghm-body .ghm-lgc', i: 0 }, n: 1, at: 'l', out: true, pad: 2 }, { box: { sel: '#ghm-body .ghm-add', i: 1 }, n: 2, at: 'r', out: true, pad: 2 }],   // v8.33: 凡例の色は色見本のボタン（.ghm-lgc）
+  });
+  await ev(() => closeGanttHeadEditor(false)); await wait(200);
+  // 6.13 目盛り（週・月）
+  for (const sc of ['week', 'month']) {
+    await reset();
+    await ev(() => { S.gantt.header.show = false; render(); });
+    await setVal('#gantt-scale-sb', sc); await wait(300); await clean(); await away();
+    const b = await chartBox(); b.c[3] = Math.min(b.c[3], 330);
+    await shot('m_gantt_scale_' + sc, { clip: b, pad: 0 });
+  }
+  // 6.16 印刷: ページ数 縦2 ＋ 改ページ位置
+  await reset();
+  await B.setSize(VW, 1500); await wait(300);
+  await ev(() => { S.gantt.colWidth = 16; render(); });   // 横に短い（用紙の幅に合わせると縦に長い）工程表＝A4 横で 2 ページ
+  await setVal('#print-orient', 'landscape'); await wait(200);   // A4 横＝縦に長い工程表が 2 ページに分かれる
+  await typeIn('#print-fit-tall', '2'); await wait(200);
+  await clickSel('#btn-pagebreak'); await wait(300); await clean(); await page.mouse.move(5, 1495); await ev(() => hint(''));
+  await shot('m_gantt_print', { clip: await chartBox({ w: 1000 }), pad: 0, anno: [{ box: { sel: '#g-pagebreak text', i: 0 }, n: 1, at: 'r', out: true, pad: 3 }] });
+  await B.setSize(VW, VH); await wait(300);
+  await clickSel('#btn-pagebreak'); await ev(() => { const el = document.getElementById('print-fit-tall'); el.value = ''; onPrintFitChange(); });
+  await setVal('#print-orient', 'portrait');
+  // 6.17 Mermaid から作る
+  await ev(() => openText2Diagram()); await wait(300);
+  await ev(() => {
+    const f = document.getElementById('t2d-format'); f.value = 'mermaid-gantt'; f.dispatchEvent(new Event('change'));
+    const ta = document.getElementById('t2d-input');
+    ta.value = 'gantt\n  section 準備工事\n    仮設・養生   :a1, 2026-11-02, 5d\n    資材搬入     :a2, after a1, 2d\n  section 解体工事\n    既存内装の撤去 :b1, after a2, 7d\n    廃材の搬出   :b2, 2026-11-16, 5d\n  section 検査\n    完了検査     :milestone, m1, 2026-11-27, 0d';
+    ta.dispatchEvent(new Event('input'));
+  });
+  await wait(200);
+  await shot('m_gantt_mmd_1', { clip: '#t2d-modal > div:nth-child(2)', pad: 4 });
+  await page.keyboard.down('Control'); await page.keyboard.press('Enter'); await page.keyboard.up('Control');
+  await wait(600);
+  await ev(() => { try { closeText2Diagram(); } catch (e) { } });
+  await ev(() => { S.gantt.colWidth = 26; S.gantt.header.show = false; S.gantt.legend.show = false; render(); });
+  await clean(); await away();
+  await shot('m_gantt_mmd_2', { clip: await chartBox({ w: 1000 }), pad: 0 });
 };
 
 // ---------- 第10章 マインドマップ ----------
@@ -1541,6 +2018,168 @@ sections.m10m = async () => {
   await shot('btn_mindtext_on', { clip: '#btn-mindtext', pad: 2 });
 };
 
+// ---------- 第7章 マインドマップ（作例「会議の論点整理」と機能ごとの画面）----------
+// 操作は実際の UI（Tab／Enter のキー・パレットのクリック配置・ダブルクリックの編集・リザーブの入力とドラッグ・
+// 属性のボタン・強調表示の欄・一覧のクリック・整列・レベル・フォーカス）で行う。同じ操作のくり返しは ev で入れる。
+sections.mind = async () => {
+  const away = async () => { await page.mouse.move(5, 1240); await ev(() => hint('')); };
+  const nodeId = (t) => ev((t) => S.nodes.find(n => n.text === t).id, t);
+  // 見えているノード全体の範囲（図の座標）＋余白
+  const allBox = (m = 30) => ev((m) => {
+    const hid = mindHiddenSet(); const ns = S.nodes.filter(n => isMindShape(n.type) && !hid.has(n.id));
+    const x0 = Math.min(...ns.map(n => n.x)), y0 = Math.min(...ns.map(n => n.y)), x1 = Math.max(...ns.map(n => n.x + n.w)), y1 = Math.max(...ns.map(n => n.y + n.h));
+    return { d: [x0 - m, y0 - m, x1 - x0 + m * 2, y1 - y0 + m * 2] };
+  }, m);
+  // 見えるようにスクロールしてから撮る
+  const scrollTo = (b) => page.evaluate((b) => { const w = document.getElementById('canvas-wrap'); w.scrollLeft = Math.max(0, b.d[0] * zoomLevel - 40); w.scrollTop = Math.max(0, b.d[1] * zoomLevel - 40); }, b);
+  const shotMap = async (name, o = {}) => { const b = await allBox(o.m); await scrollTo(b); await wait(150); await shot(name, Object.assign({ clip: b, pad: 0, within: '#canvas-wrap' }, o)); };
+  // 選んだノードの子を Tab で足し、名前を打つ（Enter で確定）
+  const tabChild = async (text) => { await page.keyboard.press('Tab'); await wait(300); await page.keyboard.type(text); await page.keyboard.press('Enter'); await wait(250); };
+  const enterSib = async (text) => { await page.keyboard.press('Enter'); await wait(300); await page.keyboard.type(text); await page.keyboard.press('Enter'); await wait(250); };
+  // 選ぶ前にノードを画面の中ほどへスクロールする（画面の外のノードは押せない）
+  const sel = async (t) => {
+    await page.evaluate((t) => { const n = S.nodes.find(x => x.text === t); const w = document.getElementById('canvas-wrap'); w.scrollLeft = Math.max(0, (n.x + n.w / 2) * zoomLevel - w.clientWidth / 2); w.scrollTop = Math.max(0, (n.y + n.h / 2) * zoomLevel - w.clientHeight / 2); }, t);
+    await wait(150); await click({ node: t }); await wait(350);
+  };
+  // パレットのシェイプをクリックで選び、図の (dx,dy) をクリック → 選んでいるノードの子 → ダブルクリックで名前
+  const palPut = async (type, dp, text) => {
+    await clickSel('#ps-' + type); await move({ dp }); await page.mouse.down(); await page.mouse.up(); await wait(300);
+    const id = await ev(() => S.nodes[S.nodes.length - 1].id);
+    await page.keyboard.press('Escape'); await wait(100);
+    await ev((id) => { const n = S.nodes.find(x => x.id === id); return n.text; }, id).then(async (cur) => {
+      await dblclick({ node: cur }); await wait(250);
+      await page.keyboard.down('Control'); await page.keyboard.press('a'); await page.keyboard.up('Control'); await page.keyboard.type(text); await page.keyboard.press('Enter'); await wait(250);
+    });
+  };
+
+  await open('mindmap', { size: [VW, 1250] });   // 放射状は上下に広がる＝縦に広い画面で撮る
+  await ev(() => { const el = document.getElementById('diagram-name'); el.value = '受付窓口の改善会議 論点整理'; onDiagramNameInput(el.value); markSaved(); });
+  // 1. 中心トピックをダブルクリックして会議名
+  await dblclick({ node: '中心トピック' }); await wait(300);
+  await page.keyboard.down('Control'); await page.keyboard.press('a'); await page.keyboard.up('Control');
+  await page.keyboard.type('受付窓口の改善会議');
+  await shotMap('m_mind_01_root', { m: 70 });
+  await page.keyboard.press('Enter'); await wait(250); await clean();
+  // 2. Tab で議題、Enter で同じ段の議題
+  await sel('受付窓口の改善会議');
+  await tabChild('待ち時間が長い');
+  await enterSib('記入漏れが多い');
+  await enterSib('案内が分かりにくい');
+  await clean(); await away();
+  await shotMap('m_mind_02_topics', { m: 40 });
+  // 3. 出た話をリザーブへ（Enter で追加）
+  await page.click('#mind-reserve-text');
+  for (const t of ['整理券機の費用は？', '高齢の来庁者への配慮', '他市の事例を調べる']) { await page.keyboard.type(t); await page.keyboard.press('Enter'); await wait(150); }
+  await page.mouse.click(5, 1240); await wait(150);
+  await shot('m_mind_03_reserve', { clip: [{ sel: '#right-sidebar .ph', i: 0 }, { sel: '#mind-reserve-list .mr-row', i: 2 }], pad: 6, anno: [{ box: '#mind-reserve-text', n: 1, at: 'l', out: true, pad: 2 }, { box: { sel: '#mind-reserve-list .mr-row > svg', i: 0 }, n: 2, at: 'l', out: true, pad: 2 }] });
+  // 4. 議題を選び、パレットの「対策」「補足情報」をクリック配置 → 名前
+  await sel('待ち時間が長い');
+  const spot = (t, dx, dy) => ev(([t, dx, dy]) => { const n = S.nodes.find(x => x.text === t); return [n.x + n.w / 2 + dx, n.y + n.h / 2 + dy]; }, [t, dx, dy]);
+  await palPut('mind_action', await spot('待ち時間が長い', 190, -40), '整理券を配る');
+  await sel('待ち時間が長い');
+  await palPut('mind_note', await spot('待ち時間が長い', 190, 45), '昼は30分待ち');
+  // リザーブの「整理券機の費用は？」を「整理券を配る」の上へドラッグ
+  const rsv = await box({ sel: '#mind-reserve-list .mr-row > svg', i: 0 });
+  const tgt = await pt({ node: '整理券を配る' });
+  await page.mouse.move(rsv.x + rsv.w / 2, rsv.y + rsv.h / 2, { steps: 4 }); await page.mouse.down();
+  await page.mouse.move(tgt[0] - 100, tgt[1], { steps: 8 }); await page.mouse.move(tgt[0], tgt[1], { steps: 6 }); await wait(150);
+  await page.mouse.up(); await wait(300); await clean();
+  await ev(() => { S.sel = []; render(); }); await away();
+  await shotMap('m_mind_04_add', { m: 30 });
+  // 残りの対策・補足情報（同じ操作で入れたものと同じ結果）
+  await ev(() => {
+    const add = (pt, text, type) => { const p = S.nodes.find(n => n.text === pt); const d = SD[type]; const n = { id: uid(), type, text, x: p.x, y: p.y, w: d.w, h: d.h }; S.nodes.push(n); S.edges.push({ id: uid(), from: p.id, to: n.id, label: '', fromLabel: '', toLabel: '', fromLid: null, toLid: null }); };
+    add('記入漏れが多い', '必須欄に色を付ける', 'mind_action');
+    add('記入漏れが多い', '記入例を窓口に置く', 'mind_action');
+    add('案内が分かりにくい', '案内板を作り直す', 'mind_action');
+    add('案内が分かりにくい', '苦情は月に10件', 'mind_note');
+    mindLayout(); S.sel = []; render(); markSaved();
+  });
+  // 5. 状態を付ける（選んで「選択ノードの属性」のボタン）
+  const setAttr = async (t, key, v) => { await sel(t); await click({ sel: `.mind-seg[data-key="${key}"] button[data-v="${v}"]` }); await wait(200); };
+  await setAttr('整理券を配る', 'status', 'agreed');
+  await setAttr('必須欄に色を付ける', 'status', 'agreed');
+  await setAttr('記入例を窓口に置く', 'status', 'open');
+  await setAttr('案内板を作り直す', 'status', 'objection');
+  await setAttr('整理券機の費用は？', 'status', 'open');
+  await sel('案内板を作り直す'); await away();
+  await ev(() => document.getElementById('mind-settings').scrollIntoView({ block: 'start' }));
+  await shot('m_mind_05_attr', {
+    clip: [{ sel: '#mind-settings .ph', i: 1 }, { sel: '#mind-settings .gset-body', i: 1 }], pad: 6,
+    anno: [{ box: '.mind-seg[data-key="status"]', n: 1, at: 'r', out: true, pad: 2 }],
+  });
+  // 6. 未決・反対一覧
+  await ev(() => document.getElementById('mind-issue-list').scrollIntoView({ block: 'end' }));
+  await shot('m_mind_06_issues', { clip: [{ sel: '#mind-settings .ph', i: 3 }, '#mind-issue-list'], pad: 6 });
+  // 7. 重要度・工数 → 重要度「高」で絞り込み
+  await setAttr('待ち時間が長い', 'importance', 'high');
+  await setAttr('記入漏れが多い', 'importance', 'mid');
+  await setAttr('整理券を配る', 'effort', 'mid');
+  await setAttr('案内板を作り直す', 'effort', 'high');
+  await ev(() => { S.sel = []; render(); markSaved(); });
+  await ev(() => { const a = document.getElementById('mind-filter-attr'); a.value = 'importance'; a.dispatchEvent(new Event('change')); });
+  await ev(() => { const v = document.getElementById('mind-filter-val'); v.value = 'high'; v.dispatchEvent(new Event('change')); });
+  await wait(200); await away();
+  await shotMap('m_mind_07_filter', { m: 30 });
+  await ev(() => { const a = document.getElementById('mind-filter-attr'); a.value = ''; a.dispatchEvent(new Event('change')); });
+  // 8. ⊞ 整列 → ツリー
+  await clickSel('.mind-layout[data-ml="tree"]'); await wait(400); await clean(); await away();
+  await shotMap('m_mind_08_tree', { m: 30 });
+  // 9. レベル 2 → テキスト出力のダイアログ
+  await clickSel('#mind-tools .rrow:nth-child(2) button:nth-of-type(2)'); await wait(300); await clean(); await away();
+  await shotMap('m_mind_09_level', { m: 30, anno: [{ box: { sel: '#mind-tools .rrow:nth-child(2) button', i: 1 }, n: 1, at: 'b', out: true, pad: 2 }] });
+  await clickSel('#mind-tools .rrow:nth-child(2) button:nth-of-type(4)'); await wait(300); await clean();
+  await ev(() => openMindTextExport()); await wait(200);
+  await shot('m_mind_10_export', { clip: '#mindexp-modal > div:nth-child(2)', pad: 4 });
+  await ev(() => closeMindTextExport());
+  // 完成図（放射状）
+  await clickSel('.mind-layout[data-ml="radial"]'); await wait(400); await clean();
+  await ev(() => { S.sel = []; render(); markSaved(); }); await away();
+  await shotMap('m_mind_done', { m: 30 });
+  const saved = await ev(() => JSON.stringify({ nodes: S.nodes, edges: S.edges, ml: S.mindLayout, rs: S.mindReserve }));
+  const reset = () => ev((j) => { const o = JSON.parse(j); S.nodes = o.nodes; S.edges = o.edges; S.mindLayout = o.ml; S.mindReserve = o.rs; S.sel = []; mindFocusId = null; mindEmphasisOpen = false; document.getElementById('mind-emph-open').checked = false; updateMindToolbar(); renderMindReserve(); snap(); render(); markSaved(); }, saved);
+
+  // 7.6 付け替え（「記入例を窓口に置く」を「案内が分かりにくい」の上へドラッグ）
+  await reset();
+  {
+    const a = await pt({ node: '記入例を窓口に置く' }), b = await pt({ node: '案内が分かりにくい' });
+    await page.mouse.move(a[0], a[1], { steps: 4 }); await page.mouse.down();
+    await page.mouse.move((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { steps: 8 }); await page.mouse.move(b[0], b[1] + 3, { steps: 8 }); await wait(200);
+    await shotMap('m_mind_reparent', { m: 40, anno: [{ cursor: [b[0], b[1] + 3] }] });
+    await page.keyboard.press('Escape'); await page.mouse.move(a[0], a[1], { steps: 4 }); await page.mouse.up(); await wait(300);
+  }
+  // 7.9 畳む（＋N）とフォーカス
+  await reset();
+  await sel('記入漏れが多い'); await page.keyboard.press(' '); await wait(300); await clean();
+  await ev(() => { S.sel = []; render(); }); await away();
+  await shotMap('m_mind_collapse', { m: 30, anno: [{ box: { sel: '#g-nodes text', text: '+2' }, n: 1, at: 'r', out: true, pad: 6 }] });
+  await reset();
+  await sel('待ち時間が長い'); await clickSel('#btn-mind-focus'); await wait(300); await away();
+  await shotMap('m_mind_focus', { m: 30 });
+  await clickSel('#btn-mind-focus'); await wait(200);
+  // 7.11 未決・反対のみ強調
+  await reset();
+  await page.click('#mind-emph-open'); await wait(300); await away();
+  await shotMap('m_mind_emph', { m: 30 });
+  await page.click('#mind-emph-open'); await wait(200);
+  // 7.14 アウトライン（箇条書き）から作る
+  await ev(() => openText2Diagram()); await wait(300);
+  await ev(() => {
+    const f = document.getElementById('t2d-format'); f.value = 'outline-mindmap'; f.dispatchEvent(new Event('change'));
+    const ta = document.getElementById('t2d-input');
+    ta.value = '受付窓口の改善会議\n  待ち時間が長い\n    整理券を配る\n    昼は30分待ち\n  記入漏れが多い\n    必須欄に色を付ける\n  案内が分かりにくい\n    案内板を作り直す';
+    ta.dispatchEvent(new Event('input'));
+  });
+  await wait(200);
+  await shot('m_mind_outline_1', { clip: '#t2d-modal > div:nth-child(2)', pad: 4 });
+  await page.keyboard.down('Control'); await page.keyboard.press('Enter'); await page.keyboard.up('Control');
+  await wait(600);
+  await ev(() => { try { closeText2Diagram(); } catch (e) { } });
+  await clean(); await away();
+  await shotMap('m_mind_outline_2', { m: 30 });
+  void nodeId;
+};
+
 // ---------- 第11章 保存とエクスポート ----------
 sections.m11 = async () => {
   // 11.1 上書き保存の流れ（このアプリのフローチャートで作図）
@@ -1586,11 +2225,15 @@ sections.m11 = async () => {
     anno: [
       { box: { sel: '#toolbar .bigbtn', text: '印刷' }, n: 1, at: 'b', out: true, pad: 1, r: 11 },
       { box: { sel: '#toolbar .tbtn', text: 'PNG' }, n: 2, at: 't', out: true, pad: 1, r: 11 },
-      { box: { sel: '#toolbar .rrow', text: '倍率' }, n: 3, at: 't', out: true, pad: 1, r: 11 },
-      { box: { sel: '#toolbar .rrow', text: '用紙' }, n: 4, at: 'r', out: true, pad: 1, r: 11 },
+      // 倍率の行は右端まで伸びるので、枠は「倍率」〜「%」だけ（④⑦の番号を同じ行の空いた所に置くため）
+      { box: [{ sel: '#toolbar .rlabel', text: '倍率' }, { sel: '#toolbar .rlabel', text: '%' }], n: 3, at: 't', out: true, pad: 1, r: 11 },
+      { box: [{ sel: '#toolbar .rlabel', text: '用紙' }, '#print-orient'], n: 4, at: 'tr', out: true, pad: 1, r: 11 },
       { box: [{ sel: '#print-fit-tall' }, { sel: '#print-fit-wide' }], n: 5, at: 'b', out: true, pad: 2, r: 11 },
       { box: '#btn-pagebreak', n: 6, at: 'b', out: true, pad: 1, r: 11 },
+      // v8.34追補: 「用紙」の行の右の「日付を印刷」と、タイトル欄の文字サイズ
+      { box: '#print-band-set', n: 7, at: 't', out: true, pad: 1, r: 11 },
     ],
+    wide: true,
   });
   // 改ページ位置の表示（ページ数 縦 2）
   await ev(() => {
@@ -1617,7 +2260,7 @@ sections.m11 = async () => {
     const c = await d2c(0, pb[0]);
     await shot('m11_pagebreak', { clip: { c: [c[0], c[1] - 200, 700, 330] }, pad: 0, within: '#canvas-wrap', anno: [{ badge: 1, at: [c[0] + 640, c[1] - 16] }] });
   }
-  await shot('m11_fit_readout', { clip: { sel: '#toolbar .rrow', text: '倍率' }, pad: 4, anno: [{ box: '#pdf-scale-eff', pad: 2, sw: 2 }] });
+  await shot('m11_fit_readout', { clip: { sel: '#toolbar .rrow', text: '倍率' }, pad: 4, anno: [{ box: '#pdf-scale-eff', pad: 2, sw: 2 }], wide: true });
   // 書き出し（凡例つき）の見た目
   await open('swimlane'); await sampleApproval();
   await ev(() => {

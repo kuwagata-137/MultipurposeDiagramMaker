@@ -106,6 +106,33 @@ async function main() {
     const r = await call('mdm_export', { session: sess.mindmap, format: f });
     check('マインドマップ ' + f, !r.isError && r.content[0].text.length > 10 && (f !== 'md' || /^- /.test(r.content[0].text)), r.content[0].text.slice(0, 80));
   }
+  console.log('■ v8.33・v8.34 で増えた操作');
+  {
+    const d = J(await call('mdm_get_document', { session: sw }));
+    const nid = d.nodes.find(n => n.type === 'rect').id, eid = d.edges[0].id;
+    await run(sw, 'edit.setFormat', { ids: [nid], fill: '#FFEEDD', fillAlpha: 40, stroke: '#112233', weight: 3, font: '#C00000', gradient: { dir: 'r', color: '#FFFFFF' } });
+    await run(sw, 'edit.setFormat', { ids: [eid], stroke: '#00AA00', weight: 2.25 });
+    const d2 = J(await call('mdm_get_document', { session: sw }));
+    const n = d2.nodes.find(x => x.id === nid), e = d2.edges.find(x => x.id === eid);
+    check('書式: 塗り・枠線・太さ・文字の色・グラデーション', n.color === '#FFEEDD' && n.stroke === '#112233' && n.sw === 3 && n.textColor === '#C00000' && n.grad && n.grad.dir === 'r', n);
+    check('書式: 接続線の色と太さ', e.color === '#00AA00' && e.sw === 2.25, e);
+    await run(sw, 'edit.undo');
+    const d3 = J(await call('mdm_get_document', { session: sw }));
+    check('書式: Ctrl+Z 1 回で 1 命令ぶん戻る', d3.edges.find(x => x.id === eid).color == null && d3.nodes.find(x => x.id === nid).textColor === '#C00000');
+    const bad = await call('mdm_run', { session: sw, command: 'edit.setFormat', args: { ids: [nid], fill: 'url(#x)' } });
+    check('書式: 色でない値は誤り', bad.isError);
+    const ds = await run(sw, 'doc.set', { printDate: false, printNamePt: 16, printDatePt: 10 });
+    check('印刷のタイトル欄: 日付と文字サイズ', ds.print.date === false && ds.print.namePt === 16 && ds.print.datePt === 10, ds.print);
+    const g = sess.gantt, gd = J(await call('mdm_get_document', { session: g }));
+    const task = gd.nodes.find(x => x.type === 'gantt_task');
+    const r = await run(g, 'gantt.addRow');
+    await run(g, 'gantt.setCell', { task: task.id, row: r.id, value: '3 行目の本文', label: '工区' });
+    await run(g, 'gantt.set', { nameLabel: '工事名' });
+    const gd2 = J(await call('mdm_get_document', { session: g }));
+    check('ガント: 情報欄の行を足して書く・タスク名の項目名', gd2.gantt.infoRows.includes(r.id) && gd2.gantt.nameLabel === '工事名' && JSON.stringify(gd2.nodes.find(x => x.id === task.id).cells || {}).includes('3 行目の本文'), gd2.gantt.infoRows);
+    const del = await run(g, 'gantt.deleteRow', { row: r.id });
+    check('ガント: 行を消す', del && !del.rows.includes(r.id), del);
+  }
   const shot = await call('mdm_screenshot', { session: sess.flowchart });
   check('mdm_screenshot は画像', !shot.isError && shot.content[0].type === 'image' && shot.content[0].data.length > 1000);
 
@@ -120,11 +147,11 @@ async function main() {
   check('開き直すと同じ中身', pick(before) === pick(after), [pick(before).slice(0, 200), pick(after).slice(0, 200)]);
   const sv2 = J(await call('mdm_save', { session: op.session }));
   check('path を省くと開いたファイルへ上書き', sv2.path === save.path, sv2);
-  // v8.32 で保存したファイル（main のアプリ）を開ける
+  // v8.34 で保存したファイル（v8 期の最後のアプリ。v8.34 を取り込んだ main のコミット 0bf1ac3）を開ける
   let oldOk = false, oldDetail = '';
   try {
-    const oldHtml = execFileSync('git', ['show', 'main:アプリケーション本体/diagram_v8.32.html'], { cwd: REPO, maxBuffer: 64 * 1024 * 1024 }).toString('utf8');
-    const oldApp = path.join(TMP, 'old_app_v832.html'); fs.writeFileSync(oldApp, oldHtml);
+    const oldHtml = execFileSync('git', ['show', '0bf1ac3:アプリケーション本体/MultipurposeDiagramMaker_v8.34.html'], { cwd: REPO, maxBuffer: 64 * 1024 * 1024 }).toString('utf8');
+    const oldApp = path.join(TMP, 'old_app_v834.html'); fs.writeFileSync(oldApp, oldHtml);
     const b = await puppeteer.launch({ channel: 'chrome', headless: true, args: ['--proxy-server=direct://', '--proxy-bypass-list=*'] });
     const p = await b.newPage(); p.on('dialog', d => d.accept());
     await p.goto(pathToFileURL(oldApp).href);
@@ -136,13 +163,13 @@ async function main() {
       return buildSaveHtml('旧版の図').html;
     });
     await b.close();
-    const oldFile = path.join(TMP, 'saved_by_v832.html'); fs.writeFileSync(oldFile, saved);
+    const oldFile = path.join(TMP, 'saved_by_v834.html'); fs.writeFileSync(oldFile, saved);
     const o = J(await call('mdm_open', { path: oldFile }));
     const d = J(await call('mdm_get_document', { session: o.session }));
     oldOk = d.nodes.some(n => n.text === '旧版の工程') && d.nodes.some(n => n.text === '旧版の判断') && d.edges.length === 1 && d.appVer === '9.0.0';
     oldDetail = JSON.stringify(d.nodes.map(n => n.text));
   } catch (e) { oldDetail = e.message; }
-  check('v8.32 で保存したファイルを開ける', oldOk, oldDetail);
+  check('v8.34 で保存したファイルを開ける', oldOk, oldDetail);
 
   console.log('■ テキスト作図');
   const t2 = await run(sess.flowchart, 'import.text', { format: 'mermaid-flowchart', text: 'flowchart LR\nA[受付]-->B{在庫あり？}\nB-->|はい|C[出荷]\nB-->|いいえ|D[発注]' });
