@@ -1,9 +1,9 @@
-# MultipurposeDiagramMaker — AI連携仕様書（v9.0.0）
+# MultipurposeDiagramMaker — AI連携仕様書（v9.1.0）
 
 AI（Claude など）がアプリのすべての機能を使えるようにする仕組みの仕様です。アプリ本体の中の**命令の登録簿 `window.MDM`** と、
 それを外から呼ぶ **MCP サーバー（`MCPサーバー/`）** の 2 つでできています。
 
-- 対象: `アプリケーション本体/MultipurposeDiagramMaker_v9.0.0.html`（`MDM` の区画は末尾の `init();` の直前・`mdmDef` で引く）と `MCPサーバー/`
+- 対象: `アプリケーション本体/MultipurposeDiagramMaker_v9.1.0.html`（`MDM` の区画は末尾の `init();` の直前・`mdmDef` で引く）と `MCPサーバー/`
 - 決めた経緯（why）は `開発資料/開発記録/開発記録_v9.txt`、運用の決まりは `開発資料/運用ルール.txt`
 
 ---
@@ -62,6 +62,7 @@ AI（Claude など）がアプリのすべての機能を使えるようにす�
 | `doc.load` | 状態 JSON で置き換え（インポートと同じ移行処理） | ○ | state,force |
 | `doc.importHtml` | 保存した HTML を取り込む | ○ | html,force |
 | `doc.saveHtml` | 保存する自己完結 HTML を作る |  | name,markSaved |
+| `doc.check` | 作図点検（指摘の一覧。図は変えない。v9.1.0） |  |  |
 | `doc.set` | 名称・向き・デザイン・番号・方眼・印刷の用紙／向き／ページ数・マインドマップの配置 | ○ | name,orientation,style,stepNums,grid,printPaper,printOrient,printFitTall,printFitWide,mindLayout,mindBranch |
 | `ops.apply` | シェイプ・線・レーンの一括操作（2.3） | ○ | ops |
 | `edit.undo` / `edit.redo` | 元に戻す／やり直す | ○ |  |
@@ -72,10 +73,12 @@ AI（Claude など）がアプリのすべての機能を使えるようにす�
 | `edit.setFontSize` | 文字の大きさ（説明有は名称・説明欄の別も） | ○ | ids,size,field |
 | `edit.setTextAlign` | 文字の揃え | ○ | ids,align,field |
 | `edit.colorTheme` | 配色テーマ | ○ | theme |
+| `edit.copyFormat` | 書式コピー（v9.1.0） | ○ | from,ids |
 | `edit.replaceType` | シェイプの種類の入れ替え | ○ | id,type |
 | `edit.duplicate` | 複製 | ○ | ids,dx,dy |
 | `edit.replaceText` | 文字の置換 | ○ | find,replace,ids |
 | `layout.auto` | 整列 | ○ |  |
+| `layout.align` | シェイプ揃え（端・中心・等間隔。レーンをまたぐ向きはレーンごと。v9.1.0） | ○ | ids,mode |
 | `layout.gapInsert` / `layout.gapAdjust` | スペース挿入／スペース調整 | ○ | axis,at,size |
 | `layout.stepFlow` / `layout.stepAdd` / `layout.stepRemove` | ステップ図の挿入・＋・－ | ○ | kind／flowId |
 | `org.addSubordinate` / `org.treeLayout` / `org.fitGroups` | 樹状図の部下を足す・整列・部門枠 | ○ | parent |
@@ -111,7 +114,7 @@ AI（Claude など）がアプリのすべての機能を使えるようにす�
 
 ## 3. 「AI連携」ボタン（開いている画面）
 
-- メニューバーの右端のジャンル「AI」・ボタン `#btn-ai-link`（`toggleAiLink`）。押すと `ws://127.0.0.1:8766` に接続し、点灯＝接続中・
+- 縦メニューの［ファイル］の欄のボタン `#btn-ai-link`（`toggleAiLink`。v9.0.0 まではメニューバーの右端）。押すと `ws://127.0.0.1:8766` に接続し、点灯＝接続中・
   黄色＝接続の途中。URL に `?mdmPort=番号` でポートを変え、`#ai=接続コード` で開いた直後に ON にする（MCP サーバーが配る URL がこれ）。
 - **接続コード**: MCP サーバーが起動のたびに作る 8 文字。HTML ファイルを直接開いて押したときは入力を求める（`mdmLiveAskCode`・コードは `mdm_sessions` の
   `live.code`）。サーバーが配る URL で開いた画面は入力しなくてよい。ページを開いている間だけ覚え、保存しない。
@@ -200,12 +203,19 @@ AI（Claude など）がアプリのすべての機能を使えるようにす�
 
 MCP が「Claude の側からアプリを使う」のに対し、こちらは「アプリの中から Claude に頼む」。図を変える窓口はどちらも `mdmRun` で同じ。
 
-- **画面**: 見出しバーの `#btn-claude` → 右の欄 `#claude-panel`（入力欄・添付欄・「添付資料を選択」・「Claudeに指示」）。Ctrl+Enter で送る。図種を選ぶ画面の `#btn-nm-claude` からも始められる。
-- **送り先**（`clBackend`）: Claude の中＝`window.claude.use('sample')`（使う人の利用枠）／それ以外＝使う人の API キーで `https://api.anthropic.com/v1/messages`（ストリーミング）。モデルは Opus 5.5（標準）・Sonnet 5.5・Haiku 5.5。
+- **画面**: 見出しバーの `#btn-claude` → 右側の欄 `#dock` の `#claude-panel`（入力欄・添付欄・「添付資料を選択」・「質問だけ」・「Claudeに指示」・「Claudeメモリ」）。Ctrl+Enter で送る。図種を選ぶ画面の `#btn-nm-claude` からも始められる。
+- **送り先**（`clBackend`）: Claude の中＝`window.claude.use('sample')`（使う人の利用枠）／それ以外＝使う人の API キーで `https://api.anthropic.com/v1/messages`（ストリーミング）。モデルは Opus 5.6（標準）・Sonnet 5.6・Haiku 5.5。Claude を呼ぶ入口は `clCall` の 1 つ（AI点検も同じ）。
 - **渡すもの**: 固定の説明（`clGuide`＝命令の一覧）・添付資料・これまでの指示と答え・今の図（`clDocText`・選択中のシェイプも）・指示。
-- **返ってくるもの**: `{"reply":"…","commands":[{"command":"ops.apply","args":{…}},…]}`。命令の中身は登録簿の検査を通す。
-- **反映**（`clApply`）: 全部の命令を 1 回の Ctrl+Z にまとめる。1 つでも失敗したら全部取り消し、誤りを伝えて 1 回だけ直させる。途中で切れた答えは反映しない。
-- **反映内容**（`clDiff`）: Claude の言い分でなく、前後の図を比べて作る。「元に戻す」は最後の指示だけ。あとで手で直した所があるときは確かめる。図種が変わっても前の図へ戻せる。
+- **返ってくるもの**: `{"kind":"change|answer|ask","reply":"…","items":[{"ask","result":"done|partial|no|ask","why"}],"learn":{"rules":[],"words":[]},"commands":[{"command":"ops.apply","args":{…}},…]}`。命令の中身は登録簿の検査を通す。`commands` は必ず最後（途中で切れても、先の欄と完了した命令を使えるように）。
+- **質問と指示**: Claude が `kind` で判定する。`answer`・`ask` と、人が［質問だけ］をオンにしたときは、命令が返ってきてもアプリが実行しない（自動登録もしない）。
+- **指示の結果**（`items`）: 項目ごとに、対応済み・一部対応・対応不可・内容確認と理由。2 項目以上か、対応済み以外があるときに表示する。
+- **途中で切れた返答**（`clAsk`・`clPartial`）: 完了した命令（`ops.apply` の中は操作の単位）までを受け取り、続きだけをもう一度依頼する（5 回まで）。図には、全部そろってから 1 回で反映する。
+- **項目ごとの取消**（`clCancelItem`）: 反映内容の 1 行だけを、指示の前の値に戻す。前後の図（`before`・`after`）と今の図の 3 つを比べ、後から人が変更した項目・つながる相手がない項目は、戻さずに理由を表示する。取り消した項目は、次の指示で Claude に伝える。新しい図を作った指示、レーンの追加と削除、図の向きには出さない（［すべて元に戻す］を使う）。
+- **Claudeメモリ・名寄せ辞書**（`cm…`）: 1 件 1 記録。`{id,t:'rule',text,scope,on,src,at}`（100 件・200 文字）と `{id,t:'word',wrong,right,on,src,at}`（300 件・60 文字）。保存先は、Claude版＝Artifact の `db` の `data/users/<利用者>/`（本人だけが読める。`db` と `user` の宣言が要る。使えなければブラウザの中）、ほか＝IndexedDB `mdm-claude-memory`。名寄せは、送信前に指示と添付資料の文字を 1 回だけ置き換え（`cmFix`）、図に書く文字のために辞書そのものも渡す。
+- **自動登録**（`clLearn`）: 1 回の返答で決まり 2 件・表記 10 件まで。Claude が示した根拠（`quote`）が、人の書いた指示の中に実際にあるときだけ登録する＝添付資料と図の文字からは登録しない。登録済みと矛盾するときは、登録せずに人が選ぶ。結果の中の［登録を取消］で消せる。
+- **AI点検**（`checkAiRun`）: 作図点検の欄の［Claudeで点検］。指摘の一覧だけを受け取り、命令は実行しない。［Claudeの指摘の修正を指示］は、指示の欄に写すだけ（送るのは人）。
+- **反映**（`clApply`）: 全部の命令を 1 回の Ctrl+Z にまとめる。1 つでも失敗したら全部取り消し、誤りを伝えて 1 回だけ直させる。続きを受け取れなかった答えは反映しない。
+- **反映内容**（`clDiff`）: Claude の言い分でなく、前後の図を比べて作る。「すべて元に戻す」は最後の指示だけ。あとで手で直した所があるときは確かめる。図種が変わっても前の図へ戻せる。
 - **添付資料**: PDF・画像・Word・PowerPoint・Excel・CSV・文字のファイル・このアプリで保存した図。ブラウザの中で読み取る。API には PDF をそのまま、`sample` には文字と各ページの画像で渡す（合計 256KB まで・超えた分は先頭から入るだけ渡し、割合を知らせる）。
 - **キーと会話**: 図のデータ・履歴・保存ファイルに入れない（`clMaskForSave`）。キーは `file://` ではタブを閉じるまで、https では選んだときだけブラウザに残す。
 
@@ -219,7 +229,7 @@ html版は、オフラインで使う HTML（Claude は使う人の API キー�
 | | Claude版 | html版 |
 |---|---|---|
 | 足すもの | 検索用の説明・使う権限（`full-access`）・共有ボタン・要素の印 | マニフェスト・オフライン用の `sw.js`・処理と通信先の制限（CSP。アプリに最初から書いてある処理だけをハッシュで許可し、通信先は api.anthropic.com だけ） |
-| 宣言する機能 | `sample`（画像つき）・`desktop`・`downloads`・`ui` | なし |
+| 宣言する機能 | `sample`（画像つき）・`desktop`・`downloads`・`ui`・`db`・`user`（v9.1.0 から。Claudeメモリの保存先） | なし |
 | 保存 | インストールした窓＝`desktop.fs`（場所はページの中の `fsDialog` で選ぶ）／それ以外＝`downloads.save` | HTML ファイルと同じ |
 | 印刷 | 印刷用の HTML を作る。インストールした窓ではブラウザで開く | HTML ファイルと同じ |
 | 下書き | 保存していない変更を 3 秒ごとにブラウザの中へ控え、次に開いたとき「続きを開く」を出す。保存したら消す | 同じ |
@@ -227,4 +237,4 @@ html版は、オフラインで使う HTML（Claude は使う人の API キー�
 - 権限は、開いただけでは求めない（初めて保存・開く・印刷したとき）。断られたらダウンロードで保存する。
 - 保存した図からは、配布用に足した要素と Claude の枠が足した要素を外す（`hostPageHtml`）＝ふつうの HTML ファイルになる。
 - html版では、アプリに書いていない処理は動かない。`onclick="…"` などに変わる値を埋め込むと `build.js` が止まる。
-- テスト: `claudetest.js`・`disttest.js`・`sectest.js`。Claude の仕組みは代役で確かめている。
+- テスト: `claudetest.js`・`aitest.js`・`disttest.js`・`sectest.js`。Claude の仕組みは代役で確かめている。

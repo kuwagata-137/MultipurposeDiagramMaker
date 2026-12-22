@@ -86,7 +86,7 @@ const wrap = st => '<html><head><script id="swimlane-state">window.__SWIMLANE_ST
     await p.evaluate(() => MDM.run('doc.new', { type: 'swimlane', lanes: ['a', 'b'], force: true }));
     await p.click('#ps-rect'); await p.mouse.click(420, 420); await sleep(200);
     check('パレットから置ける', await p.evaluate(() => S.nodes.length === 1));
-    await p.click('#lane-list .ldel'); await sleep(200);
+    await p.evaluate(() => uiPane('lane', true)); await p.click('#lane-list .ldel'); await sleep(200);
     check('サイドバーの ✕ でレーンを消せる', await p.evaluate(() => S.lanes.length === 1 && S.lanes[0].name === 'b'));
     const lw = await p.$('#lane-list .lw'); await lw.click({ count: 3 }); await p.keyboard.type('300'); await p.keyboard.press('Tab'); await sleep(200);
     check('レーンの幅を変えられる', await p.evaluate(() => S.lanes[0].w === 300));
