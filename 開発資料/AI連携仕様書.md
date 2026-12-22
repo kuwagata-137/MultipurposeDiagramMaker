@@ -137,7 +137,9 @@ AI（Claude など）がアプリのすべての機能を使えるようにす�
 | `lib/live.js` | 127.0.0.1 だけで待ち受ける HTTP（`/` で最新のアプリを配る）と WebSocket |
 | `lib/tools.js` | MCP のツール 11 個と文書（session）の管理 |
 | `lib/files.js` | 読み書きしてよい場所と、上書きしてよいファイルの検査 |
-| `test/selftest.js` | 自動テスト（`node MCPサーバー/test/selftest.js`） |
+| `test/selftest.js` | 自動テスト（`node MCPサーバー/test/selftest.js`）。中身は `test/selftest-parts/`、一部だけの実行は `--part=files,live` |
+| `test/regress.js` | 全10図種の描画・印刷・PNG・保存ファイルを v9.0.0 と比較する自動テスト（`--types=gantt` で図種を絞れる） |
+| `test/test-browser.js` | 試験用のブラウザの起動・終了・片付け（表示が止まった Chrome は起動し直す） |
 | `test/sectest.js` | 攻撃を実際に試して防げることを確かめる自動テスト（偽のキーと手元の偽の送信先だけを使う） |
 
 ### 4.1 ツール

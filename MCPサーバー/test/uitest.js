@@ -5,10 +5,10 @@
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
-const puppeteer = require('puppeteer');
+const { launchChrome, killChrome, cleanUp, exitNow } = require('./test-browser');
 const { appPath } = require('../lib/app');
 
-const SHOT = process.env.SHOT || '', ONLY = process.argv[2] || '';
+const SHOT = process.env.SHOT || '', ONLY = process.argv[2] || '', TMP = fs.mkdtempSync(path.join(require('os').tmpdir(), 'mdm-uitest-'));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TYPES = ['swimlane', 'flowchart', 'bpmn', 'er', 'uml', 'orgchart', 'statechart', 'sequence', 'gantt', 'mindmap'];
 const groups = [];
@@ -228,7 +228,7 @@ group('キー操作・窓・点検の更新', async (p, ck) => {
 
 (async () => {
   const t0 = Date.now(), run = groups.filter((g, i) => !ONLY || String(i + 1) === ONLY || g.name.includes(ONLY)); let pass = 0, ng = 0;
-  const browser = await puppeteer.launch({ headless: true, protocolTimeout: 90000, args: ['--proxy-server=direct://', '--proxy-bypass-list=*', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE localhost'] });
+  const browser = await launchChrome(TMP, { protocolTimeout: 90000 });
   const one = async g => {
     const out = [], ck = (name, ok, d) => { ok ? pass++ : ng++; out.push((ok ? '  ok  ' : '  NG  ') + name + (ok || d === undefined ? '' : '  → ' + JSON.stringify(d).slice(0, 600))); };
     const p = await (await browser.createBrowserContext()).newPage(), errs = [];
@@ -242,5 +242,5 @@ group('キー操作・窓・点検の更新', async (p, ck) => {
   };
   const q = run.slice(); await Promise.all(Array.from({ length: 4 }, async () => { while (q.length) await one(q.shift()); }));
   console.log('\n合格 ' + pass + ' ／ 不合格 ' + ng + '（' + Math.round((Date.now() - t0) / 1000) + ' 秒）');
-  await Promise.race([browser.close(), sleep(5000)]); process.exit(ng ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(1); });
+  killChrome(browser); cleanUp(TMP); exitNow(ng ? 1 : 0);
+})().catch(e => { console.error(e); cleanUp(TMP); exitNow(1); });

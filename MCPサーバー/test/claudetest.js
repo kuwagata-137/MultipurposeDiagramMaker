@@ -6,7 +6,7 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const { pathToFileURL } = require('url');
-const puppeteer = require('puppeteer');
+const { launchChrome, killChrome, cleanUp, exitNow } = require('./test-browser');
 const ExcelJS = require('../../開発資料/exceljs.bare.min.js');
 const { appPath } = require('../lib/app');
 
@@ -27,7 +27,7 @@ const sse = (text, stop) => {
 };
 
 (async () => {
-  const browser = await puppeteer.launch({ headless: true, args: ['--proxy-server=direct://', '--proxy-bypass-list=*', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE localhost , EXCLUDE cdnjs.cloudflare.com', '--allow-file-access-from-files'] });
+  const browser = await launchChrome(TMP, { args: ['--proxy-server=direct://', '--proxy-bypass-list=*', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE localhost , EXCLUDE cdnjs.cloudflare.com', '--allow-file-access-from-files'] });
   const newPage = async (before) => {
     const page = await (await browser.createBrowserContext()).newPage();
     await page.setViewport({ width: 1440, height: 900 });
@@ -205,6 +205,6 @@ const sse = (text, stop) => {
   const bad = await p2.evaluate(() => { window.__x = 0; const st = JSON.parse(clSnap().st); st.diagramType = 'swimlane'; st.lanes = [{ id: "l1'\"><img src=x onerror=__x=1>", name: 'A', w: 220, bg: '#fff', hd: 'red"><img src=x onerror=__x=1>' }]; st.nodes = []; st.edges = []; importState(st, true); return new Promise(r => setTimeout(() => r([window.__x, document.querySelectorAll('#lane-list img').length, S.lanes[0].hd]), 200)); });
   check('id・色に書かれた HTML は動かない', bad[0] === 0 && bad[1] === 0, bad);
 
-  await browser.close(); fs.rmSync(TMP, { recursive: true, force: true });
-  console.log('\n合格 ' + pass + ' / 不合格 ' + failN); process.exit(failN ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(1); });
+  killChrome(browser); cleanUp(TMP);
+  console.log('\n合格 ' + pass + ' / 不合格 ' + failN); exitNow(failN ? 1 : 0);
+})().catch(e => { console.error(e); cleanUp(TMP); exitNow(1); });

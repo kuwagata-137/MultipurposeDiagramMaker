@@ -3,10 +3,11 @@
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
 const { pathToFileURL } = require('url');
-const puppeteer = require('puppeteer');
+const { launchChrome, killChrome, cleanUp, exitNow } = require('./test-browser');
 const { build, OUT } = require('../../配布/作成ツール/build.js');
 const { appPath } = require('../lib/app');
 const SHOT = process.env.SHOT || '';
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'mdm-disttest-'));
 let pass = 0, failN = 0;
 const check = (n, c, d) => { if (c) { pass++; console.log('  ok  ' + n); } else { failN++; console.log('  NG  ' + n + (d !== undefined ? '  → ' + String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 600) : '')); } };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -38,7 +39,7 @@ function fakeClaude(mode, perm) {
 (async () => {
   await build();
   const cfile = path.join(OUT, 'Claude版', 'index.html'), wdir = path.join(OUT, 'html版');
-  const br = await puppeteer.launch({ headless: true, args: ['--proxy-server=direct://', '--proxy-bypass-list=*', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE localhost'] });
+  const br = await launchChrome(TMP);
   const errs = [];
   const open = async (url, before, ...args) => {
     const p = await (await br.createBrowserContext()).newPage(); await p.setViewport({ width: 1440, height: 900 });
@@ -145,5 +146,5 @@ function fakeClaude(mode, perm) {
   await w.goto(base2, { waitUntil: 'load', timeout: 90000 }); check('つながらないときも開ける', await w.evaluate(() => !!window.MDM && HOST === 'web'));
 
   check('ページの誤りなし', !errs.length, errs);
-  await br.close(); console.log('\n合格 ' + pass + ' / 不合格 ' + failN); process.exit(failN ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(1); });
+  killChrome(br); cleanUp(TMP); console.log('\n合格 ' + pass + ' / 不合格 ' + failN); exitNow(failN ? 1 : 0);
+})().catch(e => { console.error(e); cleanUp(TMP); exitNow(1); });

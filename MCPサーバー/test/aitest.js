@@ -4,9 +4,9 @@
 'use strict';
 const path = require('path');
 const { pathToFileURL } = require('url');
-const puppeteer = require('puppeteer');
+const { launchChrome, killChrome, cleanUp, exitNow } = require('./test-browser');
 const { appPath } = require('../lib/app');
-const SHOT = process.env.SHOT || '', ONLY = process.argv[2] || '', sleep = ms => new Promise(r => setTimeout(r, ms));
+const SHOT = process.env.SHOT || '', ONLY = process.argv[2] || '', TMP = require('fs').mkdtempSync(path.join(require('os').tmpdir(), 'mdm-aitest-')), sleep = ms => new Promise(r => setTimeout(r, ms));
 const sse = (text, stop) => { const ev = o => 'event: ' + o.type + '\ndata: ' + JSON.stringify(o) + '\n\n'; let s = ev({ type: 'message_start', message: { usage: { input_tokens: 100 } } });
   for (let i = 0; i < text.length; i += 60) s += ev({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: text.slice(i, i + 60) } });
   return s + ev({ type: 'message_delta', delta: { stop_reason: stop || 'end_turn' }, usage: { output_tokens: 9 } }) + ev({ type: 'message_stop' }); };
@@ -140,7 +140,7 @@ group('Claude版の保存先', async (p, ck) => {
 groups[groups.length - 1].before = () => { window.__db = new Map(); const db = { collection: c => ({ get: async () => ({ docs: [...window.__db].filter(([k]) => k.startsWith(c + '/')).map(([k, v]) => ({ id: k.slice(c.length + 1), exists: true, data: () => Object.freeze(Object.assign({}, v)) })) }), doc: i => ({ set: async v => { window.__db.set(c + '/' + i, JSON.parse(JSON.stringify(v))); }, delete: async () => { window.__db.delete(c + '/' + i); } }) }) }; window.claude = { use: async n => n === 'db' ? db : n === 'user' ? { id: async () => 'u1' } : null }; };
 
 (async () => {
-  const t0 = Date.now(); let pass = 0, ng = 0; const browser = await puppeteer.launch({ headless: true, protocolTimeout: 60000, args: ['--proxy-server=direct://', '--proxy-bypass-list=*', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE localhost'] });
+  const t0 = Date.now(); let pass = 0, ng = 0; const browser = await launchChrome(TMP, { protocolTimeout: 60000 });
   const one = async g => {
     const out = [], ck = (n, ok, d) => { ok ? pass++ : ng++; out.push((ok ? '  ok  ' : '  NG  ') + n + (ok || d === undefined ? '' : '  → ' + JSON.stringify(d).slice(0, 700))); }, p = await (await browser.createBrowserContext()).newPage(), errs = [], other = [];
     p.reqs = []; p.replies = [];
@@ -155,5 +155,5 @@ groups[groups.length - 1].before = () => { window.__db = new Map(); const db = {
     ck('画面のエラーと、ほかの相手への通信がない', !errs.length && !other.length, [errs, other]); console.log('■ ' + g.name + '\n' + out.join('\n')); await p.close().catch(() => {});
   };
   const q = groups.filter((g, i) => !ONLY || String(i + 1) === ONLY || g.name.includes(ONLY)); await Promise.all(Array.from({ length: 4 }, async () => { while (q.length) await one(q.shift()); }));
-  console.log('\n合格 ' + pass + ' ／ 不合格 ' + ng + '（' + Math.round((Date.now() - t0) / 1000) + ' 秒）'); await Promise.race([browser.close(), sleep(5000)]); process.exit(ng ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(1); });
+  console.log('\n合格 ' + pass + ' ／ 不合格 ' + ng + '（' + Math.round((Date.now() - t0) / 1000) + ' 秒）'); killChrome(browser); cleanUp(TMP); exitNow(ng ? 1 : 0);
+})().catch(e => { console.error(e); cleanUp(TMP); exitNow(1); });
