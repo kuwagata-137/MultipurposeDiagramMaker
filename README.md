@@ -7,7 +7,7 @@
 備えた汎用ダイアグラムエディタへ発展させました。インストール不要で、HTML を開くだけで使えます。
 
 - **アプリ本体（最新版）**: [`アプリケーション本体/MultipurposeDiagramMaker_v9.1.0.html`](アプリケーション本体/MultipurposeDiagramMaker_v9.1.0.html)（2026-12-22）
-- **操作マニュアル**: [`マニュアル/MultipurposeDiagramMaker_操作マニュアル_v8.34.docx`](マニュアル/MultipurposeDiagramMaker_操作マニュアル_v8.34.docx)（v8.34 版。v9.0.0 の AI 連携は未反映）
+- **操作マニュアル**: [`マニュアル/MultipurposeDiagramMaker_操作マニュアル_v9.1.0.docx`](マニュアル/MultipurposeDiagramMaker_操作マニュアル_v9.1.0.docx)
 - 開発計画は [`開発資料/開発ロードマップ/開発ロードマップ.txt`](開発資料/開発ロードマップ/開発ロードマップ.txt)、
   変更履歴は [`開発資料/開発記録/開発記録.txt`](開発資料/開発記録/開発記録.txt) を参照してください。
 
@@ -157,7 +157,7 @@ MCPサーバー/
   作成ツール/build.js    Claude版と html版を作る
   html版/                 html版に添えるファイル（マニフェスト・オフライン用の sw.js・アイコン）
 マニュアル/
-  MultipurposeDiagramMaker_操作マニュアル_v8.34.docx   操作マニュアル（Word）
+  MultipurposeDiagramMaker_操作マニュアル_v9.1.0.docx  操作マニュアル（Word）
   作成ツール/
     capture-puppeteer.js マニュアル用のスクリーンショット撮影（注釈つき。Puppeteer／Playwright）
     manual-content.js    マニュアルの原稿
@@ -191,10 +191,8 @@ node マニュアル/作成ツール/serve.js   # ローカルでプレビュー
 ```bash
 node マニュアル/作成ツール/serve.js              # 別ターミナルで起動したままにする
 node マニュアル/作成ツール/capture-puppeteer.js  # screenshots/manual/ に画面を撮り直す（章を絞るときは m03 m05 のように指定）
-node マニュアル/作成ツール/create-manual.js      # マニュアル/MultipurposeDiagramMaker_操作マニュアル_vX.YZ.docx を出力
+node マニュアル/作成ツール/create-manual.js      # マニュアル/MultipurposeDiagramMaker_操作マニュアル_vX.Y.Z.docx を出力
 ```
-
-※ 作成ツールの版参照は v8.32 のままです（v9.0.0 のマニュアルは未作成）。マニュアルを更新するときに v9 系へ直してください。
 
 - 役割: 撮影の手順と注釈（赤枠・番号・カーソルの絵）＝`capture-puppeteer.js`、原稿＝`manual-content.js`、
   Word への描画＝`create-manual.js`（`--preview` を付けると同じ原稿の確認用 HTML `screenshots/manual/_preview.html` も出力）。

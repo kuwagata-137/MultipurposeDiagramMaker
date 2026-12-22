@@ -1195,18 +1195,18 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   <div class="dock-head"><span>印刷設定</span><button type="button" class="lk" onclick="closePrintSet()">閉じる</button></div>
   <div class="bd">
     <div class="fr"><span class="rlabel">用紙</span>
-      <select id="print-paper" onchange="onPrintPaperChange()" aria-label="用紙サイズ" title="改ページ位置の計算に使う用紙サイズ（ガント工程表はページ数を指定したときだけ）">
+      <select id="print-paper" onchange="onPrintPaperChange()" aria-label="用紙サイズ" title="改ページ位置の計算に使う用紙サイズ（工程表はページ数を指定したときだけ）">
         <option value="A4">A4</option><option value="A3">A3</option><option value="A2">A2</option><option value="A1">A1</option><option value="B4">B4</option><option value="B5">B5</option><option value="letter">Letter</option>
       </select>
       <select id="print-orient" onchange="onPrintPaperChange()" aria-label="用紙の向き" title="用紙の向き"><option value="portrait">縦</option><option value="landscape">横</option></select>
     </div>
     <div class="fr"><span class="rlabel">倍率</span>
-      <input id="pdf-scale" type="number" min="10" max="400" step="5" value="100" oninput="renderPageBreaks()" style="width:64px" aria-label="印刷の倍率" title="PDF出力の倍率（%）。100%=用紙幅にフィット／100%未満で縮小／100%超で拡大（横にもページを分けて印刷）。ページ数を指定している間は使いません（ガント工程表は縦のページ数を指定している間）"/> %
+      <input id="pdf-scale" type="number" min="10" max="400" step="5" value="100" oninput="renderPageBreaks()" style="width:64px" aria-label="印刷の倍率" title="PDF出力の倍率（%）。100%=用紙幅にフィット／100%未満で縮小／100%超で拡大（横にもページを分けて印刷）。ページ数を指定している間は使いません（工程表は縦のページ数を指定している間）"/> %
       <span id="pdf-scale-eff" class="rlabel" style="display:none;color:#1d4ed8;font-weight:700;min-width:0" title="ページ数の指定から計算した倍率"></span>
     </div>
-    <div class="fr" title="印刷を縦○ページ×横○ページに収める（Excel の「次のページ数に合わせて印刷」と同じ考え方）。片方だけ指定するともう一方は成り行き。シェイプ・グループ枠を切らない位置で分け、収まらなければ倍率を下げます。Excel と違い、指定したページ幅いっぱいへの拡大もします。ガント工程表は縦のページ数だけ（横は常に 1 ページ幅・縮小のみ・タスク行の境界で改ページ）"><span class="rlabel">ページ数</span>
+    <div class="fr" title="印刷を縦○ページ×横○ページに収める（Excel の「次のページ数に合わせて印刷」と同じ考え方）。片方だけ指定するともう一方は成り行き。シェイプ・グループ枠を切らない位置で分け、収まらなければ倍率を下げます。Excel と違い、指定したページ幅いっぱいへの拡大もします。工程表は縦のページ数だけ（横は常に 1 ページ幅・縮小のみ・タスク行の境界で改ページ）"><span class="rlabel">ページ数</span>
       縦 <input id="print-fit-tall" type="number" min="1" max="10" step="1" oninput="onPrintFitChange()" style="width:52px" aria-label="縦のページ数" title="縦のページ数（空欄＝成り行き）"/>
-      横 <input id="print-fit-wide" type="number" min="1" max="10" step="1" oninput="onPrintFitChange()" style="width:52px" aria-label="横のページ数" title="横のページ数（空欄＝成り行き）。ガント工程表は常に 1（横には分けません）"/>
+      横 <input id="print-fit-wide" type="number" min="1" max="10" step="1" oninput="onPrintFitChange()" style="width:52px" aria-label="横のページ数" title="横のページ数（空欄＝成り行き）。工程表は常に 1（横には分けません）"/>
     </div>
     <div id="print-band-set">
       <div class="fr"><span class="rlabel">タイトル欄</span><label style="display:flex;align-items:center;gap:5px;cursor:pointer" title="タイトル欄の右上に、印刷した日の日付を印刷する（チェックを外すと印刷しない）"><input id="print-date" type="checkbox" checked onchange="onPrintBandChange()"> 日付を印刷</label></div>
@@ -1215,7 +1215,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         日付 <input id="print-date-pt" type="number" min="6" max="72" step="0.5" placeholder="自動" oninput="onPrintBandChange()" style="width:58px" aria-label="日付の文字サイズ（pt）" title="タイトル欄の日付の文字サイズ（pt・6〜72）。空欄＝自動（図の名称の自動の大きさの 0.45 倍）"/>
       </div>
     </div>
-    <div class="pbtns"><button type="button" class="fb pri" onclick="expPDF()">印刷 (PDF)</button><button type="button" class="fb" id="btn-pagebreak" onclick="togglePageBreakPrev()" title="印刷したときの改ページ位置を画面に破線で表示（シェイプ・グループ枠を切らない位置に寄せます。ガント工程表はページ数を指定したときだけ＝タスク行の境界）">改ページ位置を表示</button></div>
+    <div class="pbtns"><button type="button" class="fb pri" onclick="expPDF()">印刷 (PDF)</button><button type="button" class="fb" id="btn-pagebreak" onclick="togglePageBreakPrev()" title="印刷したときの改ページ位置を画面に破線で表示（シェイプ・グループ枠を切らない位置に寄せます。工程表はページ数を指定したときだけ＝タスク行の境界）">改ページ位置を表示</button></div>
   </div>
 </div>
 <div id="main">
@@ -18794,7 +18794,7 @@ function selHintMsg(){
     return 'ドラッグでまとめて移動 / Deleteでまとめて削除'+(groupingAllowed()?' / 「整列」「グループ化」が使えます':'');
   const n=nodes[0]; if(!n)return null;
   // v8.29: ハンドツール中もハンドル類（リサイズ・切り欠き・⧉）が出るので、選択モードと同じ案内（v8.28 の「大きさの変更・切り欠きは「▶ 選択」で」を撤去）
-  if(n.type==='group_box')return '枠のドラッグで大きさ変更／オレンジの丸で切り欠き・張り出し／⧉で中身を一括選択／移動と名前の編集はタイトル帯';   // v8.31追補㉗: 要約
+  if(n.type==='group_box')return '枠のドラッグで大きさ変更／オレンジの丸で切り欠き・張り出し／⧉で中身を一括選択／移動と名前の編集はグループ枠の見出し';   // v8.31追補㉗: 要約
   if(isCrosslaneType(n.type))return 'ハンドルでレーン数・厚みを変更／ドラッグで移動（Ctrl でコピー）／ダブルクリックで文字編集';   // v8.31追補㉗: 要約
   return 'ドラッグで移動 / Ctrl+ドラッグでコピー / 矢印キーで微調整 / Dblクリックで文字編集 / Deleteで削除';
 }
@@ -20363,7 +20363,7 @@ function mdmLiveAskCode(msg){
   const close=()=>bg.remove();
   const ok=()=>{ const c=mdmCodeNorm(inp.value); if(c.length!==8){ err.textContent='接続コードは 8 文字です'; inp.focus(); return; } close(); _mdmCode=c; mdmLiveStart(); };
   inp.onkeydown=ev=>{ ev.stopPropagation(); if(ev.isComposing) return; if(ev.key==='Enter'){ ev.preventDefault(); ok(); } else if(ev.key==='Escape') close(); };
-  const foot=clEl('div','fs-foot'); foot.append(clBtn('','キャンセル',close),clBtn('btn-primary','接続',ok));
+  const foot=clEl('div','fs-foot'); foot.append(clBtn('btn-primary','接続',ok),clBtn('','キャンセル',close));
   box.append(clEl('div','fs-title','接続コードの入力'),clEl('div','','Claude に「AI連携の接続コードを教えて」と頼み、伝えられた 8 文字を入れてください。接続コードは、Claude の側を起動するたびに変わります。'),inp,err,foot);
   bg.append(box); document.body.append(bg); inp.focus();
 }

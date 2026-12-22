@@ -20,8 +20,8 @@ const {
 } = requireDocx();
 
 const shotDir = path.join(__dirname, '..', '..', 'screenshots', 'manual');   // リポジトリのルートの screenshots/manual/
-const APP_VERSION = 'v8.34';
-const LAST_UPDATED = '2026年11月17日';
+const APP_VERSION = 'v9.1.0';
+const LAST_UPDATED = '2026年12月22日';
 const FONT = 'Meiryo UI';
 const manifest = JSON.parse(fs.readFileSync(path.join(shotDir, '_manifest.json'), 'utf8'));
 const content = require('./manual-content.js')({ APP_VERSION, LAST_UPDATED });
