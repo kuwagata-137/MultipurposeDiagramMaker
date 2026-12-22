@@ -3,10 +3,11 @@
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
 const { pathToFileURL } = require('url');
-const puppeteer = require('puppeteer');
+const { launchChrome, killChrome, cleanUp, exitNow } = require('./test-browser');
 const { build, OUT } = require('../../配布/作成ツール/build.js');
 const { appPath } = require('../lib/app');
 const SHOT = process.env.SHOT || '';
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'mdm-disttest-'));
 let pass = 0, failN = 0;
 const check = (n, c, d) => { if (c) { pass++; console.log('  ok  ' + n); } else { failN++; console.log('  NG  ' + n + (d !== undefined ? '  → ' + String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 600) : '')); } };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -38,13 +39,13 @@ function fakeClaude(mode, perm) {
 (async () => {
   await build();
   const cfile = path.join(OUT, 'Claude版', 'index.html'), wdir = path.join(OUT, 'html版');
-  const br = await puppeteer.launch({ headless: true, args: ['--proxy-server=direct://', '--proxy-bypass-list=*'] });
+  const br = await launchChrome(TMP);
   const errs = [];
   const open = async (url, before, ...args) => {
     const p = await (await br.createBrowserContext()).newPage(); await p.setViewport({ width: 1440, height: 900 });
     p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept()); p.net = []; p.on('request', r => { if (!/^(data|blob|file):/.test(r.url())) p.net.push(r.url()); });
     if (before) await p.evaluateOnNewDocument(before, ...args);
-    await p.goto(url, { waitUntil: 'load' }); await p.waitForFunction(() => window.MDM); await sleep(80); return p;
+    await p.goto(url, { waitUntil: 'load', timeout: 90000 }); await p.waitForFunction(() => window.MDM); await sleep(80); return p;
   };
   const shot = async (p, n) => { if (SHOT) await p.screenshot({ path: path.join(SHOT, n + '.png') }); };
   const draw = p => p.evaluate(async () => { doSelectDiagramType('swimlane'); await MDM.run('doc.new', { type: 'swimlane', name: '受注の流れ', force: true }); await MDM.run('ops.apply', { ops: [{ op: 'node.add', ref: 'a', type: 'rect', text: '受注する', lane: 0 }, { op: 'node.add', ref: 'b', type: 'rect', text: '出荷する', lane: 1 }, { op: 'edge.add', from: '@a', to: '@b' }] }); return isDirty(); });
@@ -60,8 +61,8 @@ function fakeClaude(mode, perm) {
   check('もとからある要素すべてに印が付いている', !un.length, un);
 
   console.log('■ Claude の中の画面（インストール前）');
-  check('「AI連携」は出さない', await p.$eval('#grp-ai', e => e.offsetParent === null));
-  check('「アプリとしてインストール」が出る', await p.$eval('#btn-install', e => e.offsetParent !== null && e.textContent.includes('アプリとしてインストール')));
+  await p.evaluate(() => uiPane('file', true)); check('「AI連携」は出さない', await p.$eval('#grp-ai', e => e.offsetParent === null));
+  await p.evaluate(() => uiPane('file', true)); check('「アプリとしてインストール」が出る', await p.$eval('#btn-install', e => e.offsetParent !== null && e.textContent.includes('アプリとしてインストール')));
   await shot(p, 'd01_panel');
   check('図を作る', await draw(p));
   await p.keyboard.down('Control'); await p.keyboard.press('s'); await p.keyboard.up('Control'); await sleep(300);
@@ -71,7 +72,7 @@ function fakeClaude(mode, perm) {
   check('保存した図に Claude の枠の要素・配布用の印が残らない', !/PLATFORM|data-mdm=|<claude-share|claude-artifacts-manifest"|claude-frame-x"|data-host=|data-theme/.test(sh.replace(/<script>[\s\S]*?<\/script>/g, '')), (sh.replace(/<script>[\s\S]*?<\/script>/g, '').match(/.{40}(PLATFORM|data-mdm=|claude-artifacts-manifest"|data-host=|data-theme).{40}/) || [])[0]);
   const sf = path.join(os.tmpdir(), 'mdm-dist-' + process.pid + '.html'); fs.writeFileSync(sf, sh);
   const pf = await open(pathToFileURL(sf).href);
-  check('保存した図はふつうの HTML として開ける（同じ中身・AI連携も出る）', await pf.evaluate(() => HOST === 'file' && S.nodes.length === 2 && S.edges.length === 1 && document.getElementById('grp-ai').offsetParent !== null && document.getElementById('btn-install').offsetParent === null && !document.querySelector('[data-mdm]')));
+  check('保存した図はふつうの HTML として開ける（同じ中身・AI連携も出る）', await pf.evaluate(() => { uiPane('file', true); return true; }) && await pf.evaluate(() => HOST === 'file' && S.nodes.length === 2 && S.edges.length === 1 && document.getElementById('grp-ai').offsetParent !== null && document.getElementById('btn-install').offsetParent === null && !document.querySelector('[data-mdm]')));
   const norm = h => h.replace(/<script id="swimlane-state">[\s\S]*?<\/script>\n?/, '');
   const base = await (async () => { const q = await open(pathToFileURL(appPath()).href); await draw(q); return q.evaluate(() => [...document.head.children, ...document.body.children].map(e => e.tagName + '#' + e.id).join()); })();
   const got = await pf.evaluate(() => [...document.head.children, ...document.body.children].map(e => e.tagName + '#' + e.id).join());
@@ -85,7 +86,7 @@ function fakeClaude(mode, perm) {
   check('印刷＝印刷用のページを保存（開くと印刷の画面が出る）', await p.evaluate(() => window.__saved.length === 1 && /_印刷用\.html$/.test(window.__saved[0].name) && /window\.print\(\)/.test(window.__saved[0].text) && /受注の流れ/.test(window.__saved[0].text)));
   await p.evaluate(() => draftTick());
   check('保存していない変更は下書きに残る', await p.evaluate(() => !!localStorage.getItem('mdm-draft')));
-  await p.reload({ waitUntil: 'load' }); await sleep(150);
+  await p.reload({ waitUntil: 'load', timeout: 90000 }); await sleep(150);
   check('開き直すと「続きを開く」が出る', await p.$eval('#btn-nm-draft', e => e.offsetParent !== null && /続きを開く（スイムレーン図「受注の流れ」/.test(e.textContent)), await p.$eval('#btn-nm-draft', e => e.textContent));
   await shot(p, 'd02_draft'); await p.click('#btn-nm-draft'); await sleep(100);
   check('続きを開ける・未保存のまま', await p.evaluate(() => S.nodes.length === 2 && S.nodes[0].text === '変えた' && isDirty()));
@@ -102,7 +103,7 @@ function fakeClaude(mode, perm) {
   check('インストールのボタンは出さない', await a.$eval('#btn-install', e => e.offsetParent === null));
   await draw(a); a.evaluate(() => { overwriteSave(); }); await sleep(300);
   check('初めての保存＝権限を求めてから、場所を選ぶ画面', await a.evaluate(() => window.__asked === 1 && !!document.getElementById('fs-modal')));
-  check('デスクトップから始まる・フォルダーと .html だけ出る', await a.evaluate(() => document.querySelector('.fs-bar input').value.endsWith('デスクトップ') && [...document.querySelectorAll('.fs-row')].map(x => x.textContent).join('|') === '↑ 上のフォルダーへ|📁 図'), await a.evaluate(() => [...document.querySelectorAll('.fs-row')].map(x => x.textContent)));
+  check('デスクトップから始まる・フォルダーと .html だけ出る', await a.evaluate(() => document.querySelector('.fs-bar input').value.endsWith('デスクトップ') && [...document.querySelectorAll('.fs-row')].map(x => x.textContent).join('|') === '↑ 上のフォルダーへ|図'), await a.evaluate(() => [...document.querySelectorAll('.fs-row')].map(x => x.textContent)));
   await shot(a, 'd03_save'); await btn(a, '.fs-row', '図'); await btn(a, '.fs-foot button', '保存'); await sleep(200);
   const PTH = 'C:\\Users\\t\\OneDrive\\デスクトップ\\図\\受注の流れ.html';
   check('選んだフォルダーに保存', await a.evaluate(q => typeof window.__fs[q] === 'string' && /swimlane-state/.test(window.__fs[q]) && !isDirty(), PTH));
@@ -132,7 +133,7 @@ function fakeClaude(mode, perm) {
   const cdp = await w.createCDPSession(); const mf = await cdp.send('Page.getAppManifest'); const ins = await cdp.send('Page.getInstallabilityErrors');
   check('マニフェストに誤りなし・インストールの条件を満たす', !mf.errors.length && !ins.installabilityErrors.filter(e => e.errorId !== 'in-incognito').length, [mf.errors, ins.installabilityErrors]);
   await w.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.__p = 1; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); });
-  check('「アプリとしてインストール」が出て、押すとブラウザの確認へ', await (async () => { const s = await w.$eval('#btn-install', e => e.offsetParent !== null); return s; })());
+  check('「アプリとしてインストール」が出て、押すとブラウザの確認へ', await (async () => { await w.evaluate(() => uiPane('file', true)); const s = await w.$eval('#btn-install', e => e.offsetParent !== null); return s; })());
   await draw(w); await shot(w, 'd06_web'); await w.evaluate(() => document.getElementById('btn-install').click()); check('押したあとはボタンを消す', await w.evaluate(() => window.__p === 1 && document.getElementById('btn-install').style.display === 'none'));
   const wh = await w.evaluate(() => buildSaveHtml('x').html);
   check('保存した図に配布用の印・通信の制限・html版の設定が残らない', !/data-mdm=|MDM_HOST='web'|Content-Security-Policy|manifest\.webmanifest|data-host=/.test(wh.replace(/<script>[\s\S]*?<\/script>/g, '')));
@@ -142,8 +143,8 @@ function fakeClaude(mode, perm) {
   csp.length = 0; await w.evaluate(() => expSVG()); await w.evaluate(() => expPNG()); await sleep(800); await w.evaluate(async () => { const c = new Blob(['x']); await (await fetch(URL.createObjectURL(c))).text(); });
   check('書き出しは止めない', !csp.length, csp);
   await w.evaluate(() => { localStorage.clear(); }); srv.closeAllConnections(); await new Promise(r => srv.close(r));
-  await w.goto(base2, { waitUntil: 'load' }); check('つながらないときも開ける', await w.evaluate(() => !!window.MDM && HOST === 'web'));
+  await w.goto(base2, { waitUntil: 'load', timeout: 90000 }); check('つながらないときも開ける', await w.evaluate(() => !!window.MDM && HOST === 'web'));
 
   check('ページの誤りなし', !errs.length, errs);
-  await br.close(); console.log('\n合格 ' + pass + ' / 不合格 ' + failN); process.exit(failN ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(1); });
+  killChrome(br); cleanUp(TMP); console.log('\n合格 ' + pass + ' / 不合格 ' + failN); exitNow(failN ? 1 : 0);
+})().catch(e => { console.error(e); cleanUp(TMP); exitNow(1); });

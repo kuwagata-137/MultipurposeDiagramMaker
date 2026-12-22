@@ -29,12 +29,12 @@ function buildClaude(html, version) {
   const main = html.lastIndexOf('\n<script>\n');
   if (main < 0) throw new Error('本体の <script> が見つかりません');
   let a = html.slice(0, main), b = html.slice(main);
-  a = a.replace(/^<(meta|style|script|div|input|textarea)(?=[\s>])/gm, '<$1 data-mdm="app"');
+  a = a.replace(/^<(meta|style|script|svg|div|input|textarea)(?=[\s>])/gm, '<$1 data-mdm="app"');
   b = b.replace('\n<script>\n', '\n<script data-mdm="app">\n');
-  // Claude の「共有」のボタンを見出しバーの中に置く（枠の上の列は出さない宣言＝ui の claims:"all"）。出せない画面では自動で隠れる
-  const share = '    <button id="btn-install"';
-  if (a.split(share).length !== 2) throw new Error('見出しバーの「アプリとしてインストール」が見つかりません');
-  a = a.replace(share, '    <claude-share data-mdm="host" style="--claude-color:#e2e8f0;--claude-background:#1e293b;--claude-radius:6px;--claude-height:26px"></claude-share>\n' + share);
+  // Claude の「共有」のボタンを「ファイル」の欄に置く（枠の上の列は出さない宣言＝ui の claims:"all"）。出せない画面では自動で隠れる
+  const share = '      <div class="gset-body" id="grp-install">';
+  if (a.split(share).length !== 2) throw new Error('「ファイル」の欄の「アプリとしてインストール」が見つかりません');
+  a = a.replace(share, '      <claude-share data-mdm="host" style="margin:9px 12px 0;--claude-color:#1e293b;--claude-background:#f9fafb;--claude-radius:6px;--claude-height:28px"></claude-share>\n' + share);
   return insertAfterTitle(a + b,
     '<meta data-mdm="host" name="claude:search" content="' + SEARCH + '">\n' +
     '<script data-mdm="host" type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>');

@@ -6,7 +6,7 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const { pathToFileURL } = require('url');
-const puppeteer = require('puppeteer');
+const { launchChrome, killChrome, cleanUp, exitNow } = require('./test-browser');
 const ExcelJS = require('../../開発資料/exceljs.bare.min.js');
 const { appPath } = require('../lib/app');
 
@@ -27,7 +27,7 @@ const sse = (text, stop) => {
 };
 
 (async () => {
-  const browser = await puppeteer.launch({ headless: true, args: ['--proxy-server=direct://', '--proxy-bypass-list=*', '--allow-file-access-from-files'] });
+  const browser = await launchChrome(TMP, { args: ['--proxy-server=direct://', '--proxy-bypass-list=*', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE localhost , EXCLUDE cdnjs.cloudflare.com', '--allow-file-access-from-files'] });
   const newPage = async (before) => {
     const page = await (await browser.createBrowserContext()).newPage();
     await page.setViewport({ width: 1440, height: 900 });
@@ -49,7 +49,7 @@ const sse = (text, stop) => {
       page.reqs.push({ url: u }); r.abort();
     });
     if (before) await page.evaluateOnNewDocument(before);
-    await page.goto(pathToFileURL(appPath()).href, { waitUntil: 'load' });
+    await page.goto(pathToFileURL(appPath()).href, { waitUntil: 'load', timeout: 90000 });
     await page.waitForFunction(() => window.MDM);
     return page;
   };
@@ -93,7 +93,7 @@ const sse = (text, stop) => {
   check('1 回の指示＝Ctrl+Z 1 回', r.hi === h0 + 1);
   const q = p.reqs[0];
   check('送り先の見出し（キー・版・ブラウザから）', q.headers['x-api-key'] === KEY && q.headers['anthropic-version'] === '2026-10-21' && q.headers['anthropic-dangerous-direct-browser-access'] === 'true', q.headers);
-  check('モデルは Opus 5.5・ストリーミング・廃止の引数なし', q.body.model === 'claude-opus-5-5' && q.body.stream === true && !('temperature' in q.body) && !('thinking' in q.body), Object.keys(q.body));
+  check('モデルは Opus 5.6・ストリーミング・廃止の引数なし', q.body.model === 'claude-opus-5-6' && q.body.stream === true && !('temperature' in q.body) && !('thinking' in q.body), Object.keys(q.body));
   check('今の図と指示を渡す・命令の一覧に読み込みと取り消しを含めない', /【今の図】/.test(JSON.stringify(q.body.messages)) && /- ops\.apply:/.test(q.body.system[0].text) && !/- (doc\.load|edit\.undo|export\.png):/.test(q.body.system[0].text));
   check('説明文の大きさが 60KB 以下', Buffer.byteLength(q.body.system[0].text) < 60000, Buffer.byteLength(q.body.system[0].text));
   await sleep(2400); await shot(p, 'c03_done');
@@ -147,7 +147,7 @@ const sse = (text, stop) => {
   console.log('■ 保存に残らない');
   const html = await p.evaluate(() => buildSaveHtml('t').html);
   check('保存 HTML にキーも会話も入らない', !html.includes(KEY) && !html.includes('出荷の前に検品を入れて'));
-  check('保存 HTML では欄が閉じている', /<div id="claude-panel" style="display: ?none;?"><\/div>/.test(html) && !/id="btn-claude"[^>]*class=/.test(html), (html.match(/<div id="claude-panel"[^>]*>.{0,60}/) || [])[0]);
+  check('保存 HTML では欄が閉じている', /<div id="claude-panel" style="display: ?none;?"><\/div>/.test(html) && !/id="dock" style="(?!display: ?none)/.test(html), (html.match(/<div id="claude-panel"[^>]*>.{0,60}/) || [])[0]);
   check('保存のあとも欄の会話は残る', await p.evaluate(() => document.querySelectorAll('.cl-ask').length > 3 && document.getElementById('claude-panel').style.display === ''));
   check('API 以外へは通信していない', p.reqs.every(x => x.body), p.reqs.filter(x => !x.body));
   check('ページの誤りなし', !p.errs.length, p.errs);
@@ -205,6 +205,6 @@ const sse = (text, stop) => {
   const bad = await p2.evaluate(() => { window.__x = 0; const st = JSON.parse(clSnap().st); st.diagramType = 'swimlane'; st.lanes = [{ id: "l1'\"><img src=x onerror=__x=1>", name: 'A', w: 220, bg: '#fff', hd: 'red"><img src=x onerror=__x=1>' }]; st.nodes = []; st.edges = []; importState(st, true); return new Promise(r => setTimeout(() => r([window.__x, document.querySelectorAll('#lane-list img').length, S.lanes[0].hd]), 200)); });
   check('id・色に書かれた HTML は動かない', bad[0] === 0 && bad[1] === 0, bad);
 
-  await browser.close(); fs.rmSync(TMP, { recursive: true, force: true });
-  console.log('\n合格 ' + pass + ' / 不合格 ' + failN); process.exit(failN ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(1); });
+  killChrome(browser); cleanUp(TMP);
+  console.log('\n合格 ' + pass + ' / 不合格 ' + failN); exitNow(failN ? 1 : 0);
+})().catch(e => { console.error(e); cleanUp(TMP); exitNow(1); });

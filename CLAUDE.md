@@ -16,7 +16,7 @@
 
 ```
 アプリケーション本体/   MultipurposeDiagramMaker_vX.Y.Z.html（アプリ本体＝最新版 1 本だけ。v8.32 までは diagram_vX.YZ.html・v8.33〜v8.34 は MultipurposeDiagramMaker_vX.YZ.html）
-MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.js・disttest.js・sectest.js）（AI 連携の MCP サーバー・v9.0.0 新設）
+MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.js・aitest.js・uitest.js・disttest.js・sectest.js・regress.js）（AI 連携の MCP サーバー・v9.0.0 新設）
 配布/                   作成ツール/build.js・html版/（Claude版と html版を作る・v9.0.0 新設。作ったものは 配布/出力/＝コミットしない）
 マニュアル/             操作マニュアル（.docx・最新版 1 本）
   作成ツール/           capture-puppeteer.js（撮影）・create-manual.js（Word 生成）・manual-content.js（原稿）・serve.js（ローカル配信）
@@ -33,7 +33,19 @@ MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.
 
 ## 現行ステータス
 
-- **最新版: `アプリケーション本体/MultipurposeDiagramMaker_v9.0.0.html`（2026-12-11／AI 連携（MCP）の基盤＋版の付け方を 3 桁に）**（ユーザー指示
+- **最新版: `アプリケーション本体/MultipurposeDiagramMaker_v9.1.0.html`（2026-12-22／画面の再設計と AI 機能の改修）**（ユーザー依頼・見た目 3 案のモックと
+  質問 U1〜U3 で決定。ブランチ `feature/v9.1.0-ui-ai`）
+  - **画面**: 上部を 196px から 52px の 1 段に。左端の縦メニュー `#side-nav` がサイドバー `#sidebar[data-pane]` の内容を切り替え、右側の欄 `#dock` は
+    書式／Claudeに指示する／リザーブ。状態は `ui`（ブラウザに記憶・図のデータと保存ファイルには入れない＝`uiCleanClone`）。
+    **旧メニューの移動先と関数の索引は `開発資料/改修仕様書.md` の 20 章**
+  - **新機能**: 機能検索（Ctrl+K）・作図点検・全体縮小図・シェイプ揃え・書式コピー・右クリックメニュー（`nodeCtx`・Ctrl+右クリックはすぐに削除）。
+    命令 `layout.align`・`edit.copyFormat`・`doc.check`
+  - **AI**: 質問だけ・指示ごとの結果・項目ごとの取消（`clCancelItem`）・Claudeメモリと名寄せ辞書（`cm…`）・指示からの自動登録（`clLearn`＝根拠の文が
+    人の指示にあるときだけ）・AI点検（`checkAiRun`）・途中で切れた返答の継続（`clAsk`）・モデルは Opus 5.6／Sonnet 5.6／Haiku 5.5。仕様は
+    `開発資料/AI連携仕様書.md` の 7 章。Claude版の公開には `db`・`user` の宣言も要る
+  - 図の描画・保存ファイルの形・上書き保存の仕組みは変えていない。経緯は `開発記録_v9.txt` の末尾
+  - **操作マニュアルを v9.1.0 に更新**（全章を撮り直し・第 8 章「AI機能」を新設・作成ツールの版参照も v9.1.0）
+- 旧: `アプリケーション本体/MultipurposeDiagramMaker_v9.0.0.html`（2026-12-11／AI 連携（MCP）の基盤＋版の付け方を 3 桁に）（ユーザー指示
   「大規模改修です。v9.0.0 とします」「MCP を追加します。すべての機能において AI が連携できる基盤を整えてください」・方式は
   AskUserQuestion で決定＝画面なしと開いている画面の両方／127.0.0.1 への接続は「AI連携」ON の間だけ例外として認める／
   マニュアルはまだ更新しない。ブランチ `feature/v9.0.0-mcp`）
@@ -1570,7 +1582,7 @@ MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.
   依存しないため変更なし。空になった `#app-header` と、元から対応要素の無いデッドCSS `#app-title` は削除した。
   あわせて操作マニュアルを v8.12 として全面改訂＝v8.00 版から11版ぶん未反映だったものを反映し、スクリーンショットも
   44点すべて撮り直した）
-- 次の版: バグ修正・小規模改修なら v9.0.1／機能追加なら v9.1.0／大規模改修なら v10.0.0（ユーザーが版を指定したらそのとおり・
+- 次の版: バグ修正・小規模改修なら v9.1.1／機能追加なら v9.2.0／大規模改修なら v10.0.0（ユーザーが版を指定したらそのとおり・
   指定が無ければ 1 PR ごとに自動で 1 版上げる＝下の「運用」）
 
 ## 記録の役割分担（what は git・why は開発記録）

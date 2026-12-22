@@ -6,8 +6,8 @@
 スイムレーン図メーカーを起点に、ノード配置・接続線ルーティング・保存/復元・各種エクスポートを
 備えた汎用ダイアグラムエディタへ発展させました。インストール不要で、HTML を開くだけで使えます。
 
-- **アプリ本体（最新版）**: [`アプリケーション本体/MultipurposeDiagramMaker_v9.0.0.html`](アプリケーション本体/MultipurposeDiagramMaker_v9.0.0.html)（2026-12-11）
-- **操作マニュアル**: [`マニュアル/MultipurposeDiagramMaker_操作マニュアル_v8.34.docx`](マニュアル/MultipurposeDiagramMaker_操作マニュアル_v8.34.docx)（v8.34 版。v9.0.0 の AI 連携は未反映）
+- **アプリ本体（最新版）**: [`アプリケーション本体/MultipurposeDiagramMaker_v9.1.0.html`](アプリケーション本体/MultipurposeDiagramMaker_v9.1.0.html)（2026-12-22）
+- **操作マニュアル**: [`マニュアル/MultipurposeDiagramMaker_操作マニュアル_v9.1.0.docx`](マニュアル/MultipurposeDiagramMaker_操作マニュアル_v9.1.0.docx)
 - 開発計画は [`開発資料/開発ロードマップ/開発ロードマップ.txt`](開発資料/開発ロードマップ/開発ロードマップ.txt)、
   変更履歴は [`開発資料/開発記録/開発記録.txt`](開発資料/開発記録/開発記録.txt) を参照してください。
 
@@ -41,26 +41,31 @@ BPMN・状態遷移図・ER 図・シーケンス図・UML クラス図は、新
 - レーンのガイドや接続相手に合わせて吸着する配置、スペース挿入・スペース調整、整列
 - グループ枠（L 型・凹型・凸型・階段状の切り欠き）、ステップ図の挿入
 - コピー＆貼り付け（別のウィンドウの図からも）、検索・置換、文字サイズ・色・点線・デザインの切り替え
+- 広い作図画面 — ボタンは上部の 1 段と左端の縦メニューにまとめ、左右の欄は開閉できます
+- 機能検索（Ctrl+K）、作図点検、全体縮小図、シェイプ揃え、書式コピー、右クリックメニュー（Ctrl+右クリックはすぐに削除）
 - 上書き保存（Ctrl+S）。保存したファイルは図のデータを埋め込んだ HTML で、開けば続きから編集できます
 - 出力: **PDF（印刷。用紙・向き・ページ数の指定と改ページ位置の表示）／ PNG ／ Excel(.xlsx)**、テキストからの作図
 - **AI 連携（MCP）** — Claude などの AI が、アプリのすべての機能を使って図を作ったり、開いている図をその場で編集したりできます（下の「AI 連携」）
-- **Claudeに指示する** — 見出しバーのボタンから、文章と添付資料（PDF・Word・Excel・PowerPoint・画像など）で指示すると、Claude が図を作ったり直したりします。変わった所は一覧で出て、元に戻すことも続けて修正を頼むこともできます
+- **Claudeに指示する** — 上部の［Claude］から、文章と添付資料（PDF・Word・Excel・PowerPoint・画像など）で指示すると、Claude が図を作ったり直したりします。変わった所は一覧で出て、元に戻すことも続けて修正を頼むこともできます
 - **デスクトップアプリ** — Claude版と html版は、自分の窓とアイコンを持つアプリとしてインストールできます（下の「配布の形」）
 
 ## 使い方
 
-`アプリケーション本体` フォルダの [`MultipurposeDiagramMaker_v9.0.0.html`](アプリケーション本体/MultipurposeDiagramMaker_v9.0.0.html) をブラウザで開くだけです。
+`アプリケーション本体` フォルダの [`MultipurposeDiagramMaker_v9.1.0.html`](アプリケーション本体/MultipurposeDiagramMaker_v9.1.0.html) をブラウザで開くだけです。
 このフォルダに置くのは常に最新版 1 本だけです（過去版は Git の履歴から取り出せます）。
 操作方法は `マニュアル` フォルダの操作マニュアル（Word）を参照してください。
 
 ### Claudeに指示する
 
-見出しバー右端の **「✨ Claudeに指示する」** を押すと右に欄が開きます。指示を書いて **Ctrl+Enter**（または「Claudeに指示」）で送ります。
+上部の右端の **［Claude］** を押すと右に欄が開きます。指示を書いて **Ctrl+Enter**（または「Claudeに指示」）で送ります。
 
-- 図の変わった所が「反映内容」に並びます。「元に戻す」で指示の前に戻せ（Ctrl+Z 1 回でも戻せます）、続けて修正の指示も出せます。
+- 図の変わった所が「反映内容」に並びます。1 行ずつ［取消］で戻すことも、［すべて元に戻す］で指示の前に戻すこともできます（Ctrl+Z 1 回でも戻せます）。
+- ［質問だけ］をオンにすると、図を変えずに答えだけを受け取ります。
+- **Claudeメモリ** に、図の作成時に守る決まりと、名寄せ辞書（誤表記 → 正しい表記）を登録できます。指示に「今後は〜」のように書くと自動でも登録され、その場で取り消せます。
+- 縦メニューの［点検］の［Claudeで点検］で、流れの抜けや用語の揺れの指摘を受け取れます。
 - html版では、[Claude Console](https://platform.claude.com/) で発行した自分の API キーを入れて使います（料金はキーの持ち主にかかります）。
   Claude版ではキーは要らず、使う人の Claude の利用枠を使います。
-- 送るのは押したときだけで、指示・今の図の中身・添付資料を Anthropic に送ります。キーと会話は、保存した図のファイルには入りません。
+- 送るのは押したときだけで、指示・今の図の中身・添付資料を Anthropic に送ります。キー・会話・Claudeメモリは、保存した図のファイルには入りません。
 
 ## もらった図を開くとき
 
@@ -86,7 +91,7 @@ node 配布/作成ツール/build.js    # 配布/出力/Claude版・配布/出�
   用意してありますが、自動では動きません。**まだ公開していません。**
 - Claude版は `配布/出力/Claude版/index.html` を Claude のアーティファクトとして公開します。組織の外の人は、ファイルの直接の読み書きを
   許可できないことがあります（そのときはダウンロードで保存します）。
-- 自動テストは `node MCPサーバー/test/claudetest.js`（Claudeに指示する）と `node MCPサーバー/test/disttest.js`（2 つの配布の形）です。
+- 自動テストは `node MCPサーバー/test/claudetest.js`・`aitest.js`（Claudeに指示する）と `node MCPサーバー/test/disttest.js`（2 つの配布の形）です。
 
 ## AI 連携（MCP）
 
@@ -94,7 +99,7 @@ v9.0.0 から、AI（Claude Code・Claude Desktop など）が MCP でこのア�
 [`開発資料/AI連携仕様書.md`](開発資料/AI連携仕様書.md) にあります。
 
 - **画面なしで図を作る** — AI が裏でアプリを開いて図を作り、.html（このアプリでそのまま開けるファイル）・PNG・PDF・Excel に書き出します。
-- **開いている図を AI が編集する** — メニューバー右端の **「AI連携」** を押すと、その画面の図を AI がその場で編集します。
+- **開いている図を AI が編集する** — 左端の［ファイル］の **［AI連携］** を押すと、その画面の図を AI がその場で編集します。
   AI の 1 回の操作は Ctrl+Z 1 回で戻せます。「AI連携」を押している間だけ、同じパソコンの
   127.0.0.1 に接続します（この機能はインターネットには出ません）。
   HTML ファイルを直接開いて使うときは **接続コード** の入力が要ります。AI に「AI連携の接続コードを教えて」と頼み、伝えられた 8 文字を入れます。
@@ -136,7 +141,7 @@ npm install          # リポジトリのルートで（@modelcontextprotocol/sd
 | v6 | ガント/工程表の Excel(.xlsx) 出力（ExcelJS 同梱） |
 | v7 | 樹状図計画（組織図 → 汎用ツリー図）、グループ枠、判断シェイプ頂点接続 ほか |
 | v8 | ガントの見出し欄・印刷、マインドマップの拡張、Office 風メニューバー、○＋接続、グループ枠の切り欠き、上書き保存 ほか |
-| v9 | AI 連携（MCP）、「Claudeに指示する」、デスクトップアプリ（Claude版・html版）。版の付け方を 3 桁（大規模改修.機能追加.バグ修正）に |
+| v9 | AI 連携（MCP）、「Claudeに指示する」、デスクトップアプリ（Claude版・html版）、画面の再設計と Claudeメモリ（v9.1.0）。版の付け方を 3 桁（大規模改修.機能追加.バグ修正）に |
 
 詳細な変更履歴はメジャーバージョンごとに分割しています（`開発資料/開発記録/開発記録_v1.txt` 〜 `開発記録_v9.txt`）。
 
@@ -144,15 +149,15 @@ npm install          # リポジトリのルートで（@modelcontextprotocol/sd
 
 ```
 アプリケーション本体/
-  MultipurposeDiagramMaker_v9.0.0.html  アプリ本体（最新版 1 本だけ。これをブラウザで開く）
+  MultipurposeDiagramMaker_v9.1.0.html  アプリ本体（最新版 1 本だけ。これをブラウザで開く）
 MCPサーバー/
   server.js・lib/        AI 連携の MCP サーバー
-  test/                  自動テスト（selftest.js＝MCP、claudetest.js＝Claudeに指示する、disttest.js＝配布の形、sectest.js＝攻撃を防げるか）
+  test/                  自動テスト（selftest.js＝MCP、claudetest.js＝Claudeに指示する、aitest.js＝Claudeメモリなど、uitest.js＝画面の操作、disttest.js＝配布の形、sectest.js＝攻撃を防げるか、regress.js＝前の版との描画の比較）
 配布/
   作成ツール/build.js    Claude版と html版を作る
   html版/                 html版に添えるファイル（マニフェスト・オフライン用の sw.js・アイコン）
 マニュアル/
-  MultipurposeDiagramMaker_操作マニュアル_v8.34.docx   操作マニュアル（Word）
+  MultipurposeDiagramMaker_操作マニュアル_v9.1.0.docx  操作マニュアル（Word）
   作成ツール/
     capture-puppeteer.js マニュアル用のスクリーンショット撮影（注釈つき。Puppeteer／Playwright）
     manual-content.js    マニュアルの原稿
@@ -186,10 +191,8 @@ node マニュアル/作成ツール/serve.js   # ローカルでプレビュー
 ```bash
 node マニュアル/作成ツール/serve.js              # 別ターミナルで起動したままにする
 node マニュアル/作成ツール/capture-puppeteer.js  # screenshots/manual/ に画面を撮り直す（章を絞るときは m03 m05 のように指定）
-node マニュアル/作成ツール/create-manual.js      # マニュアル/MultipurposeDiagramMaker_操作マニュアル_vX.YZ.docx を出力
+node マニュアル/作成ツール/create-manual.js      # マニュアル/MultipurposeDiagramMaker_操作マニュアル_vX.Y.Z.docx を出力
 ```
-
-※ 作成ツールの版参照は v8.32 のままです（v9.0.0 のマニュアルは未作成）。マニュアルを更新するときに v9 系へ直してください。
 
 - 役割: 撮影の手順と注釈（赤枠・番号・カーソルの絵）＝`capture-puppeteer.js`、原稿＝`manual-content.js`、
   Word への描画＝`create-manual.js`（`--preview` を付けると同じ原稿の確認用 HTML `screenshots/manual/_preview.html` も出力）。

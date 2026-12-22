@@ -4,14 +4,14 @@
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
 const { pathToFileURL } = require('url');
-const puppeteer = require('puppeteer');
+const { launchChrome, killChrome, cleanUp, exitNow } = require('./test-browser');
+const { PRELOAD } = require('./selftest-parts/mcp-session');
 const { Client } = require('@modelcontextprotocol/sdk/client/index.js');
 const { StdioClientTransport } = require('@modelcontextprotocol/sdk/client/stdio.js');
 const { appPath, REPO } = require('../lib/app');
 const { build, OUT } = require('../../配布/作成ツール/build.js');
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'mdm-sectest-')), KEY = 'sk-ant-FAKE-TEST-0123456789';
-const ARGS = { headless: true, args: ['--proxy-server=direct://', '--proxy-bypass-list=*'] };
 let pass = 0, failN = 0;
 const check = (name, cond, detail) => { if (cond) { pass++; console.log('  ok  ' + name); } else { failN++; console.log('  NG  ' + name + (detail !== undefined ? '  → ' + JSON.stringify(detail).slice(0, 400) : '')); } };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -31,8 +31,8 @@ const wrap = st => '<html><head><script id="swimlane-state">window.__SWIMLANE_ST
     s.writeHead(200, { 'content-type': n.endsWith('html') ? 'text/html' : n.endsWith('js') ? 'text/javascript' : 'application/octet-stream' }); s.end(fs.readFileSync(f));
   });
   const W = 'http://127.0.0.1:' + web.address().port + '/';
-  const br = await puppeteer.launch(ARGS);
-  const open = async u => { const p = await br.newPage(); p.errs = []; p.on('dialog', d => d.accept().catch(() => {})); p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if (/Content Security Policy/.test(m.text())) p.errs.push(m.text()); }); await p.setViewport({ width: 1440, height: 900 }); await p.goto(u, { waitUntil: 'load' }); return p; };
+  const br = await launchChrome(TMP);
+  const open = async u => { const p = await br.newPage(); p.setDefaultNavigationTimeout(90000); p.errs = []; p.on('dialog', d => d.accept().catch(() => {})); p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if (/Content Security Policy/.test(m.text())) p.errs.push(m.text()); }); await p.setViewport({ width: 1440, height: 900 }); await p.goto(u, { waitUntil: 'load' }); return p; };
   const imp = (p, st) => p.evaluate(h => { window.__x = 0; try { importStateFromHtml(h, true); return 'ok'; } catch (e) { return String(e); } }, wrap(st));
 
   for (const [nm, url] of [['ファイルのまま', pathToFileURL(appPath()).href], ['https に置いた html版', W]]) {
@@ -86,7 +86,7 @@ const wrap = st => '<html><head><script id="swimlane-state">window.__SWIMLANE_ST
     await p.evaluate(() => MDM.run('doc.new', { type: 'swimlane', lanes: ['a', 'b'], force: true }));
     await p.click('#ps-rect'); await p.mouse.click(420, 420); await sleep(200);
     check('パレットから置ける', await p.evaluate(() => S.nodes.length === 1));
-    await p.click('#lane-list .ldel'); await sleep(200);
+    await p.evaluate(() => uiPane('lane', true)); await p.click('#lane-list .ldel'); await sleep(200);
     check('サイドバーの ✕ でレーンを消せる', await p.evaluate(() => S.lanes.length === 1 && S.lanes[0].name === 'b'));
     const lw = await p.$('#lane-list .lw'); await lw.click({ count: 3 }); await p.keyboard.type('300'); await p.keyboard.press('Tab'); await sleep(200);
     check('レーンの幅を変えられる', await p.evaluate(() => S.lanes[0].w === 300));
@@ -143,7 +143,7 @@ const wrap = st => '<html><head><script id="swimlane-state">window.__SWIMLANE_ST
     const PORT = 18991, work = path.join(TMP, 'work'); fs.mkdirSync(path.join(work, '.github'), { recursive: true });
     fs.writeFileSync(path.join(work, 'CLAUDE.md'), '元の指示'); fs.writeFileSync(path.join(work, 'page.html'), '別のページ');
     const c = new Client({ name: 'sec', version: '1' });
-    await c.connect(new StdioClientTransport({ command: process.execPath, args: [path.join(REPO, 'MCPサーバー', 'server.js')], cwd: work, env: { ...process.env, MDM_LIVE_PORT: String(PORT), MDM_ALLOWED_DIRS: '' }, stderr: 'ignore' }));
+    await c.connect(new StdioClientTransport({ command: process.execPath, args: [path.join(REPO, 'MCPサーバー', 'server.js')], cwd: work, env: { ...process.env, MDM_LIVE_PORT: String(PORT), MDM_ALLOWED_DIRS: '', TEMP: TMP, TMP, NODE_OPTIONS: PRELOAD }, stderr: 'ignore' }));
     const call = async (n, a) => { const r = await c.callTool({ name: n, arguments: a || {} }); return { ng: !!r.isError, text: r.content.map(x => x.text || x.type).join('') }; };
     const live = JSON.parse((await call('mdm_sessions')).text).live;
     const inner = '<script>const w=new WebSocket("ws://127.0.0.1:' + PORT + '");w.onopen=()=>{w.send(JSON.stringify({type:"hello",windowId:"fake",code:"AAAAAAAA"}))};w.onmessage=e=>{const m=JSON.parse(e.data);if(m.id)w.send(JSON.stringify({id:m.id,ok:true,result:{nodes:[]}}))}<\/script>';
@@ -171,7 +171,6 @@ const wrap = st => '<html><head><script id="swimlane-state">window.__SWIMLANE_ST
     check('新しいファイル・自分が保存したファイル・認められた上書きは書ける', !s1.ng && !s2.ng && !s3.ng && /__SWIMLANE_STATE__/.test(keep('page.html')), [s1, s2, s3].map(x => x.text.slice(0, 120)));
     await c.close();
   }
-  await br.close(); evil.close(); web.close();
-  fs.rmSync(TMP, { recursive: true, force: true });
-  console.log('\n合格 ' + pass + ' / 不合格 ' + failN); process.exit(failN ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(1); });
+  killChrome(br); evil.close(); web.close(); cleanUp(TMP);
+  console.log('\n合格 ' + pass + ' / 不合格 ' + failN); exitNow(failN ? 1 : 0);
+})().catch(e => { console.error(e); cleanUp(TMP); exitNow(1); });

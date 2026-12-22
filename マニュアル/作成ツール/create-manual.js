@@ -20,8 +20,8 @@ const {
 } = requireDocx();
 
 const shotDir = path.join(__dirname, '..', '..', 'screenshots', 'manual');   // リポジトリのルートの screenshots/manual/
-const APP_VERSION = 'v8.34';
-const LAST_UPDATED = '2026年11月17日';
+const APP_VERSION = 'v9.1.0';
+const LAST_UPDATED = '2026年12月22日';
 const FONT = 'Meiryo UI';
 const manifest = JSON.parse(fs.readFileSync(path.join(shotDir, '_manifest.json'), 'utf8'));
 const content = require('./manual-content.js')({ APP_VERSION, LAST_UPDATED });
@@ -117,7 +117,8 @@ const D = (() => {
       })]
     })]);
   }
-  const sp = (n = 160) => new Paragraph({ spacing: { before: n }, children: [] });
+  const spacers = new WeakSet();   // 表の後ろの空行（改ページの直前では使わない）
+  const sp = (n = 160) => { const p = new Paragraph({ spacing: { before: n }, children: [] }); spacers.add(p); return p; };
 
   function render(b) {
     switch (b.t) {
@@ -183,7 +184,16 @@ const D = (() => {
   }
 
   function build(body) {
-    const children = body.flatMap(render);
+    // 改ページの次が見出しのときは、見出しの「段落前で改ページする」を使う。表の後ろの空行と改ページ用の段落を置くと、
+    // 表がページの下端まであるときに次のページへ送られ、白紙のページになる
+    const children = [];
+    for (let i = 0; i < body.length; i++) {
+      const next = body[i + 1];
+      if (body[i].t === 'br' && next && next.t === 'h' && next.l < 4) {
+        while (children.length && spacers.has(children[children.length - 1])) children.pop();
+        children.push(...render({ ...next, o: { ...next.o, newPage: true } })); i++;
+      } else children.push(...render(body[i]));
+    }
     const metaRow = (label, value) => new TableRow({ children: [
       cell(2000, [new Paragraph({ children: [new TextRun({ text: label, font: FONT, size: 20, bold: true })] })], { fill: 'D6E4F0', m: { top: 60, bottom: 60, left: 120, right: 120 } }),
       cell(3000, [new Paragraph({ children: [new TextRun({ text: value, font: FONT, size: 20 })] })], { m: { top: 60, bottom: 60, left: 120, right: 120 } }),
