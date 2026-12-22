@@ -153,7 +153,7 @@ group('機能検索', async (p, ck) => {
   await key(p, 'k', 'Control'); await p.keyboard.type('見積'); await sleep(60); await key(p, 'Enter'); ck('シェイプの文字で検索して、該当シェイプを選択する', await J(p, () => S.sel.length === 1 && S.nodes.find(n => n.id === S.sel[0]).text === '見積書を作成'));
   await click(p, '#btn-cmd'); await p.keyboard.type('レーンを追加'); await sleep(60); const l0 = await J(p, () => S.lanes.length); await key(p, 'Enter'); ck('「レーンを追加」を実行できる', await J(p, () => S.lanes.length) === l0 + 1);
   await key(p, 'k', 'Control'); await p.keyboard.type('<img src=x onerror=alert(1)>'); await sleep(60); ck('入力した文字は HTML として扱わない', await J(p, () => !document.querySelector('#cmd-list img'))); await key(p, 'Escape'); ck('Esc で閉じる', await J(p, () => !document.getElementById('cmd-box')));
-  const all = await J(p, () => { const c = cmdItems(); return { n: c.length, names: c.map(x => x.text) }; });
+  const all = await J(p, () => { S.sel = S.nodes.slice(0, 2).map(n => n.id); render(); const c = cmdItems(); return { n: c.length, names: c.map(x => x.text) }; });
   ck('主な操作が一覧にある', ['上書き保存', 'PNG', '整列', '接続', '左揃え', '方眼', '点線', '再点検', '作図点検の欄を表示'].every(x => all.names.some(n => n.includes(x)) || x === '方眼'), all.names);
   if (SHOT) { await key(p, 'k', 'Control'); await p.screenshot({ path: path.join(SHOT, 'command.png') }); }
 });
@@ -207,6 +207,23 @@ group('全体縮小図とキー操作', async (p, ck) => {
   await click(p, '#btn-out'); await menuClick(p, '印刷設定'); await click(p, '#btn-pagebreak'); ck('改ページ位置を、図を見ながら表示できる', await J(p, () => S.pbPreview && document.querySelectorAll('#g-pagebreak *').length > 0)); await J(p, () => closePrintSet());
   ck('印刷設定を閉じると、改ページ位置の表示も終わる', await J(p, () => !S.pbPreview));
   await J(p, () => { document.getElementById('diagram-name').focus(); }); const n0 = (await st(p)).n; await key(p, 'Delete'); await key(p, 'd', 'Control'); ck('入力欄の中のキー操作は図に影響しない', (await st(p)).n === n0);
+});
+
+// ── 9. 検査で見つかった不具合の再発を防ぐ（2026-12-22）──
+group('キー操作・窓・点検の更新', async (p, ck) => {
+  await setup(p, 'mindmap'); const n0 = (await st(p)).n; const c = await mid(p, '#g-nodes [data-nid="' + await J(p, () => S.nodes[0].id) + '"]'); await p.mouse.click(c[0], c[1]); await sleep(280);
+  await click(p, '#btn-edit'); await key(p, 'ArrowDown'); await key(p, 'ArrowDown'); await key(p, 'Enter'); ck('マインドマップでも、メニューの項目をキーで選べる（トピックが増えない）', (await st(p)).n === n0 && await J(p, () => !_uiMenu), await st(p));
+  await J(p, () => { document.activeElement.blur(); }); await p.mouse.click(c[0], c[1]); await sleep(280); await key(p, 'Tab'); ck('図の上の Tab は、これまでどおり子トピックを追加する', (await st(p)).n === n0 + 1); await key(p, 'Escape');
+  await setup(p, 'flowchart', FLOW); await click(p, '#btn-edit'); await key(p, 'Escape'); await click(p, '#btn-align'); await key(p, 'Escape'); await key(p, 'a', 'Control');
+  const names = await J(p, () => cmdItems().map(x => x.text)); ck('選択中のシェイプの操作が、機能検索に出る', ['コピー', '左揃え', 'グループ化', '削除', '拡大', '縮小', '文字を左に揃える', '図形の塗りつぶし'].every(x => names.includes(x)), names);
+  await J(p, () => openSaveAsDialog()); await key(p, 'k', 'Control'); ck('窓を開いている間は、機能検索が開かない', await J(p, () => !document.getElementById('cmd-box'))); await J(p, () => closeSaveDialog());
+  await setup(p, 'flowchart', FLOW); await J(p, () => { uiPane('check', true); for (let i = 0; i < 90; i++) { S.nodes[0].x += 1; snap(); } render(); }); await sleep(80); await J(p, () => { S.edges = []; snap(); render(); }); await sleep(120); ck('80回を超えて編集した後も、点検の結果が更新される', await J(p, () => document.querySelectorAll('#check-list .ck').length >= 4));
+  await setup(p, 'flowchart', FLOW); await J(p, () => { S.sel = [S.edges[2].id]; render(); }); await key(p, 'F2'); ck('F2 で接続線のラベルを編集できる', await J(p, () => svgEditorActive())); await key(p, 'Escape');
+  await setup(p, 'swimlane', [node('a', 'rect', 'A', undefined, 100, { lane: 0 })]); await J(p, () => { S.sel = [S.nodes[0].id]; render(); fmtGeom('y', 10); }); await sleep(80); ck('縦位置を小さくしても、レーン見出しに入らない', await J(p, () => S.nodes[0].y >= headerSize()), await J(p, () => S.nodes[0].y));
+  await J(p, () => openPrintSet()); await key(p, 'Escape'); ck('印刷設定は Esc で閉じる', await J(p, () => document.getElementById('print-pop').offsetHeight === 0));
+  await J(p, () => { S.sel = [S.nodes[0].id]; render(); brushStart(); setMode('connect'); }); ck('ほかのモードに切り替えると、書式コピーが終わる', await J(p, () => brush === null)); await J(p, () => { setMode('select'); uiDock('claude'); });
+  await p.setViewport({ width: 1280, height: 600 }); await sleep(120); ck('高さ600pxでも、［Claudeに指示］が画面に収まり、1行に並ぶ', await J(p, () => { const b = document.getElementById('cl-send').getBoundingClientRect(), k = document.querySelector('.cl-q').getBoundingClientRect(); return b.bottom <= innerHeight && b.right <= innerWidth && Math.abs(b.y + b.height / 2 - k.y - k.height / 2) < 6; }), await J(p, () => { const b = document.getElementById('cl-send').getBoundingClientRect(), k = document.querySelector('.cl-q').getBoundingClientRect(); return [b.bottom, b.right, b.y, k.y]; }));
+  await p.setViewport({ width: 900, height: 700 }); await sleep(100); ck('幅900pxでも、上部のボタンが画面に収まる', await J(p, () => { const b = document.getElementById('app-title-bar'); return b.scrollWidth <= b.clientWidth && b.offsetHeight === 52; }), await J(p, () => document.getElementById('app-title-bar').scrollWidth));
 });
 
 (async () => {

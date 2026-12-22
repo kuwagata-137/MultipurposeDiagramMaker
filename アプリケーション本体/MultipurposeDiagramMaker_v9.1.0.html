@@ -210,7 +210,7 @@ Python の例（ほかの言語でも同じ手順です）:
 
 【10】ファイルを作れない AI（チャットだけ）の場合
 
-アプリの「テキスト作図」（メニューバーの「ファイル」の中）に貼る文を書き、人に貼ってもらいます。対応している書き方:
+アプリの「テキスト作図」（左端のメニューの「ファイル」の中）に貼る文を書き、人に貼ってもらいます。対応している書き方:
   - Mermaid: flowchart（フローチャート）・sequenceDiagram・stateDiagram・erDiagram・classDiagram・gantt
   - 字下げした箇条書き・OPML・FreeMind（マインドマップ）
   - CSV: 樹状図（1 行目「役職,氏名,上司」）・ガント（1 行目「フェーズ,タスク,開始,終了,担当,進捗」）
@@ -292,6 +292,7 @@ body{font-family:'Segoe UI','Helvetica Neue',sans-serif;background:#e2e8f0;displ
 @media (max-width:1360px){#btn-cmd kbd{display:none}#btn-cmd{flex-basis:84px}}
 @media (max-width:1240px){.ab-w1{display:none}}
 @media (max-width:1100px){.ab-w2{display:none}}
+@media (max-width:990px){#app-title-bar .ab>span{display:none}#app-title-bar .ab{min-width:34px}}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #60a5fa;outline-offset:1px}
 /* 上部のボタンから開くメニュー（中身は固定。押すと閉じる） */
 .uimenu{position:fixed;z-index:300;min-width:216px;max-width:320px;background:#fff;border:1px solid #94a3b8;border-radius:8px;box-shadow:0 10px 28px rgba(15,23,42,.24);padding:5px;font-size:12px;color:#1e293b}
@@ -978,12 +979,12 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .cl-chip.ng{background:#fef2f2;border-color:#fca5a5;color:#991b1b}
 .cl-chip.ng span{white-space:normal}
 .cl-chip button{border:none;background:transparent;color:inherit;cursor:pointer;font-size:13px;line-height:1;padding:2px 4px}
-.cl-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.cl-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .cl-send{margin-left:auto;background:#2563eb;border:1px solid #2563eb;color:#fff;font-weight:700;font-size:12.5px;border-radius:6px;padding:7px 11px;cursor:pointer;white-space:nowrap}
 .cl-send:hover{background:#1d4ed8}
 .cl-send.stop{background:#fff;color:#b91c1c;border-color:#fca5a5}
 .cl-send:disabled{opacity:.5;cursor:default}
-.cl-key{border-bottom:1px solid #e2e8f0;background:#fff;padding:11px 12px;font-size:12px;line-height:1.65;flex-shrink:0;max-height:60%;overflow-y:auto}
+.cl-key{border-bottom:1px solid #e2e8f0;background:#fff;padding:11px 12px;font-size:12px;line-height:1.65;flex-shrink:0;max-height:38%;overflow-y:auto}
 .cl-key label{display:block;font-weight:700;margin-bottom:3px}
 .cl-key input[type=password],.cl-key select{width:100%;border:1px solid #94a3b8;border-radius:6px;padding:6px 8px;font-size:12px;font-family:inherit;color:#1e293b;background:#fff;outline:none}
 .cl-key .cl-chk{display:flex;gap:6px;align-items:flex-start;font-weight:400;margin:7px 0}
@@ -1131,7 +1132,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   <span class="ab-sep"></span>
   <button type="button" class="ab on" id="btn-select" onclick="setMode('select')" title="選択モード (V)"><svg class="ic" aria-hidden="true"><use href="#i-sel"/></svg><span>選択</span></button>
   <button type="button" class="ab" id="btn-connect" onclick="setMode('connect')" title="接続モード (C)"><svg class="ic" aria-hidden="true"><use href="#i-con"/></svg><span>接続</span></button>
-  <button type="button" class="ab" id="btn-hand" onclick="setMode('hand')" title="ハンドツール: 余白のドラッグで画面を移動・クリックで選択解除／シェイプは移動・選択してハンドルで大きさ変更・ダブルクリック編集・右クリック削除・ホバーの○＋で接続／接続線はクリックで選択（パレットからの配置はしません）／左右同時押しで選択モードと切替"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg><span>ハンド</span></button>
+  <button type="button" class="ab" id="btn-hand" onclick="setMode('hand')" title="ハンドツール: 余白のドラッグで画面を移動・クリックで選択解除／シェイプは移動・選択してハンドルで大きさ変更・ダブルクリック編集・右クリックでメニュー・ホバーの○＋で接続／接続線はクリックで選択（パレットからの配置はしません）／左右同時押しで選択モードと切替"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg><span>ハンド</span></button>
   <span class="ab-sep"></span>
   <button type="button" class="ab" id="btn-edit" onclick="uiMenu('menu-edit',this)" title="コピー・貼り付け・複製・削除・グループ化"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg><span>編集 ▾</span></button>
   <button type="button" class="ab" id="btn-arrange" onclick="autoLayout()" title="シェイプを自動整列"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg><span>整列</span></button>
@@ -1539,7 +1540,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           </span>
           <button class="tbtn fsstep" onmousedown="event.preventDefault()" onclick="stepFontSize(1)" title="文字を大きくする">A<span>˄</span></button>
           <button class="tbtn fsstep fsdown" onmousedown="event.preventDefault()" onclick="stepFontSize(-1)" title="文字を小さくする">A<span>˅</span></button></span></div>
-      <div class="fr needsel"><button class="fb" onmousedown="event.preventDefault()" onclick="setTextAlign('left')" title="テキストを左揃え"><svg width="15" height="15" viewBox="0 0 16 16"><g class="algn"><line x1="2" y1="3" x2="14" y2="3"/><line x1="2" y1="6.33" x2="9.5" y2="6.33"/><line x1="2" y1="9.67" x2="14" y2="9.67"/><line x1="2" y1="13" x2="9.5" y2="13"/></g></svg>左</button><button class="fb" onmousedown="event.preventDefault()" onclick="setTextAlign('center')" title="テキストを中央揃え"><svg width="15" height="15" viewBox="0 0 16 16"><g class="algn"><line x1="2" y1="3" x2="14" y2="3"/><line x1="4.25" y1="6.33" x2="11.75" y2="6.33"/><line x1="2" y1="9.67" x2="14" y2="9.67"/><line x1="4.25" y1="13" x2="11.75" y2="13"/></g></svg>中央</button><button class="fb" onmousedown="event.preventDefault()" onclick="setTextAlign('right')" title="テキストを右揃え"><svg width="15" height="15" viewBox="0 0 16 16"><g class="algn"><line x1="2" y1="3" x2="14" y2="3"/><line x1="6.5" y1="6.33" x2="14" y2="6.33"/><line x1="2" y1="9.67" x2="14" y2="9.67"/><line x1="6.5" y1="13" x2="14" y2="13"/></g></svg>右</button></div>
+      <div class="fr needsel"><button class="fb" onmousedown="event.preventDefault()" aria-label="文字を左に揃える" onclick="setTextAlign('left')" title="テキストを左揃え"><svg width="15" height="15" viewBox="0 0 16 16"><g class="algn"><line x1="2" y1="3" x2="14" y2="3"/><line x1="2" y1="6.33" x2="9.5" y2="6.33"/><line x1="2" y1="9.67" x2="14" y2="9.67"/><line x1="2" y1="13" x2="9.5" y2="13"/></g></svg>左</button><button class="fb" onmousedown="event.preventDefault()" aria-label="文字を中央に揃える" onclick="setTextAlign('center')" title="テキストを中央揃え"><svg width="15" height="15" viewBox="0 0 16 16"><g class="algn"><line x1="2" y1="3" x2="14" y2="3"/><line x1="4.25" y1="6.33" x2="11.75" y2="6.33"/><line x1="2" y1="9.67" x2="14" y2="9.67"/><line x1="4.25" y1="13" x2="11.75" y2="13"/></g></svg>中央</button><button class="fb" onmousedown="event.preventDefault()" aria-label="文字を右に揃える" onclick="setTextAlign('right')" title="テキストを右揃え"><svg width="15" height="15" viewBox="0 0 16 16"><g class="algn"><line x1="2" y1="3" x2="14" y2="3"/><line x1="6.5" y1="6.33" x2="14" y2="6.33"/><line x1="2" y1="9.67" x2="14" y2="9.67"/><line x1="6.5" y1="13" x2="14" y2="13"/></g></svg>右</button></div>
       <div id="fmt-geo" class="needsel">
         <div class="fh">位置と大きさ</div>
         <div class="fr"><span class="rlabel">横位置</span><input class="fn" id="fmt-x" type="number" step="1" aria-label="横位置" onchange="fmtGeom('x',this.value)"><span class="rlabel" style="min-width:42px">縦位置</span><input class="fn" id="fmt-y" type="number" step="1" aria-label="縦位置" onchange="fmtGeom('y',this.value)"></div>
@@ -11805,6 +11806,7 @@ function initQuickConnectHover(){
 
 // ── Mode ──
 function setMode(m){
+  if(brush) brushEnd();   // v9.1.0: 書式コピーの途中で、ほかの操作に切り替えた
   exitPasteMode(); endGapMode();   // v8.25: 隙間挿入モードも解除（v8.30: 調整も）
   hoverConn=null;   // v8.21: クイック接続の一時状態もモード切替で破棄（svgクラスは下の setAttribute が丸ごと書き直す）
   S.mode=m; S.conn=null; S.sel=[];
@@ -11846,6 +11848,7 @@ function endCommandsForPalette(){
   return gapName?gapName+'を終了しました':modeHint();
 }
 function palClick(type){
+  if(brush) brushEnd();
   endCommandsForPalette();   // v8.25（v8.30: 調整も）／v8.31追補④: グループ枠の 1 点目・○＋の接続先選択も終える
   if(activePal===type){clearPal();hint('シェイプをパレットからドラッグ、またはクリックしてキャンバスに配置');return}
   activePal=type;
@@ -15265,8 +15268,8 @@ document.addEventListener('keydown',ev=>{
   if((ev.ctrlKey||ev.metaKey)&&(ev.key==='v'||ev.key==='V')){armClipboardPaste();return;}
   // 全選択（Ctrl+A）— v4.03 D-1
   if((ev.ctrlKey||ev.metaKey)&&(ev.key==='a'||ev.key==='A')){ev.preventDefault();if(!pasteMode)selectAll();return;}
-  if((ev.ctrlKey||ev.metaKey)&&(ev.key==='d'||ev.key==='D')){ev.preventDefault();uiDuplicate();return;}   // v9.1.0: 複製
-  if(ev.key==='F2'&&S.sel.length===1){ev.preventDefault();uiEditText(S.sel[0]);return;}                  // v9.1.0: 文字編集
+  if((ev.ctrlKey||ev.metaKey)&&(ev.key==='d'||ev.key==='D')){ev.preventDefault();if(!uiModalOpen())uiDuplicate();return;}   // v9.1.0: 複製
+  if(ev.key==='F2'&&S.sel.length===1&&!uiModalOpen()){ev.preventDefault();uiEditText(S.sel[0]);return;}                  // v9.1.0: 文字編集
   // グループ化（Ctrl+G）／グループ解除（Ctrl+Shift+G）— v4.09 D-2
   if((ev.ctrlKey||ev.metaKey)&&(ev.key==='g'||ev.key==='G')){ev.preventDefault();if(ev.shiftKey)ungroupSel();else groupSel();return;}
   // v8.33追補: ガントは ← → で選んだタスク・マイルストーンを 1 日（時の目盛りは 1 時間）ずつ、Shift＋← → で目盛り 1 つぶんずつ動かす
@@ -18777,8 +18780,8 @@ function selHintMsg(){
   const nodes=S.sel.map(id=>S.nodes.find(n=>n.id===id)).filter(Boolean);
   const edge=S.sel.length===1?S.edges.find(e=>e.id===S.sel[0]):null;
   if(edge){
-    if(S.diagramType==='sequence')return 'ラベルは○をDblクリック / 右クリックで削除';
-    if(S.diagramType==='gantt')return '右クリックで削除';
+    if(S.diagramType==='sequence')return 'ラベルは○をダブルクリック / 右クリックでメニュー';
+    if(S.diagramType==='gantt')return '右クリックでメニュー・Ctrl+右クリックで削除';
     return '線の区間をドラッグで形を調整 / 端点のオレンジ丸で繋ぎ替え・接続位置の変更 / ラベルは○をDblクリック';
   }
   if(S.diagramType==='gantt'){
@@ -20608,7 +20611,17 @@ function clDiff(a,b,replaced){
     if(kind==='lane'&&la.length===lb.length&&la.map(x=>x.id).join()!==lb.map(x=>x.id).join()) out.push({k:'mod',t:'レーンの並び順'});
     la.forEach(x=>{ if(!mb.has(x.id)) out.push(Object.assign({k:'del',t:name(x,a),oid:x.id},kind==='lane'?{}:{kind})); });
   };
-  cmp(a.lanes,b.lanes,l=>'レーン「'+l.name+'」','lane'); cmp(a.nodes,b.nodes,lab,'node'); cmp(a.edges,b.edges,eLab,'edge');
+  cmp(a.lanes,b.lanes,l=>'レーン「'+l.name+'」','lane'); cmp(a.nodes,b.nodes,lab,'node'); const ne=out.length; cmp(a.edges,b.edges,eLab,'edge');
+  // v9.1.0: マインドマップの線は親子関係そのもの＝線だけを取り消すと、親が 2 つになる・循環する。親の付け替えは 1 行にまとめ、ほかの線には取消を出さない（トピックの行と一緒に戻す）
+  if(b.diagramType==='mindmap'){
+    const es=out.splice(ne), at=id=>{ const n=b.nodes.find(x=>x.id===id)||a.nodes.find(x=>x.id===id); return nm(n,14)||'トピック'; };
+    es.forEach(d=>{ const eb=b.edges.find(e=>e.id===d.oid), ea=a.edges.find(e=>e.id===d.oid);
+      if(d.k==='add'){ const old=es.find(o=>o.k==='del'&&a.edges.some(e=>e.id===o.oid&&e.to===eb.to)); if(old){ const oe=a.edges.find(e=>e.id===old.oid); old.used=true; out.push({k:'mod',t:'「'+at(eb.to)+'」の親: 「'+at(oe.from)+'」→「'+at(eb.from)+'」',id:eb.to,oid:eb.to,kind:'parent'}); return; } }
+      if(d.k==='mod'&&ea&&eb&&(ea.from!==eb.from||ea.to!==eb.to)){ out.push({k:'mod',t:'「'+at(eb.to)+'」の親: 「'+at(ea.from)+'」→「'+at(eb.from)+'」',id:eb.to,oid:eb.to,kind:'parent'}); return; }
+      if(d.k==='del'&&(d.used||!b.nodes.some(n=>n.id===ea.to))) return;   // トピックの削除に伴う線は、トピックの行だけを出す
+      if(d.k==='add'&&!a.nodes.some(n=>n.id===eb.to)) return;              // トピックの追加に伴う線も同じ
+      const c=Object.assign({},d); if(c.k!=='mod') delete c.kind; out.push(c); });
+  }
   if(moved.length) out.push({k:'mod',t:'シェイプ '+moved.length+' 個の位置',kind:'moved',ids:moved});
   return out;
 }
@@ -20793,7 +20806,7 @@ async function clCompose(be,extra){
     const p=await attParts(t,t===last);
     if(p.length&&be.kind==='api'&&nCache<3){ nCache++; p[p.length-1].cache_control={type:'ephemeral'}; }   // 続けて指示するとき、同じ資料の料金が下がる（区切りは説明文と合わせて 4 つまで）
     if(t===last){ if(mem) p.push({type:'text',text:mem}); p.push({type:'text',text:'【今の図】\n'+doc+(t.status?'\n\n'+t.status:'')}); }
-    p.push({type:'text',text:(t.q?'【質問だけ】図は変えないでください。\n':'')+'【指示】\n'+(t.sent||t.ask||'添付資料の内容を図にしてください')});
+    p.push({type:'text',text:(t.q?'【質問だけ】図は変えないでください。\n':'')+'【指示】\n'+(t.sent||t.ask||'添付資料の内容を図にしてください')+(t.fixed&&t.fixed.length?'\n【名寄せ前の原文】（呼び方の訂正を頼む文は、こちらで読む）\n'+t.ask:'')});
     msgs.push({role:'user',content:p});
     if(t!==last) msgs.push({role:'assistant',content:[{type:'text',text:t.raw||'（この指示は反映されませんでした）'}]});
   }
@@ -20885,7 +20898,7 @@ async function claudeSend(){
   const doc0=clipDocGen, fp0=docFingerprint(), auto=!cl.qOnly&&!atts.length&&clIsQuestion(ask), on=t=>cmOf(t).filter(r=>r.on).length;
   const turn={ask,sent:fx.text,fixed:fx.hits,q:cl.qOnly||auto,qAuto:auto,mem:{rule:on('rule'),word:on('word')},atts,state:'run',status:!prev?'':prev.state==='undone'?'（前の指示で変えた内容は、ユーザーが元に戻しました）'
     :prev.state==='done'&&docFingerprint()!==prev.res.after.fp?'（前の指示のあと、ユーザーが図を直しています。今の図の中身が正しい状態です）':''};
-  if(prev&&prev.res){ const off=prev.res.diff.filter(d=>d.off); if(prev.state==='done'&&off.length) turn.status+='（ユーザーは、前の指示の変更のうち次を取り消しました。同じ変更を繰り返さないでください: '+off.slice(0,20).map(d=>d.t).join('、')+'）'; }
+  if(prev&&prev.res){ clSyncOff(); const off=prev.res.diff.filter(d=>d.off); if(prev.state==='done'&&off.length) turn.status+='（ユーザーは、前の指示の変更のうち次を取り消しました。同じ変更を繰り返さないでください: '+off.slice(0,20).map(d=>d.t).join('、')+'）'; }
   cl.turns.push(turn); cl.atts=[]; if(ta) ta.value='';
   cl.ctl=new AbortController(); cl.t0=Date.now(); cl.stage='Claude が考えています…'; clRender(); clTick();
   const sig=cl.ctl.signal, onText=(t,n)=>{ cl.stage=(n?'続きを':turn.q?'答えを':'変更の内容を')+'書いています…（'+t.length.toLocaleString()+' 文字）'; clTickDraw(); };
@@ -20909,7 +20922,7 @@ async function claudeSend(){
   cl.busy=false; cl.ctl=null; clearInterval(cl.timer);
   if(turn.state==='ng'){ const t2=document.getElementById('cl-input'); if(t2&&!t2.value) t2.value=turn.ask; if(!cl.atts.length) cl.atts=turn.atts; }   // 書いた指示と資料は残す
   clRender();
-  if(turn.res){ if(turn.res.replaced&&S.diagramType!=='gantt') fitView(); clFlash(turn.res.diff); hint('Claude の変更を反映しました（右の欄の「元に戻す」か Ctrl+Z で戻せます）'); }
+  if(turn.res){ if(turn.res.replaced&&S.diagramType!=='gantt') fitView(); clFlash(turn.res.diff); hint('Claude の変更を反映しました（右の欄の［すべて元に戻す］か Ctrl+Z で戻せます）'); }
 }
 function claudeStop(){ if(cl.ctl) cl.ctl.abort(); }
 function claudeUndo(turn,sure){
@@ -20975,6 +20988,7 @@ function cmCheck(raw,skipId){
   const len=String(raw.t==='rule'?raw.text:raw.wrong||'').trim().length, rec=cmClean(raw); if(!rec) return {error:raw.t==='rule'?'決まりを入力してください':'誤表記と正しい表記を、別の文字で入力してください'};
   if(len>CM_LEN[rec.t]||String(raw.right||'').trim().length>CM_LEN.word) return {error:CM_LEN[rec.t]+'文字以内で入力してください'};
   const xs=cmOf(rec.t).filter(r=>r.id!==skipId);
+  if(rec.t==='word'&&[...rec.wrong].length<2) return {error:'誤表記は2文字以上で入力してください（1文字では、ほかの言葉の一部まで置き換わります）'};
   if(rec.t==='rule'){ const same=xs.find(r=>cmNorm(r.text)===cmNorm(rec.text)&&(r.scope===rec.scope||r.scope==='all')); if(same) return {same}; }
   else {
     const w=cmNorm(rec.wrong), g=cmNorm(rec.right), old=xs.find(r=>r.wrong===rec.wrong||(cmNorm(r.wrong)===w&&w!==g));
@@ -21001,7 +21015,7 @@ function cmPrompt(){
 //   ・根拠（quote）が、利用者の書いた指示の中に実際にあること。表記は、誤表記と正しい表記の両方が根拠の中にあること
 //   ・決まりは、登録する文が指示の原文の一部そのままであること。言い換えのときと、この会話で一度でも資料を添付したときは、登録せずに人が確かめる
 async function clLearn(turn,learn){
-  const ask=cmNorm(turn.ask), out=[], grounded=q=>{ const k=cmNorm(q); return k.length>=4&&ask.includes(k); };
+  const ask=cmNorm(turn.ask)+'\n'+cmNorm(turn.sent), out=[], grounded=q=>{ const k=cmNorm(q); return k.length>=4&&ask.includes(k); };   // sent＝名寄せした後の指示（Claude はこちらを引用する）
   const one=async(raw,old)=>{
     const c=cmCheck(raw);
     if(c.same||c.error){ if(c.error&&c.error.includes('件まで')) out.push({t:raw.t,err:c.error}); return; }
@@ -21023,17 +21037,39 @@ async function clLearnPick(turn,x,useNew){
 const cmText=r=>r.t==='rule'?'「'+r.text+'」（'+cmScopeName(r.scope)+'）':'「'+r.wrong+'」→「'+r.right+'」';
 
 // ── v9.1.0: 項目ごとの取消。後から人が変更した項目は戻さず、理由を返す ──
+// マインドマップの親子関係: 親は 1 つまで・循環しない・中心につながる
+function clMindBroken(){
+  const par=new Map(); let n=0; S.edges.forEach(e=>{ if(par.has(e.to)) n++; par.set(e.to,e.from); });
+  S.nodes.forEach(x=>{ if(x.type==='mind_root') return; const seen=new Set(); let c=x.id; while(par.has(c)&&!seen.has(c)){ seen.add(c); c=par.get(c); } const r=S.nodes.find(y=>y.id===c); if(!r||r.type!=='mind_root') n++; });
+  return n;
+}
+function clStates(turn){ const r=turn.res; if(!r.ab) Object.defineProperty(r,'ab',{value:[JSON.parse(r.before.st),JSON.parse(r.after.st)],enumerable:false}); return r.ab; }
+const clSame=(p,q)=>{ const no=v=>v==null||v===false||v===''; return (no(p)&&no(q))||(typeof p==='number'&&typeof q==='number'?Math.abs(p-q)<0.6:JSON.stringify(p)===JSON.stringify(q)); };
+// 取り消した行が、今も取り消されたままか（Ctrl+Z で戻したときに「取消済み」を残さない）
+function clIsOff(turn,d){
+  const [A,B]=clStates(turn), at=(l,id)=>l.find(x=>x.id===id), K={node:'nodes',edge:'edges',lane:'lanes'}[d.kind];
+  if(d.kind==='doc') return d.keys.every(k=>clSame(k==='diagramName'?exportDiagramName():S[k],A[k]));
+  if(d.kind==='moved') return !d.ids.some(id=>{ const c=at(S.nodes,id), y=at(B.nodes,id), x=at(A.nodes,id); return c&&x&&y&&[...CL_GEO].every(k=>clSame(c[k],y[k])); });
+  if(d.kind==='parent'){ const e=A.edges.find(q=>q.to===d.oid); return !!e&&mindParentId(d.oid)===e.from; }
+  const c=at(S[K],d.oid); if(d.k==='add') return !c; if(d.k==='del') return !!c;
+  const x=at(A[K],d.oid), y=at(B[K],d.oid); return !c||[...new Set([...Object.keys(x),...Object.keys(y)])].some(k=>!CL_GEO.has(k)&&!CL_AUTO.has(k)&&!clSame(x[k],y[k])&&clSame(c[k],x[k]));
+}
+function clSyncOff(){ let ch=false; cl.turns.forEach(t=>{ if(t.state==='done'&&t.res) t.res.diff.forEach(d=>{ if(d.off&&!clIsOff(t,d)){ d.off=false; ch=true; } }); }); return ch; }
 function clCancelItem(turn,d){
   if(cl.busy||!turn.res||turn.state!=='done') return;
-  const A=JSON.parse(turn.res.before.st), B=JSON.parse(turn.res.after.st), pre=clSnap(); let err='';
-  const same=(p,q)=>typeof p==='number'&&typeof q==='number'?Math.abs(p-q)<0.6:JSON.stringify(p)===JSON.stringify(q), empty=v=>v==null||v===false||v==='';
-  const eq=(p,q)=>same(p,q)||(empty(p)&&empty(q)), keysOf=(x,y)=>[...new Set([...Object.keys(x),...Object.keys(y)])].filter(k=>!eq(x[k],y[k])), minor=k=>CL_GEO.has(k)||CL_AUTO.has(k);
+  const [A,B]=clStates(turn), pre=clSnap(), broken=S.diagramType==='mindmap'?clMindBroken():0; let err='';
+  const eq=clSame, keysOf=(x,y)=>[...new Set([...Object.keys(x),...Object.keys(y)])].filter(k=>!eq(x[k],y[k])), minor=k=>CL_GEO.has(k)||CL_AUTO.has(k);
   const has=id=>S.nodes.some(n=>n.id===id), byId=(l,id)=>l.find(x=>x.id===id), put=(o,k,v)=>{ if(v===undefined) delete o[k]; else o[k]=JSON.parse(JSON.stringify(v)); };
-  const later='後から変更されているため、取り消していません', links=x=>['parentId','phaseId'].every(k=>!x[k]||has(x[k]))&&['lid','fromLid','toLid'].every(k=>!x[k]||S.lanes.some(l=>l.id===x[k]))&&['from','to'].every(k=>x[k]===undefined||d.kind!=='edge'||has(x[k]));
+  const later='後から変更されているため、取り消していません', links=x=>['parentId','phaseId'].every(k=>!x[k]||has(x[k]))&&['lid','fromLid','toLid'].every(k=>!x[k]||!usesLanes()||S.lanes.some(l=>l.id===x[k]))&&['from','to'].every(k=>x[k]===undefined||d.kind!=='edge'||has(x[k]));
   _snapMute++;
   try{
     if(d.kind==='doc'){ d.keys.forEach(k=>{ if(!eq(k==='diagramName'?exportDiagramName():S[k],B[k])) err=later; });
       if(!err) d.keys.forEach(k=>{ if(k==='diagramName'){ const i=document.getElementById('diagram-name'); i.value=A[k]||''; onDiagramNameInput(i.value); } else put(S,k,A[k]); }); }
+    else if(d.kind==='parent'){
+      const ea=A.edges.find(e=>e.to===d.oid), eb=B.edges.find(e=>e.to===d.oid), cur=S.edges.filter(e=>e.to===d.oid);
+      if(!has(d.oid)) err='すでに削除されているため、取り消せません'; else if(cur.length!==1||cur[0].from!==eb.from) err=later; else if(!has(ea.from)) err='元の親トピックがないため、取り消せません';
+      else S.edges.splice(S.edges.indexOf(cur[0]),1,JSON.parse(JSON.stringify(ea)));
+    }
     else if(d.kind==='moved'){ let n=0; d.ids.forEach(id=>{ const c=byId(S.nodes,id), x=byId(A.nodes,id), y=byId(B.nodes,id); if(!c||!x||!y||![...CL_GEO].every(k=>eq(c[k],y[k]))) return; CL_GEO.forEach(k=>{ if(!eq(x[k],y[k])) put(c,k,x[k]); }); n++; });
       if(!n) err=later; else if(n<d.ids.length) d.note=(d.ids.length-n)+'個は、後から変更されているため取り消していません'; }
     else {
@@ -21050,16 +21086,21 @@ function clCancelItem(turn,d){
           if(keysOf(c,y).some(k=>!minor(k))) err=later;
           else if(d.kind==='node'){
             const es=S.edges.filter(e=>e.from===d.oid||e.to===d.oid);
-            if(S.nodes.some(n=>n.parentId===d.oid||n.phaseId===d.oid)) err='ほかのシェイプが属しているため、取り消せません。先にそのシェイプを取り消してください';
+            if(S.nodes.some(n=>n.parentId===d.oid||n.phaseId===d.oid)||(S.diagramType==='mindmap'&&S.edges.some(e=>e.from===d.oid))) err='ほかのシェイプが属しているため、取り消せません。先にそのシェイプを取り消してください';
             else if(es.some(e=>byId(A.edges,e.id)||!byId(B.edges,e.id))) err='ほかの接続線がつながっているため、取り消せません';
             else { S.edges=S.edges.filter(e=>!es.includes(e)); S.nodes=S.nodes.filter(n=>n!==c); turn.res.diff.forEach(o=>{ if(o.kind==='edge'&&es.some(e=>e.id===o.oid)) o.off=true; }); }
           } else S.edges=S.edges.filter(e=>e!==c);
         }
       } else if(!c){
         if(!links(x)) err=d.kind==='edge'?'つながっていたシェイプがないため、取り消せません。先にシェイプの削除を取り消してください':'元のレーンか、所属先がないため、取り消せません';
-        else S[K].splice(Math.min(A[K].indexOf(x),S[K].length),0,JSON.parse(JSON.stringify(x)));
+        else {
+          S[K].splice(Math.min(A[K].indexOf(x),S[K].length),0,JSON.parse(JSON.stringify(x)));
+          if(S.diagramType==='mindmap'){ const pe=A.edges.find(e=>e.to===d.oid); if(pe&&!has(pe.from)) err='親トピックがないため、取り消せません。先に親トピックの削除を取り消してください'; else if(pe&&!S.edges.some(e=>e.id===pe.id)) S.edges.push(JSON.parse(JSON.stringify(pe))); }
+        }
       }
     }
+    if(!err&&S.diagramType==='mindmap'&&clMindBroken()>broken) err='ほかのトピックの親子関係と食い違うため、この行だけは取り消せません。関係する行を先に取り消すか、「すべて元に戻す」を使ってください';
+    if(err) clRestore(pre,true);
     if(!err){ const ids=new Set([...S.nodes,...S.edges].map(x=>x.id)); S.sel=S.sel.filter(i=>ids.has(i)); if(d.kind==='doc') applyDiagramType(); render(); }
   } catch(e){ console.error(e); clRestore(pre,true); err='取り消せませんでした。「すべて元に戻す」を使ってください'; }
   finally{ _snapMute--; _snapMuteFirst=false; }
@@ -21097,7 +21138,7 @@ async function clAsk(be,extra,sig,onText,turn){
     more=more.concat([{role:'assistant',text:JSON.stringify(p)},{role:'user',text:'返答が長さの上限で切れました。ここまでの commands '+p.commands.length+' 個'+ops+'は受け取りました（まだ図には反映していません）。続きの命令だけを、同じ形の JSON で返してください。受け取った命令は繰り返しません。ref はそのまま使えます。'}]);
     cl.stage='続きを受け取っています…'; clTickDraw();
   }
-  throw {user:'変更が多すぎて、答えが途中で切れました。図は変えていません。範囲を分けて指示してください'};
+  throw {user:turn.q?'答えが長すぎて、途中で切れました。質問を分けてください':'変更が多すぎて、答えが途中で切れました。図は変えていません。範囲を分けて指示してください'};
 }
 
 // ── v9.1.0: AI点検（作図点検の欄の［Claudeで点検］）。指摘の一覧だけを受け取り、図は変えない ──
@@ -21125,15 +21166,16 @@ async function checkAiRun(){
 function checkAiAsk(){
   const f=ckAi.list||[]; if(!f.length) return;
   // 指摘は Claude が書いた文なので、人の指示とは分けて、添付資料（材料）として渡す
-  uiDock('claude'); const t=document.getElementById('cl-input'), n=document.getElementById('cl-qonly'); if(n&&cl.qOnly){ cl.qOnly=false; }
+  uiDock('claude'); cl.memOpen=false; clRenderMem(); cl.qOnly=false; const t=document.getElementById('cl-input');
   cl.atts=cl.atts.filter(a=>a.name!==CK_ATT).concat({name:CK_ATT,state:'ok',kind:'text',text:f.map((x,i)=>(i+1)+'. '+(x.id?'['+x.id+'] ':'')+x.message).join('\n')});
-  t.value='添付した「'+CK_ATT+'」のとおりに、図を直してください。業務の確認が必要な所は、変更せずに質問してください。'; clRenderForm(); t.focus();
+  t.value=(t.value.trim()?t.value.trim()+'\n':'')+'添付した「'+CK_ATT+'」のとおりに、図を直してください。業務の確認が必要な所は、変更せずに質問してください。'; clRenderForm(); t.focus();
 }
 
 // ── Claudeメモリの画面 ──
 function clMemToggle(){ cl.memOpen=!cl.memOpen; cm.edit=null; clRender(); if(cl.memOpen) cmLoad().then(clRenderMem); }
-function clRenderMem(){
+function clRenderMem(keep){
   const box=document.getElementById('cl-mem'); if(!box) return;
+  if(keep===true&&cl.memOpen&&box.style.display!=='none'&&[...box.querySelectorAll('.cl-memf input,.cl-memf textarea')].some(i=>i.value||i===document.activeElement)) return;   // 書きかけを消さない
   const on=!!cl.memOpen; box.style.display=on?'':'none'; document.getElementById('cl-log').style.display=on?'none':''; document.getElementById('cl-form').style.display=on?'none':'';
   document.getElementById('cl-membtn').textContent=on?'指示に戻る':'Claudeメモリ'; box.textContent=''; if(!on) return;
   const fail=e=>{ console.error(e); hint('Claudeメモリを保存できませんでした: '+((e&&e.message)||'')); };
@@ -21226,7 +21268,7 @@ function clTick(){ clearInterval(cl.timer); clTickDraw(); cl.timer=setInterval(c
 function clRender(){
   const log=document.getElementById('cl-log'); if(!log) return;
   document.getElementById('cl-keybtn').style.display=clInClaude()?'none':''; document.getElementById('cl-new').disabled=cl.busy||!cl.turns.length;
-  clRenderKey(); clRenderForm(); clRenderMem(); log.textContent='';
+  clRenderKey(); clRenderForm(); clRenderMem(true); log.textContent='';
   if(!cl.turns.length){
     const e=clEl('div','cl-empty'); e.append(clEl('b','','図の作成や手直しを、文章で頼めます。'),document.createTextNode('シェイプを選んでおくと「これ」で指せます。'));
     const u=clEl('ul'); ['添付した業務手順書からスイムレーン図を作って','「受注確認」のあとに在庫の有無の判断を足して','選んだシェイプを全部同じ色にして'].forEach(x=>u.append(clEl('li','',x)));
@@ -21390,7 +21432,7 @@ function uiSyncDock(){
   uiEl('btn-fmt').classList.toggle('on',t==='fmt'); uiEl('btn-claude').classList.toggle('on',t==='claude');
 }
 function uiDock(t){
-  const was=ui.dock; ui.dock=t; cl.open=t==='claude';
+  const was=ui.dock; ui.dock=t; cl.open=t==='claude'; if(t==='claude'&&was!==t) cl.memOpen=false;
   if(S.diagramType==='mindmap'){ if(!t) rsbHidden=true; else if(t==='reserve') rsbHidden=false; }
   uiSyncDock();
   if(!!was!==!!t) afterPaneToggle();
@@ -21407,13 +21449,17 @@ function uiMenuOpen(el,btn,x,y,dyn){
   if(btn){ const r=btn.getBoundingClientRect(); btn.classList.add('open'); placePopupAt(el,r.left,r.bottom,{dx:0,dy:5}); } else placePopupAt(el,x,y,{dx:2,dy:2});
   _uiMenu={el,btn,dyn,unbind:bindOutsideClose(el,uiMenuClose,{delay:0,ignore:btn})};
 }
-function uiMenu(id,btn){
+// メニューの項目を押せるかを、今の選択に合わせる（メニューを開くとき・機能検索を開くとき）
+function uiMenuState(id){
   const el=uiEl(id);
-  if(_uiMenu&&_uiMenu.el===el){ uiMenuClose(); return; }
   const n=S.sel.filter(i=>S.nodes.some(x=>x.id===i)).length, dis=(on,f)=>el.querySelectorAll('button').forEach(b=>{ if((b.getAttribute('onclick')||'').startsWith(on)) b.disabled=f; });
   if(id==='menu-edit'){ ['copySelection','uiDuplicate','brushStart'].forEach(k=>dis(k,!n)); dis('delSel',!S.sel.length); dis('groupSel',n<2); dis('ungroupSel',!S.nodes.some(x=>x.groupId&&S.sel.includes(x.id))); if(!uiCanDup()) dis('uiDuplicate',true); }
   if(id==='menu-align'){ dis('uiAlign',n<2||!alignOk()); if(n<3) ['hspace','vspace'].forEach(k=>dis("uiAlign('"+k,true)); }
-  uiMenuOpen(el,btn);
+}
+function uiMenu(id,btn){
+  const el=uiEl(id);
+  if(_uiMenu&&_uiMenu.el===el){ uiMenuClose(); return; }
+  uiMenuState(id); uiMenuOpen(el,btn);
 }
 function uiMenuKey(ev){
   if(ev.key!=='ArrowDown'&&ev.key!=='ArrowUp') return;
@@ -21422,10 +21468,15 @@ function uiMenuKey(ev){
   if(bs.length) bs[(i+d+bs.length)%bs.length].focus();
 }
 document.addEventListener('keydown',ev=>{
+  // ボタンにキーで移っているときの Enter・Space は、そのボタンを押す操作（マインドマップのトピック追加などに渡さない）。メニューの中の Tab も同じ
+  const el=document.activeElement, inMenu=_uiMenu&&_uiMenu.el.contains(el);
+  if((ev.key==='Enter'||ev.key===' ')&&el&&el.matches('button')&&(inMenu||(el.matches(':focus-visible')&&el.closest('#app-title-bar,#side-nav,#sidebar,#dock,#print-pop')))){ ev.stopPropagation(); return; }
+  if(ev.key==='Tab'&&inMenu){ ev.stopPropagation(); return; }
   if(_uiMenu){
     if(ev.key==='Escape'){ ev.preventDefault(); ev.stopPropagation(); uiMenuClose(); return; }
     if(ev.key==='ArrowDown'&&!_uiMenu.el.contains(document.activeElement)){ const b=[..._uiMenu.el.querySelectorAll('button:not(:disabled)')].find(x=>x.offsetParent); if(b){ ev.preventDefault(); ev.stopPropagation(); b.focus(); return; } }
   }
+  if(ev.key==='Escape'&&!_uiMenu&&!brush&&uiEl('print-pop').style.display!=='none'&&!uiModalOpen()&&!svgEditorActive()){ ev.preventDefault(); ev.stopPropagation(); closePrintSet(); return; }
   if(ev.key==='Escape'&&brush){ ev.preventDefault(); ev.stopPropagation(); brushEnd(); hint('書式コピーを終了しました'); }
 },true);
 // メニューを項目の一覧から作る（右クリックメニュー・種類変更）
@@ -21469,7 +21520,9 @@ function nodeCtx(ev,id,opt={}){
 }
 // 文字編集は、図の上のダブルクリックと同じ処理を通す（図種・種類ごとに編集の画面が違うため）
 function uiEditText(id,src,x,y){
-  const g=(src&&src.isConnected)?src:document.querySelector('#g-nodes [data-nid="'+CSS.escape(id)+'"]')||src; if(!g) return;
+  if(S.edges.some(e=>e.id===id)&&!(src&&src.isConnected)){ if(S.diagramType!=='gantt'&&S.diagramType!=='mindmap') edgeLabel(id); return; }
+  const hit=x!=null?document.elementFromPoint(x,y):null;   // 描き直しで元の要素が無いときは、押した位置の要素（名称・説明欄の別を保つ）
+  const g=(src&&src.isConnected)?src:hit&&hit.closest('[data-nid="'+CSS.escape(id)+'"]')?hit:document.querySelector('#g-nodes [data-nid="'+CSS.escape(id)+'"]')||src; if(!g) return;
   const r=g.getBoundingClientRect(), o={bubbles:true,cancelable:true,view:window,detail:2,clientX:x!=null?x:r.left+r.width/2,clientY:y!=null?y:r.top+r.height/2};
   g.dispatchEvent(new MouseEvent('dblclick',o));
 }
@@ -21499,12 +21552,13 @@ function uiGeoNode(){
 }
 async function fmtGeom(k,v){
   const n=uiGeoNode(), x=parseFloat(v);
-  if(n&&Number.isFinite(x)&&Math.round(n[k])!==x) await uiRun('ops.apply',{ops:[{op:'node.update',id:n.id,[k]:k==='w'||k==='h'?Math.max(10,x):Math.max(0,x)}]});
+  if(n&&Number.isFinite(x)&&Math.round(n[k])!==x) await uiRun('ops.apply',{ops:[{op:'node.update',id:n.id,[k]:k==='w'||k==='h'?Math.max(10,x):Math.max(usesLanes()&&k===(isV()?'y':'x')?headerSize():0,x)}]});
   uiSelNow(true);
 }
 // ── 描画の後の追従（1 フレームに 1 回）──
 let _uiRaf=0;
-function uiAfterRender(){ if(!_uiRaf) _uiRaf=requestAnimationFrame(()=>{ _uiRaf=0; uiSelNow(); miniDraw(); if(ui.side&&ui.pane==='check'&&_ckHi!==S.hi) checkRun(); }); }
+function uiAfterRender(){ if(!_uiRaf) _uiRaf=requestAnimationFrame(()=>{ _uiRaf=0; uiSelNow(); miniDraw(); if(ui.side&&ui.pane==='check'&&_ckHi!==S.hist[S.hi]) checkRun(); if(ui.dock==='claude'&&_clHi!==S.hist[S.hi]){ _clHi=S.hist[S.hi]; if(clSyncOff()&&!cl.busy) clRender(); } }); }
+let _clHi=null;
 function uiSelNow(force){
   if(ui.dock!=='fmt') return;
   const ns=S.sel.map(i=>S.nodes.find(n=>n.id===i)).filter(Boolean), es=S.sel.map(i=>S.edges.find(e=>e.id===i)).filter(Boolean), one=ns.length===1&&!es.length?ns[0]:null;
@@ -21577,7 +21631,7 @@ function brushDown(ev){
   uiRun('edit.copyFormat',{from,ids:[id]}).then(r=>{ if(r.ok) hint(brush?'書式を適用しました。続けてシェイプをクリックできます（Esc で終了）':'書式を適用しました'); });
 }
 // ── 作図点検（図の形だけを決まった規則で確かめる。図は変えない）──
-let _ckHi=-2;
+let _ckHi=null;   // 点検したときの図（履歴の中身で比べる。番号は、履歴が上限の 80 件に達すると変わらない）
 function diagramCheck(){
   const out=[], t=S.diagramType, add=(kind,id,message)=>out.push({kind,id,message}), nm=n=>uiQuote(uiNodeName(n))||('文字のない'+mdmShapeLabel(n.type));
   const deg=new Map(); S.edges.forEach(e=>{ [e.from,e.to].forEach((i,k)=>{ const d=deg.get(i)||{i:0,o:0}; k?d.i++:d.o++; deg.set(i,d); }); });
@@ -21605,7 +21659,7 @@ function diagramCheck(){
 }
 mdmDef('doc.check',{title:'作図点検',description:'図の形を点検し、指摘の一覧（kind・id・message）を返します。接続線のないシェイプ・文字のない分岐・文字のないシェイプ・レーンからのはみ出し・重なり・工程表の期間の誤り。図は変えません。',params:mdmP({}),run:()=>({findings:diagramCheck()})});
 function checkRun(){
-  _ckHi=S.hi; const f=diagramCheck(), box=uiEl('check-list'), cur=S.sel.length===1?S.sel[0]:null; box.textContent='';
+  _ckHi=S.hist[S.hi]; const f=diagramCheck(), box=uiEl('check-list'), cur=S.sel.length===1?S.sel[0]:null; box.textContent='';
   uiEl('check-sum').textContent=!S.nodes.length?'図にシェイプがありません。':f.length?'指摘 '+f.length+'件。押すと該当箇所を表示します。':'指摘はありません。';
   const cap=(t,c)=>{ const d=document.createElement('div'); d.className=c||'ck-cap'; d.textContent=t; box.append(d); }, line=x=>{ const b=document.createElement('button'), k=document.createElement('i'); b.type='button'; b.className='ck'+(x.id===cur?' cur':''); k.textContent=x.kind; b.append(k,x.message);
     b.addEventListener('click',()=>{ box.querySelectorAll('.cur').forEach(c=>c.classList.remove('cur')); b.classList.add('cur'); if(x.id) uiShowNode(x.id); }); box.append(b); };
@@ -21649,6 +21703,7 @@ function closePrintSet(){ uiEl('print-pop').style.display='none'; if(S.pbPreview
 //   操作は画面のボタン・欄そのものから集める＝ボタンを足せば検索にも出る（別の一覧を持たない）
 const cmdNorm=t=>String(t||'').normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
 function cmdItems(){
+  ['menu-edit','menu-align'].forEach(uiMenuState);
   const out=[], seen=new Set();
   const ok=el=>{ if(el.disabled) return false;
     for(let x=el;x&&x!==document.body;x=x.parentElement){ if(x.classList.contains('npane')){ if(!uiPaneOk(x.dataset.pane)) return false; continue; }
@@ -21657,8 +21712,10 @@ function cmdItems(){
   const show=el=>{ const p=el.closest('.npane'); if(p) uiPane(p.dataset.pane,true); else if(el.closest('#fmt-pane')) uiDock('fmt'); else if(el.closest('#print-pop')) openPrintSet(); };
   const area=el=>{ const p=el.closest('.npane'); return p?UI_PANES[p.dataset.pane]:el.closest('#fmt-pane')?'書式':el.closest('#print-pop')?'印刷設定':{'menu-edit':'編集','menu-align':'シェイプ揃え','menu-save':'保存','menu-out':'出力'}[(el.closest('.uimenu')||{}).id]||''; };
   document.querySelectorAll('.uimenu:not(.ui-dyn) button,#app-title-bar .ab,#sidebar .sbtn,#sidebar .fb,#gap-row .ps,#add-lane-btn,#print-pop .fb,#fmt-pane .fb').forEach(b=>{
-    const c=b.cloneNode(true); c.querySelectorAll('kbd,.ai-state').forEach(k=>k.remove()); const t=c.textContent.replace(/\s+/g,' ').trim();
+    const c=b.cloneNode(true); c.querySelectorAll('kbd,.ai-state').forEach(k=>k.remove()); const t=b.getAttribute('aria-label')||c.textContent.replace(/\s+/g,' ').trim();
     if(!ok(b)||/▾\s*$/.test(t)||t.length<2) return; add(t,area(b),()=>{ show(b); b.click(); },b.title); });
+  document.querySelectorAll('#oc-tools .osplit').forEach(o=>{ const b=o.querySelector('.od')||o; if(S.sel.length) add((o.title||o.getAttribute('aria-label')||'').split('（')[0],'書式',()=>{ show(o); b.click(); },'色'); });
+  if(S.diagramType==='mindmap') add('リザーブの欄を表示','画面',()=>uiDock('reserve'));
   document.querySelectorAll('#palette .ps').forEach(b=>add(b.textContent.trim()+'を配置','シェイプ',()=>{ uiPane('shape',true); b.click(); }));
   document.querySelectorAll('#print-pop input[aria-label],#print-pop select[aria-label],#fmt-pane input[aria-label]').forEach(i=>add(i.getAttribute('aria-label'),area(i),()=>{ show(i); i.focus(); if(i.select) i.select(); }));
   document.querySelectorAll('#sidebar .npane label').forEach(l=>{ const i=l.querySelector('input,select,button'); if(!i||!ok(l)) return; const t=[...l.childNodes].filter(n=>n.nodeType===3).map(n=>n.data).join('').trim(); add(t,area(l),()=>{ show(l); i.focus(); }); });
@@ -21667,8 +21724,10 @@ function cmdItems(){
   return out;
 }
 let _cmd=null;
+const uiModalOpen=()=>[...document.querySelectorAll('body>[id$="-modal"]')].some(m=>getComputedStyle(m).display!=='none');
 function openCommand(){
   if(_cmd){ _cmd.q.focus(); return; }
+  if(uiModalOpen()) return;   // 背後の図を操作させない
   if(svgEditorActive()) closeSvgEditor(); uiMenuClose();
   const bg=document.createElement('div'); bg.id='cmd-box'; bg.innerHTML='<div id="cmd-in" role="dialog" aria-label="機能検索"><input id="cmd-q" type="text" autocomplete="off" placeholder="操作の名前か、シェイプの文字を入力" aria-label="操作の名前か、シェイプの文字"><div id="cmd-list"></div></div>';
   document.body.append(bg); const q=bg.querySelector('#cmd-q'), list=bg.querySelector('#cmd-list'), all=cmdItems(); let rows=[], cur=0;
@@ -21684,7 +21743,7 @@ function openCommand(){
     if(ws.length){
       const ns=S.nodes.filter(n=>{ const k=cmdNorm(_nodeTexts(n).join(' ')+' '+(n.note||'')); return ws.every(w=>k.includes(w)); }).slice(0,20);
       if(ns.length){ cap('シェイプ'); ns.forEach(n=>{ const l=usesLanes()?S.lanes[nodeLaneIdx(n)]:null; row(uiNodeName(n).replace(/\s+/g,' ').slice(0,60)||mdmShapeLabel(n.type),l?l.name:mdmShapeLabel(n.type),()=>uiShowNode(n.id)); }); }
-      cap('Claude'); row('「'+(s.length>40?s.slice(0,40)+'…':s)+'」をClaudeに指示する','',()=>{ uiDock('claude'); const t=uiEl('cl-input'); if(t){ t.value=s; t.focus(); } });
+      cap('Claude'); row('「'+(s.length>40?s.slice(0,40)+'…':s)+'」をClaudeに指示する','',()=>{ uiDock('claude'); cl.memOpen=false; clRenderMem(); const t=uiEl('cl-input'); if(t){ t.value=(t.value.trim()?t.value.trim()+'\n':'')+s; t.focus(); } });
     }
     mark(0);
   };

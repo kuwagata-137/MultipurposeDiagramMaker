@@ -59,6 +59,34 @@ group('項目ごとの取消', async (p, ck) => {
   await ask(p, '新しい図', ans({ commands: [{ command: 'doc.new', args: { type: 'flowchart' } }, ops({ op: 'node.add', type: 'rect', text: 'A' })] })); ck('新しい図を作った指示には、項目ごとの取消を出さない', await J(p, () => [...document.querySelectorAll('.cl-ans')].pop().querySelectorAll('.cl-x').length === 0));
 });
 
+group('図種ごとの取消', async (p, ck) => {
+  await base(p);
+  for (const [t, ty] of [['flowchart', 'rect'], ['orgchart', 'org_node'], ['er', 'entity'], ['statechart', 'state'], ['uml', 'uml_class'], ['bpmn', 'rect'], ['sequence', 'lifeline']]) {
+    await J(p, async (t, ty) => { cl.turns = []; await MDM.run('doc.new', { type: t, force: true }); const r = await MDM.run('ops.apply', { ops: [{ op: 'node.add', type: ty, text: 'あ', x: 60, y: 60 }, { op: 'node.add', type: ty, text: 'い', x: 360, y: 60 }] }); if (!r.ok) throw new Error(t + r.error); }, t, ty);
+    const g0 = await J(p, () => JSON.stringify(S.nodes)), id = await J(p, () => S.nodes.map(n => n.id));
+    const r = await ask(p, '変えて', ans({ commands: [ops({ op: 'node.update', id: id[0], props: { dashed: true } }, { op: 'node.delete', id: id[1] })] })); const c = [await J(p, () => { const b = [...document.querySelectorAll('.cl-ans')].pop().querySelectorAll('.cl-x'); const n = b.length; b[0].click(); return n; })]; await sleep(60);
+    await J(p, () => { const b = [...document.querySelectorAll('.cl-ans')].pop().querySelector('.cl-x'); if (b) b.click(); }); await sleep(60);
+    ck(t + ': 変更と削除を1行ずつ取り消せる', r.state === 'done' && g0 === await J(p, () => JSON.stringify(S.nodes)), [r.err, c, await J(p, () => document.getElementById('cl-log').innerText.slice(-200))]);
+  }
+});
+group('マインドマップの取消', async (p, ck) => {
+  await base(p); const mk = () => J(p, async () => { cl.turns = []; await MDM.run('doc.new', { type: 'mindmap', force: true }); const r = S.nodes[0].id; const q = await MDM.run('ops.apply', { ops: [{ op: 'node.add', ref: 'x', type: 'mind_topic', text: 'X', parent: r }, { op: 'node.add', ref: 'a', type: 'mind_topic', text: 'A', parent: '@x' }] }); if (!q.ok) throw new Error(q.error); return [r, S.nodes[1].id, S.nodes[2].id]; });
+  const broken = () => J(p, () => clMindBroken());
+  let [r0, x, a] = await mk(); const f = await J(p, () => JSON.stringify(S.edges.map(e => [e.from, e.to]).sort()));
+  await ask(p, '組み替えて', ans({ commands: [{ command: 'mind.reparent', args: { id: a, parent: r0 } }, { command: 'mind.reparent', args: { id: x, parent: a } }] }));
+  const rows = await J(p, () => cl.turns[0].res.diff.map(d => d.t)); ck('親の付け替えは、1行にまとめて表示する', rows.filter(t => /の親: /.test(t)).length === 2 && !rows.some(t => t.startsWith('接続線')), rows);
+  const t1 = await cancel(p, '「A」の親'); ck('循環する取消は、理由を表示して行わない', /親子関係と食い違う/.test(t1) && await broken() === 0, t1);
+  await cancel(p, '「X」の親'); await cancel(p, '「A」の親'); ck('順に取り消すと、元の親子関係に戻る', f === await J(p, () => JSON.stringify(S.edges.map(e => [e.from, e.to]).sort())) && await broken() === 0, await J(p, () => S.edges));
+  [r0, x, a] = await mk(); await ask(p, '消して', ans({ commands: [ops({ op: 'node.delete', ids: [x, a] })] })); const t2 = await cancel(p, '「A」'); ck('親のないトピックの削除は、先に取り消せない', /親トピック/.test(t2), t2); await cancel(p, '「X」'); await cancel(p, '「A」'); ck('親から順に、削除を取り消せる', await J(p, () => S.nodes.length === 3 && S.edges.length === 2) && await broken() === 0);
+  await J(p, () => mindLayout()); ck('取消の後も整列できる', true);
+});
+group('取消と Ctrl+Z', async (p, ck) => {
+  const id = await base(p); await ask(p, '変えて', ans({ commands: [ops({ op: 'node.update', id: id[0], text: 'AA' })] })); await cancel(p, 'AA'); await J(p, () => { undo(); }); await sleep(150);
+  ck('取消を Ctrl+Z で戻すと、「取消済み」の表示も戻る', await J(p, () => S.nodes[0].text === 'AA' && !document.querySelector('.cl-diff li.off')));
+  await ask(p, '続けて', ans({})); ck('Claude に誤った取消を伝えない', !/取り消しました。同じ変更/.test(JSON.stringify(p.reqs[1].messages)));
+  await J(p, () => { document.getElementById('cl-input').value = '書きかけ'; ckAi.list = [{ id: '', kind: '流れ', message: 'x' }]; clMemToggle(); checkAiAsk(); }); ck('点検の指摘を渡すとき、書きかけの文を残し、指示欄を表示する', await J(p, () => document.getElementById('cl-input').value.startsWith('書きかけ\n') && document.getElementById('cl-form').offsetHeight > 0));
+});
+
 group('Claudeメモリと名寄せ辞書', async (p, ck) => {
   await base(p); await press(p, 'Claudeメモリ'); ck('画面が開く', await J(p, () => document.getElementById('cl-mem').offsetHeight > 0 && document.getElementById('cl-form').offsetHeight === 0));
   await p.type('#cl-mem textarea', '承認の後に記録の工程を置く'); await J(p, () => { document.querySelector('#cl-mem select').value = 'swimlane'; }); await press(p, '追加', '#cl-mem .cl-memf');
@@ -79,6 +107,8 @@ group('Claudeメモリと名寄せ辞書', async (p, ck) => {
   await J(p, () => markSaved()); await p.reload({ waitUntil: 'load' }); await p.waitForFunction(() => window.MDM); ck('開き直しても残る', (await J(p, async () => (await cmLoad()).length)) === 3);
   ck('図の保存ファイルに入らない', await J(p, async () => { doSelectDiagramType('swimlane'); toggleClaudePanel(true); await cmLoad(); clMemToggle(); await new Promise(r => setTimeout(r, 100)); const h = buildSaveHtml('t').html; hint('秘密の決まり'); return !buildSaveHtml('t').html.includes('秘密の決まり') && !h.includes('承認の後に記録の工程を置く') && !h.includes('取引先 → 顧客'); }));
   ck('書き出しと読み込み', await J(p, async () => { const t = cmExport(); for (const r of cm.list.slice()) await cmDel(r.id); await cmImport(t); const a = cm.list.length; await cmImport(t); return a === 3 && cm.list.length === 3; }));
+  ck('1文字の誤表記は登録できない', await J(p, () => /2文字以上/.test(cmCheck({ t: 'word', wrong: '客', right: '顧客' }).error)));
+  r = await ask(p, '「見積」ではなく「お見積り」と呼びます', ans({ learn: { words: [{ wrong: '見積', right: 'お見積り', quote: '「見積」ではなく「お見積り」' }] } })); ck('名寄せした指示には原文も添え、訂正を矛盾として確認する', /名寄せ前の原文/.test(JSON.stringify(p.reqs[p.reqs.length - 1].messages)) && r.learned.length === 1 && r.learned[0].state === 'ask', r.learned); await press(p, '登録済みを維持');
   ck('上限を超えて登録しない', await J(p, async () => { for (let i = 0; i < 120; i++) { const c = cmCheck({ t: 'rule', text: '決まり' + i, scope: 'all' }); if (c.rec) await cmPut(c.rec); } return cmOf('rule').length === 100 && /100件まで/.test(cmCheck({ t: 'rule', text: 'もう1つ' }).error) && /200文字/.test(cmCheck({ t: 'rule', text: 'あ'.repeat(201) }, cmOf('rule')[0].id).error); }));
   ck('登録した文字を HTML として扱わない', await J(p, async () => { window.__x = 0; await cmPut(cmClean({ t: 'word', wrong: '<img src=x onerror=__x=1>', right: 'b' })); clRenderMem(); await new Promise(r => setTimeout(r, 100)); return !window.__x && !document.querySelector('#cl-mem img'); }));
 });
