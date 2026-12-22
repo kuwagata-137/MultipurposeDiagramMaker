@@ -32,7 +32,7 @@ const wrap = st => '<html><head><script id="swimlane-state">window.__SWIMLANE_ST
   });
   const W = 'http://127.0.0.1:' + web.address().port + '/';
   const br = await puppeteer.launch(ARGS);
-  const open = async u => { const p = await br.newPage(); p.errs = []; p.on('dialog', d => d.accept().catch(() => {})); p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if (/Content Security Policy/.test(m.text())) p.errs.push(m.text()); }); await p.setViewport({ width: 1440, height: 900 }); await p.goto(u, { waitUntil: 'load' }); return p; };
+  const open = async u => { const p = await br.newPage(); p.setDefaultNavigationTimeout(90000); p.errs = []; p.on('dialog', d => d.accept().catch(() => {})); p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if (/Content Security Policy/.test(m.text())) p.errs.push(m.text()); }); await p.setViewport({ width: 1440, height: 900 }); await p.goto(u, { waitUntil: 'load' }); return p; };
   const imp = (p, st) => p.evaluate(h => { window.__x = 0; try { importStateFromHtml(h, true); return 'ok'; } catch (e) { return String(e); } }, wrap(st));
 
   for (const [nm, url] of [['ファイルのまま', pathToFileURL(appPath()).href], ['https に置いた html版', W]]) {

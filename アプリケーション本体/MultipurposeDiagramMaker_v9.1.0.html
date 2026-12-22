@@ -20895,7 +20895,8 @@ async function claudeSend(){
   cl.turns=cl.turns.filter(t=>t.state!=='ng');
   const prev=cl.turns[cl.turns.length-1];
   await cmLoad(); const fx=cmFix(ask);
-  const doc0=clipDocGen, fp0=docFingerprint(), auto=!cl.qOnly&&!atts.length&&clIsQuestion(ask), on=t=>cmOf(t).filter(r=>r.on).length;
+  let doc0=clipDocGen, fp0=docFingerprint();
+  const auto=!cl.qOnly&&!atts.length&&clIsQuestion(ask), on=t=>cmOf(t).filter(r=>r.on).length;
   const turn={ask,sent:fx.text,fixed:fx.hits,q:cl.qOnly||auto,qAuto:auto,mem:{rule:on('rule'),word:on('word')},atts,state:'run',status:!prev?'':prev.state==='undone'?'（前の指示で変えた内容は、ユーザーが元に戻しました）'
     :prev.state==='done'&&docFingerprint()!==prev.res.after.fp?'（前の指示のあと、ユーザーが図を直しています。今の図の中身が正しい状態です）':''};
   if(prev&&prev.res){ clSyncOff(); const off=prev.res.diff.filter(d=>d.off); if(prev.state==='done'&&off.length) turn.status+='（ユーザーは、前の指示の変更のうち次を取り消しました。同じ変更を繰り返さないでください: '+off.slice(0,20).map(d=>d.t).join('、')+'）'; }
@@ -20909,7 +20910,7 @@ async function claudeSend(){
       if(p&&p.commands.length&&(turn.q||p.kind!=='change')){ p.commands=[]; turn.warns.push(turn.q?(turn.qAuto?'質問として扱ったため、Claude が返した変更は図に反映していません。変更するときは「〜してください」と指示してください':'「質問だけ」のため、Claude が返した変更は図に反映していません'):'図を変えない答えとして返されたため、変更は反映していません'); }
       if(!p) err='返答を JSON として読めませんでした。決めた形の JSON だけを返してください';
       else if(p.commands.length&&clipDocGen!==doc0) throw {user:'返答を待つ間に別の図に切り替わったため、変更を反映していません。反映する図を開いて、もう一度指示してください'};
-      else if(p.commands.length){ if(docFingerprint()!==fp0) turn.warns.push('返答を待つ間に図が変更されています。反映内容を確かめてください'); cl.stage='図に反映しています…'; clTickDraw(); const a=await clApply(p.commands); if(a.ok) turn.res=a; else err=a.error; }
+      else if(p.commands.length){ if(docFingerprint()!==fp0) turn.warns.push('返答を待つ間に図が変更されています。反映内容を確かめてください'); cl.stage='図に反映しています…'; clTickDraw(); const a=await clApply(p.commands); if(a.ok) turn.res=a; else { err=a.error; doc0=clipDocGen; fp0=docFingerprint(); } }   // 失敗の取消で世代が進む（図種を替える命令）＝人の切り替えと取り違えない
       if(!err){ turn.raw=r.text; turn.reply=p.reply; turn.items=p.items; turn.state=turn.res?'done':'answer'; if(!turn.q) try{ await clLearn(turn,p.learn); }catch(e){ console.error(e); } break; }
       if(n===1) throw {user:'Claude の変更を図に反映できませんでした。図は変えていません（'+err+'）'};
       extra.push({role:'assistant',text:r.text||'（空）'},{role:'user',text:'アプリで実行できず、全部取り消しました。誤り: '+err+'\n図は指示の前のままです。直した JSON を、全部の命令を入れて返してください。'});
