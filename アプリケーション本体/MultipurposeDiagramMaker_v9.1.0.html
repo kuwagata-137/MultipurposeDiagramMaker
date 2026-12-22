@@ -743,7 +743,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .dtypes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .dtype-card{border:2px solid #e2e8f0;border-radius:10px;padding:16px 14px;cursor:pointer;transition:all .15s;background:#fff}
 .dtype-card:hover{border-color:#93c5fd;background:#eff6ff;transform:translateY(-2px);box-shadow:0 4px 12px rgba(59,130,246,.12)}
-.dtype-card .dt-icon{font-size:28px;margin-bottom:8px}
+.dtype-card .dt-icon{color:#1d4ed8;margin-bottom:6px;line-height:0}
+.dtype-card .dt-icon .ic{width:30px;height:30px;stroke-width:1.4}
 .dtype-card .dt-name{font-size:14px;font-weight:700;color:#1e293b;margin-bottom:4px}
 .dtype-card .dt-desc{font-size:11px;color:#64748b;line-height:1.4}
 
@@ -1092,6 +1093,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8V3h10v5M5 8h14v8H5zM8 13h8v8H8z"/></symbol>
   <symbol id="i-claude" viewBox="0 0 24 24"><path d="M12 3l2 6 6 3-6 3-2 6-2-6-6-3 6-3z"/></symbol>
   <symbol id="i-shape" viewBox="0 0 24 24"><path d="M4 4h8v8H4zM16 20a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></symbol>
+  <symbol id="i-flow" viewBox="0 0 24 24"><path d="M8 3h8v4H8zM12 7v3M12 10l4 3.500-4 3.500-4-3.500zM12 17v4M16 13.500h5"/></symbol>
+  <symbol id="i-org" viewBox="0 0 24 24"><path d="M9 3h6v4H9zM3 16h6v4H3zM15 16h6v4h-6zM12 7v5M6 16v-4h12v4"/></symbol>
   <symbol id="i-lane" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM9.5 4v16M15 4v16"/></symbol>
   <symbol id="i-pal" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c2 0 2-2 1-3s0-3 2-3h3a3 3 0 0 0 3-3c0-5-4-9-9-9zM8 11h.01M12 7h.01M16 10h.01"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 6l2 2 3-4M4 16l2 2 3-4M13 6h7M13 17h7"/></symbol>
@@ -1296,7 +1299,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <div class="ph" id="gantt-head-ph">見出し・凡例</div>
       <div class="gset-body" id="gantt-head-body">
         <label class="gchk"><input type="checkbox" id="gh-show" onchange="ganttHeadSet('show',this.checked)"> 見出しを表示</label>
-        <button class="ghbtn" onclick="openGanttHeadEditor()">✎ 見出しを編集…</button>
+        <button class="ghbtn" onclick="openGanttHeadEditor()">見出しを編集</button>
         <div class="ghsub" style="margin-top:2px">工事名・工事場所などは、見出しを<b>ダブルクリック</b>でも編集できます</div>
         <hr class="ghhr">
         <label class="gchk"><input type="checkbox" id="gh-date" onchange="ganttHeadSet('showDate',this.checked)"> 作成日を表示</label>
@@ -1615,7 +1618,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 <div id="t2d-modal" style="display:none;position:fixed;inset:0;z-index:60">
   <div onclick="closeText2Diagram()" style="position:absolute;inset:0;background:rgba(15,23,42,.45)"></div>
   <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:560px;max-width:92vw;background:#fff;border-radius:10px;box-shadow:0 12px 40px rgba(15,23,42,.3);padding:18px;font-size:13px">
-    <div style="font-size:15px;font-weight:700;margin-bottom:10px">📝 テキストから作図</div>
+    <div style="font-size:15px;font-weight:700;margin-bottom:10px">テキストから作図</div>
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
       <label style="color:#475569">記法</label>
       <select id="t2d-format" onchange="t2dFormatChanged()" style="padding:4px 8px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px">
@@ -1659,7 +1662,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <div id="save-modal-hint">.html が自動的に付きます</div>
     <!-- v8.34追補: 肯定の選択肢を左、否定・取りやめを右に並べる（Windows の順。質問 G4・2026-11-16） -->
     <div id="save-modal-footer">
-      <button class="btn-primary" onclick="confirmSaveAs()">💾 保存</button>
+      <button class="btn-primary" onclick="confirmSaveAs()">保存</button>
       <button onclick="closeSaveDialog()">キャンセル</button>
     </div>
   </div>
@@ -1674,7 +1677,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <!-- v8.34追補: 肯定の選択肢を左、否定・取りやめを右に並べる（Windows の順。質問 G4・2026-11-16）。
          ［🗑 削除］は左端のまま＝［適用］から離して押し間違いを防ぐ（質問 G5） -->
     <div id="gantt-modal-footer">
-      <button class="btn-del" onclick="deleteGanttEdit()">🗑 削除</button>
+      <button class="btn-del" onclick="deleteGanttEdit()">削除</button>
       <div class="gm-right">
         <button class="btn-primary" onclick="confirmGanttEdit()">適用</button>
         <button onclick="closeGanttModal()">キャンセル</button>
@@ -1741,7 +1744,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 <div id="bind-modal" style="display:none">
   <div id="bind-box">
     <div id="bind-msg"></div>
-    <div id="bind-file" style="display:none">📄 <span id="bind-file-name"></span></div>
+    <div id="bind-file" style="display:none"><span id="bind-file-name"></span></div>
     <div id="bind-sub"></div>
     <div id="bind-btns">
       <button id="bind-yes" type="button" onclick="bindPick(true)"></button>
@@ -1757,12 +1760,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <div id="new-modal-sub">作成する図の種類を選択してください</div>
     <div class="dtypes">
       <div class="dtype-card" onclick="selectDiagramType('swimlane')">
-        <div class="dt-icon">🏊</div>
+        <div class="dt-icon"><svg class="ic" aria-hidden="true"><use href="#i-lane"/></svg></div>
         <div class="dt-name">スイムレーン図</div>
         <div class="dt-desc">レーン（担当者/部門）ごとに業務フローを整理する図</div>
       </div>
       <div class="dtype-card" onclick="selectDiagramType('flowchart')">
-        <div class="dt-icon">🔀</div>
+        <div class="dt-icon"><svg class="ic" aria-hidden="true"><use href="#i-flow"/></svg></div>
         <div class="dt-name">フローチャート</div>
         <div class="dt-desc">処理手順・分岐を自由配置で表現する汎用フロー図</div>
       </div>
@@ -1770,53 +1773,53 @@ https://github.com/nodeca/pako/blob/main/LICENSE
            作図エンジン本体は残置＝既存ファイルの読込・編集は従来どおり可能。
            選択肢へ戻すときは下のコメントを外すだけでよい。
       <div class="dtype-card" onclick="selectDiagramType('bpmn')">
-        <div class="dt-icon">⚙️</div>
+        <div class="dt-icon"><svg class="ic" aria-hidden="true"><use href="#i-flow"/></svg></div>
         <div class="dt-name">プロセスフロー (BPMN)</div>
         <div class="dt-desc">イベント・ゲートウェイを含む業務プロセスモデル図</div>
       </div>
       <div class="dtype-card" onclick="selectDiagramType('statechart')">
-        <div class="dt-icon">🔄</div>
+        <div class="dt-icon"><svg class="ic" aria-hidden="true"><use href="#i-flow"/></svg></div>
         <div class="dt-name">状態遷移図</div>
         <div class="dt-desc">状態と遷移条件でシステムの振る舞いを表現する図</div>
       </div>
       <div class="dtype-card" onclick="selectDiagramType('er')">
-        <div class="dt-icon">🗃️</div>
+        <div class="dt-icon"><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg></div>
         <div class="dt-name">ER図</div>
         <div class="dt-desc">エンティティとリレーションでデータ構造を表現する図</div>
       </div>
       -->
       <div class="dtype-card" onclick="selectDiagramType('orgchart')">
-        <div class="dt-icon">🏢</div>
+        <div class="dt-icon"><svg class="ic" aria-hidden="true"><use href="#i-org"/></svg></div>
         <div class="dt-name">樹状図</div>
         <div class="dt-desc">組織図・業務分掌図・決裁ルート図など、階層構造をツリー形式で表現する図</div>
       </div>
       <!-- v6.18: シーケンス図 を選択肢から除外（同上・エンジン残置）
       <div class="dtype-card" onclick="selectDiagramType('sequence')">
-        <div class="dt-icon">📨</div>
+        <div class="dt-icon"><svg class="ic" aria-hidden="true"><use href="#i-flow"/></svg></div>
         <div class="dt-name">シーケンス図</div>
         <div class="dt-desc">オブジェクト間のメッセージ送受信を時系列で表現する図</div>
       </div>
       -->
       <div class="dtype-card" onclick="selectDiagramType('gantt')">
-        <div class="dt-icon">📊</div>
+        <div class="dt-icon"><svg class="ic" aria-hidden="true"><use href="#i-gantt"/></svg></div>
         <div class="dt-name">ガントチャート</div>
         <div class="dt-desc">タスクの期間・進捗・依存関係を時間軸で表現する工程表</div>
       </div>
       <div class="dtype-card" onclick="selectDiagramType('mindmap')">
-        <div class="dt-icon">🧠</div>
+        <div class="dt-icon"><svg class="ic" aria-hidden="true"><use href="#i-mind"/></svg></div>
         <div class="dt-name">マインドマップ</div>
         <div class="dt-desc">中心テーマから放射状に枝を広げ発想を整理する図</div>
       </div>
       <!-- v6.18: UMLクラス図 を選択肢から除外（同上・エンジン残置）
       <div class="dtype-card" onclick="selectDiagramType('uml')">
-        <div class="dt-icon">📐</div>
+        <div class="dt-icon"><svg class="ic" aria-hidden="true"><use href="#i-uml"/></svg></div>
         <div class="dt-name">UMLクラス図</div>
         <div class="dt-desc">クラスの属性・メソッドと継承・関連などの関係を表す図</div>
       </div>
       -->
     </div>
     <button type="button" id="btn-nm-draft" style="display:none"></button>
-    <button type="button" id="btn-nm-claude" onclick="claudeNewDiagram()">✨ 種類を選ばずに、Claudeに指示して作る</button>
+    <button type="button" id="btn-nm-claude" onclick="claudeNewDiagram()">種類を選ばずに、Claudeに指示して作る</button>
   </div>
 </div>
 
@@ -15540,7 +15543,7 @@ async function askBindSaveTarget(){
     showBindDialog({
       msg:'このファイルに上書き保存しますか？', file:h.name,
       sub:'前回このファイルへ保存しています。「上書きする」を選ぶと、以後 Ctrl+S でこのファイルへ直接書き戻します。',
-      yes:'💾 このファイルに上書きする', no:'保存のたびに場所を尋ねる',
+      yes:'このファイルに上書きする', no:'保存のたびに場所を尋ねる',
       onPick:async ok=>{
         if(!ok){ fileHandle=null; hint('保存のたびに保存先を尋ねます'); return; }
         if(!(await fhPermit(h))){ fileHandle=null; hint('ファイルへの書き込みが許可されなかったため、保存時に保存先を尋ねます'); return; }
@@ -15556,7 +15559,7 @@ async function askBindSaveTarget(){
   showBindDialog({
     msg:'上書き先を決めますか？', file:'',
     sub:'このブラウザでは保存先を憶えていません。いま開いているファイルを一度だけ選べば、以後は Ctrl+S でそのまま上書きできます。',
-    yes:'📂 このファイルを選ぶ', no:'あとで決める',
+    yes:'このファイルを選ぶ', no:'あとで決める',
     onPick:async ok=>{ if(ok) await bindPickExisting(); else hint('保存時に保存先を尋ねます'); }});
 }
 // 「このファイルを選ぶ」＝読み込みピッカーで既存ファイルを指し、書き込み許可を得て上書き先に据える。
@@ -20270,7 +20273,7 @@ const MDM_COVERAGE={
   excluded:{
     setMode:'選択・接続・ハンドの操作モード＝人がマウスで操作するための切り替え（AI は ops.apply で直接つなぐ）',
     toggleSidebar:'左側の欄の表示・非表示＝画面の見え方だけ',uiPane:'左側の欄の切り替え＝画面の見え方だけ',uiDock:'右側の欄の切り替え＝画面の見え方だけ',uiDockToggle:'右側の欄の開閉＝画面の見え方だけ',
-    uiMenu:'メニューを開くだけ（中の項目がそれぞれの命令）',checkAiRun:'人が Claude に点検を頼む操作（図の形の点検は doc.check）',checkAiAsk:'点検の指摘を指示欄に写すだけ',openCommand:'機能検索を開く（AI は mdm_list_commands と doc.get で探す）',miniToggle:'全体縮小図の表示・非表示＝画面の見え方だけ',
+    uiMenu:'メニューを開くだけ（中の項目がそれぞれの命令）',checkAiRun:'人が Claude に点検を頼む操作（図の形の点検は doc.check）',checkAiAsk:'点検の指摘を添付資料として用意するだけ',openCommand:'機能検索を開く（AI は mdm_list_commands と doc.get で探す）',miniToggle:'全体縮小図の表示・非表示＝画面の見え方だけ',
     openPrintSet:'印刷設定の窓を開くだけ（値は doc.set）',closePrintSet:'印刷設定の窓を閉じる',selectAll:'人の選択（AI は ids で指定する）',
     toggleDTypeMenu:'図種メニューを開くだけ（図種は doc.new）',togglePageBreakPrev:'改ページ位置の画面表示だけ（印刷の中身は export.pdf）',
     renderPageBreaks:'改ページ位置の再描画（倍率欄の入力に追従するだけ）',mindToggleFocus:'画面の絞り込み表示（データは変わらない）',
@@ -20986,20 +20989,25 @@ function cmPrompt(){
   if(ws.length) L.push('【名寄せ辞書】（図に書く文字は、右の表記にする）',...ws.map(r=>'- '+r.wrong+' → '+r.right));
   return L.join('\n');
 }
-// 指示からの自動登録。Claude が示した根拠（quote）が、利用者の書いた指示の中に実際にあるときだけ登録する
+// 指示からの自動登録。Claude の答えは、添付資料や図の文字に仕込まれた文の影響を受け得るので、そのまま信じない:
+//   ・根拠（quote）が、利用者の書いた指示の中に実際にあること。表記は、誤表記と正しい表記の両方が根拠の中にあること
+//   ・決まりは、登録する文そのものが指示の言葉でできていること（2 文字ずつ見て 6 割以上）。そうでないときと、添付資料があるときは、登録せずに人が確かめる
+function clOwnWords(text,ask){ const s=cmNorm(text).replace(/[、。・「」『』（）()]/g,''), a=ask.replace(/[、。・「」『』（）()]/g,''); let n=0; for(let i=0;i<s.length-1;i++) if(a.includes(s.slice(i,i+2))) n++; return s.length>1&&n/(s.length-1)>=0.6; }
 async function clLearn(turn,learn){
   const ask=cmNorm(turn.ask), out=[], grounded=q=>{ const k=cmNorm(q); return k.length>=4&&ask.includes(k); };
   const one=async(raw,old)=>{
     const c=cmCheck(raw);
     if(c.same||c.error){ if(c.error&&c.error.includes('件まで')) out.push({t:raw.t,err:c.error}); return; }
     const k=c.conflict||old; if(k){ out.push({t:raw.t,rec:cmClean(raw),old:Object.assign({},k),state:'ask'}); return; }
+    if(turn.atts.length||(raw.t==='rule'&&!clOwnWords(raw.text,ask))){ out.push({t:raw.t,rec:c.rec,state:'new'}); return; }
     await cmPut(c.rec); out.push({t:raw.t,rec:c.rec,state:'on'});
   };
   const arr=(x,n)=>Array.isArray(x)?x.filter(y=>y&&typeof y==='object').slice(0,n):[];
   for(const r of arr(learn.rules,CM_AUTO.rule)) if(grounded(r.quote)) await one({t:'rule',text:String(r.text||''),scope:r.scope,src:'auto'},cm.list.find(x=>x.t==='rule'&&x.on&&x.id===r.conflict));
-  for(const r of arr(learn.words,CM_AUTO.word)) if(grounded(r.quote)&&(ask.includes(cmNorm(r.right))||ask.includes(cmNorm(r.wrong)))) await one({t:'word',wrong:String(r.wrong||''),right:String(r.right||''),src:'auto'});
+  for(const r of arr(learn.words,CM_AUTO.word)) if(grounded(r.quote)&&[r.wrong,r.right].every(w=>cmNorm(w)&&cmNorm(r.quote).includes(cmNorm(w)))) await one({t:'word',wrong:String(r.wrong||''),right:String(r.right||''),src:'auto'});
   turn.learned=out;
 }
+async function clLearnNew(x,yes){ if(yes){ const c=cmCheck(x.rec); if(c.rec){ await cmPut(x.rec); x.state='on'; } else { hint(c.error||'登録済みの内容と重なるため、登録していません'); x.state='no'; } } else x.state='no'; clRender(); }
 async function clLearnPick(turn,x,useNew){
   if(useNew){ await cmDel(x.old.id); const c=cmCheck(x.rec); if(c.conflict||c.error){ await cmPut(x.old); hint(c.error||'ほかの登録とも矛盾するため、変更していません。Claudeメモリの画面で直してください'); return; } if(c.rec) await cmPut(Object.assign(c.rec,{src:'user'})); x.state='on'; }
   else x.state='kept';
@@ -21086,6 +21094,7 @@ async function clAsk(be,extra,sig,onText,turn){
 }
 
 // ── v9.1.0: AI点検（作図点検の欄の［Claudeで点検］）。指摘の一覧だけを受け取り、図は変えない ──
+const CK_ATT='Claudeの指摘';
 const ckAi={list:null,fp:'',busy:false,err:''};
 async function checkAiRun(){
   if(cl.busy||ckAi.busy){ if(ckAi.busy&&cl.ctl) cl.ctl.abort(); else hint('Claude が前の指示を処理しています'); return; }
@@ -21108,7 +21117,10 @@ async function checkAiRun(){
 }
 function checkAiAsk(){
   const f=ckAi.list||[]; if(!f.length) return;
-  uiDock('claude'); const t=document.getElementById('cl-input'); t.value='次の点検の指摘を直してください。業務の確認が必要な所は、変更せずに質問してください。\n'+f.map((x,i)=>(i+1)+'. '+x.message).join('\n'); t.focus();
+  // 指摘は Claude が書いた文なので、人の指示とは分けて、添付資料（材料）として渡す
+  uiDock('claude'); const t=document.getElementById('cl-input'), n=document.getElementById('cl-qonly'); if(n&&cl.qOnly){ cl.qOnly=false; }
+  cl.atts=cl.atts.filter(a=>a.name!==CK_ATT).concat({name:CK_ATT,state:'ok',kind:'text',text:f.map((x,i)=>(i+1)+'. '+(x.id?'['+x.id+'] ':'')+x.message).join('\n')});
+  t.value='添付した「'+CK_ATT+'」のとおりに、図を直してください。業務の確認が必要な所は、変更せずに質問してください。'; clRenderForm(); t.focus();
 }
 
 // ── Claudeメモリの画面 ──
@@ -21252,6 +21264,8 @@ function clRender(){
       const w=clEl('div','cl-learn'), nm=x.t==='rule'?'Claudeメモリ':'名寄せ辞書', acts=clEl('div','cl-acts');
       if(x.err) w.append(clEl('span','',nm+'に登録していません: '+x.err));
       else if(x.state==='ask'){ w.append(clEl('span','','登録済みの'+cmText(x.old)+'と、今回の'+cmText(x.rec)+'が矛盾します。')); acts.append(clBtn('cl-mini','今回の内容に変更',()=>clLearnPick(t,x,true)),clBtn('cl-mini','登録済みを維持',()=>clLearnPick(t,x,false))); }
+      else if(x.state==='new'){ w.append(clEl('span','',nm+'に登録しますか: '+cmText(x.rec))); acts.append(clBtn('cl-mini','登録',()=>clLearnNew(x,true)),clBtn('cl-mini','登録しない',()=>clLearnNew(x,false))); }
+      else if(x.state==='no') w.append(clEl('span','',nm+'に登録していません: '+cmText(x.rec)));
       else if(x.state==='kept') w.append(clEl('span','','登録済みの'+cmText(x.old)+'を維持しました'));
       else { w.append(clEl('span','',nm+(x.state==='off'?'への登録を取り消しました: ':'に登録しました: ')+cmText(x.rec))); if(x.state==='on') acts.append(clBtn('cl-mini','登録を取消',async()=>{ await cmDel(x.rec.id); x.state='off'; clRender(); })); }
       if(acts.children.length) w.append(acts); a.append(w);
@@ -21678,7 +21692,7 @@ function uiCleanClone(r){
   const q=s=>r.querySelector(s), hide=s=>r.querySelectorAll(s).forEach(x=>{ x.style.display='none'; });
   r.querySelectorAll('#cmd-box,.ui-dyn,#lane-choice,#mini svg').forEach(x=>x.remove());
   hide('.uimenu,#print-pop,#dock,#fmt-pane,#right-sidebar,#mini');
-  ['#check-list','#check-sum','#fmt-target'].forEach(s=>{ const x=q(s); if(x) x.textContent=''; });
+  hide('#hint'); ['#check-list','#check-sum','#fmt-target','#hint'].forEach(s=>{ const x=q(s); if(x) x.textContent=''; });
   const sb=q('#sidebar'); if(sb){ sb.style.display=''; sb.setAttribute('data-pane','shape'); }
   const d=q('#dock'); if(d) d.style.width=''; const m=q('#mini'); if(m) m.style.width=''; const w=q('#canvas-wrap'); if(w) w.classList.remove('brush');
   r.querySelectorAll('.nv.on,#dock-tabs .on,#btn-fmt.on,#btn-brush.on,#btn-claude.on,.ab.open').forEach(x=>x.classList.remove('on','open'));
@@ -21821,11 +21835,12 @@ async function fsDialog(o){
     const go2=()=>{
       list.textContent=''; const up=fsParent(dir);
       if(up&&up!==dir){ const b=clBtn('fs-row','↑ 上のフォルダーへ',()=>go(up)); list.append(b); }
-      last.ds.forEach(e=>list.append(clBtn('fs-row','📁 '+e.name,()=>go(fsJoin(dir,e.name)))));
+      const mark=(b,n)=>{ b.insertAdjacentHTML('afterbegin',uiIcon(n)); return b; };
+      last.ds.forEach(e=>list.append(mark(clBtn('fs-row dir',e.name,()=>go(fsJoin(dir,e.name))),'open')));
       last.fl.forEach((e,i)=>{
-        const p=fsJoin(dir,e.name), b=clBtn('fs-row file','📄 '+e.name,()=>{ list.querySelectorAll('.on').forEach(x=>x.classList.remove('on')); b.classList.add('on'); reset(); if(o.mode==='open') sel=p; else nm.value=e.name; });
+        const p=fsJoin(dir,e.name), b=clBtn('fs-row file',e.name,()=>{ list.querySelectorAll('.on').forEach(x=>x.classList.remove('on')); b.classList.add('on'); reset(); if(o.mode==='open') sel=p; else nm.value=e.name; });
         if(o.mode==='open') b.ondblclick=()=>done(p);
-        const t=clEl('span','fs-time'); b.append(t); list.append(b);
+        mark(b,'page'); const t=clEl('span','fs-time'); b.append(t); list.append(b);
         if(i<150) fs.stat(p).then(s=>{ t.textContent=new Date(s.mtimeMs).toLocaleString('ja-JP',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); }).catch(()=>{});
       });
       if(!last.ds.length&&!last.fl.length) list.append(clEl('div','fs-none',o.mode==='open'?'このフォルダーに、開ける図（.html）はありません':'このフォルダーは空です'));

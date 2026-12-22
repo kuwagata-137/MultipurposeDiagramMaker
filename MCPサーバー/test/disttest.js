@@ -102,7 +102,7 @@ function fakeClaude(mode, perm) {
   check('インストールのボタンは出さない', await a.$eval('#btn-install', e => e.offsetParent === null));
   await draw(a); a.evaluate(() => { overwriteSave(); }); await sleep(300);
   check('初めての保存＝権限を求めてから、場所を選ぶ画面', await a.evaluate(() => window.__asked === 1 && !!document.getElementById('fs-modal')));
-  check('デスクトップから始まる・フォルダーと .html だけ出る', await a.evaluate(() => document.querySelector('.fs-bar input').value.endsWith('デスクトップ') && [...document.querySelectorAll('.fs-row')].map(x => x.textContent).join('|') === '↑ 上のフォルダーへ|📁 図'), await a.evaluate(() => [...document.querySelectorAll('.fs-row')].map(x => x.textContent)));
+  check('デスクトップから始まる・フォルダーと .html だけ出る', await a.evaluate(() => document.querySelector('.fs-bar input').value.endsWith('デスクトップ') && [...document.querySelectorAll('.fs-row')].map(x => x.textContent).join('|') === '↑ 上のフォルダーへ|図'), await a.evaluate(() => [...document.querySelectorAll('.fs-row')].map(x => x.textContent)));
   await shot(a, 'd03_save'); await btn(a, '.fs-row', '図'); await btn(a, '.fs-foot button', '保存'); await sleep(200);
   const PTH = 'C:\\Users\\t\\OneDrive\\デスクトップ\\図\\受注の流れ.html';
   check('選んだフォルダーに保存', await a.evaluate(q => typeof window.__fs[q] === 'string' && /swimlane-state/.test(window.__fs[q]) && !isDirty(), PTH));
