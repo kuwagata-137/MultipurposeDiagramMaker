@@ -635,6 +635,28 @@ body.show #canvas-box{--sheet-h:0px!important}
 .mv-fin td{white-space:nowrap}
 .mv-fin b{color:#b91c1c}
 .mv-note{margin:6px 0 0;font-size:11px;line-height:1.6;color:#92400e}
+/* 一覧編集（樹状図・v9.2.0） */
+#org-tools{margin:0 8px 8px;padding-top:7px;border-top:1px dashed #e2e8f0}
+.small #org-tools .sbtn{padding:6px 2px;text-align:center;font-size:11px}
+.small #org-tools .ic{display:none}
+.org-note{color:#64748b;white-space:nowrap}
+.org-t{table-layout:fixed;min-width:500px}
+.org-t tbody tr{height:29px}
+.org-t td.num{white-space:nowrap}
+#sheet-body .side h4{margin:0 0 8px;font-size:12px}
+.org-cnt tr:last-child td{font-weight:700}
+.org-rule{margin-top:10px;font-size:11px;line-height:1.6;color:#64748b}
+.org-paste textarea{height:92px;padding:6px 8px;line-height:1.5;resize:vertical;white-space:pre;overflow:auto}
+.org-paste .scr{max-height:min(300px,38vh);overflow:auto;margin-top:8px;border:1px solid #e2e8f0;border-radius:6px}
+.org-paste th select{height:26px;border:1px solid #cbd5e1;border-radius:4px;background:#fff;font:inherit;font-weight:400}
+.org-paste td{white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.org-paste td.wide{white-space:normal;min-width:150px;color:#92400e}
+.org-paste .chg{color:#1d4ed8;font-weight:700}
+.org-paste .off{color:#94a3b8}
+.st{display:inline-block;border-radius:4px;padding:1px 7px;font-size:11px;background:#f1f5f9;color:#475569}
+.st.add{background:#dcfce7;color:#166534}
+.st.upd{background:#dbeafe;color:#1e40af}
+.st.skip{background:#fef3c7;color:#92400e}
 /* 図の上に重ねる帯・窓（v9.2.0） */
 .dlg{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.45)}
 .dlg-box{display:flex;flex-direction:column;max-width:calc(100vw - 48px);max-height:calc(100vh - 48px);background:#fff;border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,.28);font-size:13px;color:#1e293b}
@@ -1589,6 +1611,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <div class="ps" id="btn-gap-adjust" onclick="gapAdjustClick()" title="スペース調整：クリックした位置の上下（左右）で最も近いシェイプどうしの外枠の間を上下 43px／左右 40px（標準の工程を隣のスナップラインに置いたときの間隔）にそろえる。詰まっていれば広げる（Esc／何もない所で右クリックで終了）"><svg width="18" height="14" viewBox="0 0 18 14" style="flex:none"><line x1="1" y1="7" x2="17" y2="7" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3,2"/><path d="M9 1v12M7 3l2-2 2 2M7 11l2 2 2-2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span>スペース調整</span></div>
       <div class="ps" id="btn-gap-dir" onclick="gapDirToggle()" title="向きを切替（縦＝上下の間隔／横＝左右の間隔）"><span id="gap-dir-arrow">↕</span><span id="gap-dir-label">縦</span></div>
     </div>
+    <div id="org-tools" style="display:none"><button type="button" class="sbtn" id="btn-org-sheet" onclick="orgSheetToggle()" title="氏名・役職・上司・部門を表で編集し、図へ同時に反映"><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg>一覧編集</button></div>
       <div id="gantt-list-sec" style="display:none">
       <div class="ph">タスク一覧<br>（ドラッグで並べ替え・左のフェーズも動かせます）</div>
       <div id="gantt-row-list"></div>
@@ -3687,7 +3710,7 @@ function changeDiagramType(newType){   // v7.07以降は未使用（図種切替
 //   （フロー図で「表示」を押すとマインドマップ専用の欄が出てしまう）。rsbHidden は隠す操作の有無だけを
 //   持ち、実表示は毎回ここで導出する。保存も履歴も対象外＝常に「表示」で起動（メニューバーと同じ扱い）。
 let rsbHidden=false;
-let ui={side:true,pane:'shape',dock:'',dockW:300,sheetH:240,mini:true,palName:false,palGantt:true,keepAuto:true,ganttCrit:true,ganttToday:true,ganttPlan:true,use:{}};   // v9.1.0: 画面の見え方（中身と決まりは「画面の枠組み」の節）
+let ui={side:true,pane:'shape',dock:'',dockW:300,sheetH:240,mini:true,palName:false,palGantt:true,keepAuto:true,ganttCrit:true,ganttToday:true,ganttPlan:true,use:{},orgBadge:'sheet'};   // v9.1.0: 画面の見え方（中身と決まりは「画面の枠組み」の節）
 function syncRightSidebar(){
   // v9.1.0: 右側の欄（#dock）の［リザーブ］。マインドマップを開いたとき、ほかの欄を表示していなければ開く（人が閉じていれば開かない）
   if(S.diagramType==='mindmap'){ if(!rsbHidden&&!ui.dock) ui.dock='reserve'; } else if(ui.dock==='reserve') ui.dock='';
@@ -17729,7 +17752,7 @@ function migrateLegacyEdgeRouting(savedVer){
 const SAN_KEYS=new Set(['id','from','to','lid','fromLid','toLid','phaseId','groupId','flowId','flowKind','lifelineId','orgWrap','parentId','type','startDate','endDate','date','start','end','dateText','key','scale','wrap','variant','textAlign','noteAlign','align','due','pri','planDate']);
 const SAN_COLORS=new Set(['bg','hd','color','stroke','fill','textColor']);
 const SAN_NUMS=new Set(['x','y','w','h','sw','fillT','strokeT','progress','row','fontSize','noteFontSize','thick','colWidth','cols','mainPos','crossX','crossW','nameW','descW','assigneeW','visibleUnits','min','count']);
-const SAN_TEXTS=new Set(['text','note','label','name','title','role','value','desc','assignee','fromLabel','toLabel','r3Label','r4Label','system','docs','who']);
+const SAN_TEXTS=new Set(['text','note','label','name','title','role','value','desc','assignee','fromLabel','toLabel','r3Label','r4Label','system','docs','who','dept']);
 const SAN_BAD=/[<>"'`&\\]/g, SAN_COLOR_OK=/^(#[0-9a-f]{3,8}|[a-z]{3,25}|(rgb|hsl)a?\([\d\s.,%\/-]+\))$/i, SAN_DEPTH=10;
 const SAN_DATE_OK=/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?)?$/;
 // v9.2.0: ガントの当初計画。日付の形でないものは捨て、start・end のほかの項目も残さない
@@ -18683,10 +18706,10 @@ function parseOrgCsv(text){
   const rawHeader=_csvSplit(lines[0],delim);
   const header=rawHeader.map(h=>h.toLowerCase());
   const find=rx=>{ for(let i=0;i<header.length;i++){ if(rx.test(header[i])) return i; } return -1; };
-  let nameCol=find(/氏名|名前|名称|担当者|担当|メンバー|name|member/);
-  let titleCol=find(/役職|職位|肩書|役割|title|position|role/);
-  let managerCol=find(/上司|上長|マネージャ|報告|レポート|親|boss|supervisor|manager|parent/);
-  let deptCol=find(/部門|部署|本部|department|dept|division|チーム|team|グループ|group/);
+  let nameCol=find(ORG_COLS.name);   // v9.2.0: 列名の読み方は、一覧編集の貼り付けと共用
+  let titleCol=find(ORG_COLS.title);
+  let managerCol=find(ORG_COLS.boss);
+  let deptCol=find(ORG_COLS.dept);
   if(nameCol<0) nameCol=0;
   if(managerCol<0){ if(header.length===2) managerCol=(nameCol===0?1:0);
     else warnings.push('上司（親）列が見つかりません。階層（つながり）は作成されません。'); }
@@ -18706,7 +18729,7 @@ function parseOrgCsv(text){
       const v=((c[ci]||'')+'').trim();
       if(v!=='') extras.push([rawHeader[ci],v]);
     }
-    rows.push({identity, manager, header:(title||name), sub:(title?name:dept), extras});
+    rows.push({identity, manager, header:(title||name), sub:(title?name:dept), extras, dept});
   }
   return {rows,warnings};
 }
@@ -18724,6 +18747,7 @@ function generateFromOrgCsv(text){
     if(r.sub||!hasExtras) trows.push(hasExtras?[r.sub||'','']:[r.sub||'']);
     if(hasExtras) r.extras.forEach(kv=>trows.push([kv[0],kv[1]]));
     S.nodes.push({id:nid,type:'org_node',text:'',x:0,y:0,w:SD.org_node.w,h:SD.org_node.h,lid:VIRTUAL_LANE.id,
+      ...(r.dept?{dept:r.dept}:{}),   // v9.2.0: 部門の列は、一覧編集の部門として持つ（図の文字は変えない）
       sections:[{text:r.header||'役職名',style:'header'},{style:'table',cols:hasExtras?2:1,rows:trows}]}); });
   let linked=0;
   parsed.rows.forEach(r=>{ if(!r.manager) return;
@@ -19177,6 +19201,7 @@ function placeHint(){
   const m=document.getElementById('mini'), W=r.width-(m&&m.style.display!=='none'?m.offsetWidth+30:0);   // v9.1.0: 全体縮小図に重ねない
   const b=document.getElementById('stage-bar'); h.style.bottom=(window.innerHeight-r.bottom+12+(b&&b.style.display!=='none'?46:0))+'px';   // v9.2.0: 図の下の欄・段階移動の帯に重ねない
   h.style.left=(r.left+W/2)+'px'; h.style.maxWidth=Math.max(80,W-24)+'px';
+  const s=document.getElementById('sheet'), sh=s?s.offsetHeight:0; h.style.bottom=(sh?sh+10:12)+'px';   // v9.2.0: 図の下の欄に重ねない
 }
 (function(){ const w=document.getElementById('canvas-wrap'); if(!w) return;
   if(window.ResizeObserver) new ResizeObserver(placeHint).observe(w); else window.addEventListener('resize',placeHint);
@@ -19470,12 +19495,14 @@ const ORG_GAP_MAIN=90;    // 階層間（主軸）の間隔: バス線＋線ラ�
 const ORG_GAP_CROSS=36;   // 兄弟間（交差軸）の間隔
 const ORG_STACK_INDENT=18;// v7.02: 縦積みリストのインデント（親の左端→子の左端）
 const ORG_STACK_GAP=12;   // v7.02: 縦積みリストの行間
-function orgTreeLayout(){
+function orgTreeLayout(){ if(orgTreePlace()===false) return; snap(); render(); }
+// v9.2.0: 位置を決めるだけの部分（一覧編集が、並べ直した後の位置との比較にも使う）
+function orgTreePlace(){
   // v8.34追補: 補足情報（重ね置き）は線でつないだものだけを木に入れる＝ノードからつないだ補足情報は葉として子の列に並ぶ。
   //   線の無い補足情報は「ツリーに入らないノード」として最下段（最右列）へ集めず、整列の前に重なっていた（無ければ一番近い）ノードに付いて動く
   const linked=new Set(); S.edges.forEach(ed=>{ linked.add(ed.from); linked.add(ed.to); });
   const targets=S.nodes.filter(n=>!isCrosslaneType(n.type)&&n.type!=='org_group'&&(!isOverlayShape(n.type)||linked.has(n.id)));
-  if(!targets.length)return;
+  if(!targets.length)return false;
   const rec=layoutRecordAttachments(targets);
   const byId={}; targets.forEach(n=>byId[n.id]=n);
   const childMap={}, hasIncoming=new Set();
@@ -19585,7 +19612,6 @@ function orgTreeLayout(){
     });
   }
   layoutFollowOverlays(rec);
-  snap();render();
 }
 
 // ── v7.01: 樹状図計画 第2弾「操作」＝構造編集 ──
@@ -20035,8 +20061,8 @@ const MDM_NODE_PROPS={
   cells:'ガント: 追加列の本文 {列id:{r3:{v},r4:{v}}}', status:'マインドマップ: agreed / open / objection', importance:'マインドマップ: high / mid / low',
   confidence:'マインドマップ: high / mid / low', effort:'マインドマップ: high / mid / low', collapsed:'マインドマップ: 折り畳み', branchIdx:'マインドマップ: 枝の色の番号',
   abstract:'UML: 抽象クラス', lifelineId:'シーケンス: 活性区間が乗るライフライン', suspensions:'シーケンス: 活性区間の中断',
-  orgWrap:'樹状図: 部門枠が囲む上司の id', orgStack:'樹状図: 部下を縦に積む', busPos:'樹状図: 枝分かれ線の位置', parentId:'親の id（旧データ）',
   info:'工程情報（スイムレーン図の工程）{min:作業時間（分／件）, count:処理件数（件／月）, system:"使用システム", docs:"使用書類", note:"備考"}。渡した内容に置き換える（一部だけ変える時も、残す項目を含めて渡す）。null で消す',
+  dept:'樹状図: 部門（部門枠・部署のノード・役職から読み取れない時に指定）', orgWrap:'樹状図: 部門枠が囲む上司の id', orgStack:'樹状図: 部下を縦に積む', busPos:'樹状図: 枝分かれ線の位置', parentId:'親の id（旧データ）',
   manualW:'手で決めた幅（数値）', manualH:'手で決めた高さ（数値）', manualCrossMin:'手で決めた交差軸の大きさ（旧データ）'
 };
 const MDM_EDGE_PROPS={
@@ -20723,7 +20749,7 @@ const MDM_COVERAGE={
     ocSetFill:'edit.setFormat',ocFillMenu:'edit.setFormat',ocSetLine:'edit.setFormat',ocLineMenu:'edit.setFormat',ocSetFont:'edit.setFormat',ocFontMenu:'edit.setFormat',
     ocSetStyle:'edit.setFormat',ocStyleMenu:'edit.setFormat',onPrintBandChange:'doc.set',
     uiDelete:'flow.remove',uiDuplicate:'edit.duplicate',uiAlign:'layout.align',brushStart:'edit.copyFormat',fmtGeom:'ops.apply',uiTypeMenu:'edit.replaceType',checkRun:'doc.check',
-    openStepSheet:'flow.steps',openManual:'flow.manual'
+    openStepSheet:'flow.steps',openManual:'flow.manual',orgSheetToggle:'org.setTable'
   },
   excluded:{
     setMode:'選択・接続・ハンドの操作モード＝人がマウスで操作するための切り替え（AI は ops.apply で直接つなぐ）',
@@ -21822,7 +21848,7 @@ const UI_KEY='mdm-ui', UI_PANES={file:'ファイル',backup:'自動バックア�
 const UI_DOCK_MIN=260, UI_DOCK_MAX=560;
 const uiEl=id=>document.getElementById(id);
 const uiIcon=n=>'<svg class="ic" aria-hidden="true"><use href="#i-'+n+'"/></svg>';
-function uiSave(){ try{ localStorage.setItem(UI_KEY,JSON.stringify({side:ui.side,pane:ui.pane,dock:ui.dock==='reserve'?'':ui.dock,dockW:ui.dockW,sheetH:ui.sheetH,mini:ui.mini,palName:ui.palName,palGantt:ui.palGantt,keepAuto:ui.keepAuto,ganttCrit:ui.ganttCrit,ganttToday:ui.ganttToday,ganttPlan:ui.ganttPlan,use:ui.use})); }catch(e){} }
+function uiSave(){ try{ localStorage.setItem(UI_KEY,JSON.stringify({side:ui.side,pane:ui.pane,dock:ui.dock==='reserve'?'':ui.dock,dockW:ui.dockW,sheetH:ui.sheetH,mini:ui.mini,palName:ui.palName,palGantt:ui.palGantt,keepAuto:ui.keepAuto,ganttCrit:ui.ganttCrit,ganttToday:ui.ganttToday,ganttPlan:ui.ganttPlan,use:ui.use,orgBadge:ui.orgBadge})); }catch(e){} }
 function uiLoad(){
   let o=null; try{ o=JSON.parse(localStorage.getItem(UI_KEY)||'null'); }catch(e){}
   if(!o||typeof o!=='object') return;
@@ -21831,6 +21857,7 @@ function uiLoad(){
   Object.keys(PAL_OFTEN).forEach(t=>{ const u=o.use&&o.use[t]; if(u) DIAGRAM_TYPES[t].palette.forEach(k=>{ if(Number.isFinite(u[k])) (ui.use[t]=ui.use[t]||{})[k]=u[k]; }); });
   if(typeof o.pane==='string'&&Object.hasOwn(UI_PANES,o.pane)) ui.pane=o.pane;
   if(o.dock==='fmt'||o.dock==='claude') ui.dock=o.dock;
+  if(Object.hasOwn(ORG_BADGE,String(o.orgBadge))) ui.orgBadge=o.orgBadge;
   if(Number.isFinite(o.sheetH)) ui.sheetH=Math.max(140,Math.min(900,o.sheetH));
   if(Number.isFinite(o.dockW)) ui.dockW=Math.max(UI_DOCK_MIN,Math.min(UI_DOCK_MAX,o.dockW));
 }
@@ -22085,7 +22112,7 @@ function markPaint(g,all,k){
   });
 }
 // 図の下の欄。SHEETS に {name,ok(),draw(head,body)} を登録し、sheetOpen(id) で開く
-const SHEETS={}; let _sheet='', _sheetHi=null;
+const SHEETS={}; let _sheet='', _sheetHi=null, _sheetHold=false;   // _sheetHold＝欄の中を押している間は描き直さない（入力を確定した直後のボタンのクリックを失わないため）
 const sheetShown=id=>_sheet===id;
 function sheetOpen(id){ if(!SHEETS[id]||!SHEETS[id].ok()) return; _sheet=id; _sheetHi=null; uiEl('sheet').style.display=''; sheetSize(ui.sheetH); sheetDraw(); afterPaneToggle(); }
 function sheetClose(){ if(!_sheet) return; _sheet=''; uiEl('sheet').style.display='none'; uiEl('sheet-head').textContent=''; uiEl('sheet-body').textContent=''; uiEl('canvas-box').style.setProperty('--sheet-h','0px'); afterPaneToggle(); }
@@ -22094,9 +22121,10 @@ function sheetDraw(){
   const d=SHEETS[_sheet], hd=uiEl('sheet-head'), bd=uiEl('sheet-body'); if(!d) return; _sheetHi=S.hist[S.hi];
   redrawKeeping(bd,()=>{ hd.textContent=''; bd.textContent=''; const tools=dom('span',{style:'display:contents'}); hd.append(dom('b',{},d.name),tools,dom('button',{class:'lk',onclick:sheetClose},'閉じる')); d.draw(tools,bd); });
 }
-uiFollowers.push(()=>{ if(!_sheet) return; if(!SHEETS[_sheet].ok()) sheetClose(); else if(_sheetHi!==S.hist[S.hi]) sheetDraw(); else if(SHEETS[_sheet].select) SHEETS[_sheet].select(); });
+uiFollowers.push(()=>{ if(!_sheet||_sheetHold) return; if(!SHEETS[_sheet].ok()) sheetClose(); else if(_sheetHi!==S.hist[S.hi]) sheetDraw(); else if(SHEETS[_sheet].select) SHEETS[_sheet].select(); });
 function sheetInit(){
-  const g=uiEl('sheet-grip');
+  const g=uiEl('sheet-grip'), off=()=>{ if(_sheetHold) setTimeout(()=>{ _sheetHold=false; uiAfterRender(); },0); };
+  uiEl('sheet').addEventListener('pointerdown',ev=>{ _sheetHold=ev.target.tagName!=='SELECT'; },true); window.addEventListener('pointerup',off,true); window.addEventListener('pointercancel',off,true);
   g.addEventListener('pointerdown',ev=>{ if(ev.button!==0) return; ev.preventDefault(); g.setPointerCapture(ev.pointerId); const y0=ev.clientY, h0=ui.sheetH;
     const mv=x=>sheetSize(h0+y0-x.clientY), up=()=>{ g.removeEventListener('pointermove',mv); g.removeEventListener('pointerup',up); g.removeEventListener('pointercancel',up); afterPaneToggle(); uiSave(); };
     g.addEventListener('pointermove',mv); g.addEventListener('pointerup',up); g.addEventListener('pointercancel',up); });
@@ -23652,6 +23680,310 @@ function ganttLateDraw(root,rows){
   at.forEach((p,id)=>{ const g=e('g',{class:'gm-late','data-id':id}), w=textW(late.get(id),11)+14; markTag(g,Math.min(p.x,p.max-w-2),p.y+9,late.get(id),'#dc2626',1); root.appendChild(g); });
 }
 uiFollowers.push(progressDraw);
+// ── v9.2.0: 一覧編集（樹状図）──
+//   ノード 1 つ＝表の 1 行。氏名と役職はノードの区画の文字、上司は接続線。部門は図から読み取り、図の上に無い時だけ n.dept に持つ。
+//   人数は氏名の数で、配下を含む。部署だけのノードと、「5 名」のような人数の文字は数えない
+const ORG_COLS={name:/氏名|名前|名称|担当者|担当|メンバー|name|member/,title:/役職|職位|肩書|役割|title|position|role/,boss:/上司|上長|マネージャ|報告|レポート|親|boss|supervisor|manager|parent/,dept:/部門|部署|本部|department|dept|division|チーム|team|グループ|group/};
+const ORG_HEAD={name:'氏名',title:'役職',boss:'上司',dept:'部門'};
+const ORG_HINT=new Set(['役職名','氏名','部門名']);   // 入力前の仮の文字
+const ORG_LABEL={name:/^(?:氏名|名前)$/,title:/^(?:役職|職位|肩書)$/,dept:/^(?:部門|部署|所属)$/};   // 「氏名｜山田」の形の行
+const ORG_POST=/(?:長|役|代表|代理|補佐|主任|主査|主事|主幹|参事|顧問|監事|理事|役員|秘書|部員|課員|係員|社員|職員|店員|担当|マネー?ジャー?|リーダー|チーフ|ceo|coo|cfo|cto|manager|director|president|leader|chief)$/i;
+const ORG_UNIT=/(?:部|課|室|係|局|班|部門|支店|支社|本社|営業所|事業所|出張所|センター|グループ|チーム|委員会|工場|会社|法人|組合|協会|財団|department|team|group|division)$|^(?:株式|有限|合同|合資)会社|^[（(][株有][）)]/i;
+const ORG_SURNAME=/^(?:阿部|安部|渡部|服部|岡部|磯部|矢部|園部|長谷部|日下部|曽我部|綾部|軽部|刑部|跡部|海部|宇部|織部|田部|石部|小室|大室|氷室|三室)$/;
+const ORG_OTHER=/^(?:約|計|合計|全)?[\d,.]+ ?(?:名|人|件|年|月|日|円|台|%)?$|内線|電話|^(?:tel|fax)\b|@|https?:|:|業務|管理|作成|対応|運用|支援|企画|受付|手配|購入|調達|保守|点検|集計|処理|登録|確認|契約|^・/i;
+const ORG_LEAD=/^(?:(?:(?:代表|常務|専務)?取締役|(?:常務|専務|上席)?執行役員|常務|専務|兼) ?)+/, ORG_EXEC=/社長|会長|頭取|理事長|代表|専務|常務|取締役|執行役員|監査役|相談役|^(?:ceo|coo|cfo|cto)$/i;
+const ORG_DIV=/^(.+?(?:本部|事業部|部門|部|支店|支社|営業所|事業所|出張所|工場|局|センター))/, ORG_SEC=/^(.+?(?:課|室|係|グループ|チーム|班))/, ORG_BARE=/^(?:本部|事業部|事業所|出張所|営業所)$/;
+const orgText=v=>String(v==null?'':v).replace(/\s+/g,' ').trim(), orgCore=t=>t.replace(/[（(][^（）()]*[）)]$/,'').trim();
+const orgIsPost=t=>ORG_POST.test(orgCore(t)), orgIsUnit=t=>ORG_UNIT.test(orgCore(t))&&!ORG_SURNAME.test(orgCore(t));
+const orgList=v=>orgText(v).split(/ ?[、，] ?/).filter(Boolean), orgKey=v=>orgText(v).normalize('NFKC').replace(/\s/g,'').toLowerCase();
+// 1 つの文字を、役職・氏名・部署に分ける（「課長 山田」は役職と氏名）
+function orgSplit(v){
+  const t=orgText(v); if(!t||ORG_HINT.has(t)) return {};
+  if(ORG_OTHER.test(t.normalize('NFKC'))) return {other:t};
+  const p=t.split(' '), first=p.length>1&&orgIsPost(p[0]), last=!first&&p.length>1&&/[^\x00-\x7f]/.test(t)&&orgIsPost(p.at(-1));
+  if(first||last){ const name=(first?p.slice(1):p.slice(0,-1)).join(' '); return orgIsUnit(name)||orgIsPost(name)?{title:t}:{title:first?p[0]:p.at(-1),name,rev:last}; }
+  return orgIsPost(t)?{title:t}:orgIsUnit(t)?{unit:t}:{name:t};
+}
+// 表の区画の文字を、場所（行 r・列 c）と一緒に集める。known＝見出しの段が役職か部署と分かっている（2 列以上の表の氏名は、この時だけ読み取る）
+function orgReadRows(t,dept,known){
+  const out=[], rows=t.rows||[], wide=(t.cols||1)>1, lead=wide&&!(rows[0]||[]).slice(1).some(orgText);
+  const put=(k,v,r,c,more)=>out.push({k,v,at:'c',r,c,...more}), cell=(w,r,c)=>{ const s=orgSplit(w[c]), pair=!!(s.title&&s.name); if(s.title) put('title',s.title,r,c,{pair}); if(s.name) put('name',s.name,r,c,{pair}); if(s.unit) put('dept',s.unit,r,c); };
+  rows.forEach((w,r)=>{
+    const a=orgText(w[0]), b=orgText(w[1]), lab=wide&&Object.keys(ORG_LABEL).find(k=>ORG_LABEL[k].test(a));
+    if(lab) put(lab,b,r,1,{lab:true});
+    else if(dept&&a===dept&&!b) put('dept',a,r,0);
+    else if(!a&&!b||!wide&&ORG_HINT.has(a)){ if(!wide||!r) put('name','',r,0,{hint:a==='氏名'}); }
+    else if(wide&&b&&orgIsPost(a)&&orgSplit(b).name){ put('title',a,r,0); put('name',b,r,1); }
+    else if(!b||!wide) cell(w,r,0);
+    else if(known&&!lead) w.forEach((_,c)=>cell(w,r,c));
+  });
+  return out;
+}
+// ノードから氏名・役職・部署を読み取る。names・titles は文字と場所の並び、slot は氏名を入れる空の場所
+function orgRead(n){
+  const ss=Array.isArray(n.sections)?n.sections:[], hi=ss.findIndex(s=>s.style==='header'), ti=ss.findIndex(s=>s.style==='table'), raw=hi>=0?ss[hi].text:ti<0?n.text:'', h=orgSplit(raw), H=v=>({v,at:'h',pair:!!(h.title&&h.name)});
+  const c=ti>=0?orgReadRows(ss[ti],n.dept||'',!!(h.title||h.unit)):[], of=(k,lab)=>c.filter(x=>x.k===k&&x.v&&!!x.lab===lab), nm=of('name',true).length?of('name',true):of('name',false), tl=of('title',true), slot=c.find(x=>x.k==='name'&&!x.v)||null;
+  const post=h.title||(h.name&&(nm.length||slot&&(slot.hint||slot.lab))?orgText(raw):'');   // 役職らしくない見出しは、表に氏名がある時だけ役職とみなす
+  const names=(h.name&&(!post||h.title)?[H(h.name)]:[]).concat(nm), titles=tl.length?tl:post?[H(post)]:of('title',false);
+  return {hi,ti,names,titles,slot,box:h.unit||'',other:!!h.other,cell:c.find(x=>x.k==='dept'&&x.v)||null,name:names.map(x=>x.v).join('、'),title:titles.map(x=>x.v).join('、'),count:names.flatMap(x=>orgList(x.v)).length};
+}
+// ── 部門 ──
+function orgPostDept(title,re){ const m=orgText(title).replace(ORG_LEAD,'').match(re); return m&&!ORG_BARE.test(m[1])?m[1]:''; }
+// ノードそのものから分かる部門。{v,own}＝own は配下に引き継がない部門（役員の「経営」）
+function orgOwnDept(r,wrap,free){
+  const n=r.n, x=n.x+n.w/2, y=n.y+n.h/2, w=wrap.get(n.id), f=()=>free.find(g=>g.x<=x&&x<=g.x+g.w&&g.y<=y&&y<=g.y+g.h);
+  const v=orgText(n.dept)||r.box||(w&&orgText(w.text))||(r.cell&&r.cell.v)||(free.length&&f()&&orgText(f().text))||orgPostDept(r.title,ORG_DIV);
+  return v?{v}:ORG_EXEC.test(r.title)?{v:'経営',own:true}:null;
+}
+function orgSetDepts(rows){   // rows は上司が部下より先に並ぶ
+  const gs=S.nodes.filter(g=>g.type==='org_group'&&orgText(g.text)&&!ORG_HINT.has(orgText(g.text))), wrap=new Map(gs.filter(g=>g.orgWrap).map(g=>[g.orgWrap,g])), free=gs.filter(g=>!g.orgWrap).sort((a,b)=>a.w*a.h-b.w*b.h);
+  rows.forEach(r=>{ const o=orgOwnDept(r,wrap,free), up=r.up&&!r.up.alone?r.up.dept:''; r.dept=o?o.v:up||orgPostDept(r.title,ORG_SEC); r.alone=!!(o&&o.own); });
+}
+// 一覧。上司のすぐ後に部下が並ぶ順（部下は図の並び順）
+function orgRows(){
+  const v=isV(), ns=S.nodes.filter(n=>n.type==='org_node'&&n.x!=null), by=new Map(ns.map(n=>[n.id,n])), boss=new Map(), kids=new Map(), pos=n=>v?n.x+n.w/2:n.y+n.h/2, seen=new Set(), out=[];
+  S.edges.forEach(d=>{ if(d.from===d.to||!by.has(d.from)||!by.has(d.to)||boss.has(d.to)) return; boss.set(d.to,d.from); if(!kids.has(d.from)) kids.set(d.from,[]); kids.get(d.from).push(by.get(d.to)); });
+  const walk=(n,up)=>{ if(seen.has(n.id)) return; seen.add(n.id); const r={id:n.id,n,up,boss:boss.get(n.id)||'',...orgRead(n)}; r.own=r.count; out.push(r); (kids.get(n.id)||[]).sort((a,b)=>n.orgStack?a.y-b.y:pos(a)-pos(b)).forEach(c=>walk(c,r)); };
+  ns.filter(n=>!boss.has(n.id)).sort((a,b)=>!kids.has(a.id)-!kids.has(b.id)||pos(a)-pos(b)).forEach(n=>walk(n,null)); ns.forEach(n=>walk(n,null));   // 後の方は、上司と部下が循環している図の残り
+  for(let i=out.length-1;i>=0;i--) if(out[i].up) out[i].up.count+=out[i].count;
+  orgSetDepts(out); return out;
+}
+const orgLabel=r=>r.name||r.title||r.dept||'（氏名なし）';
+function orgDeptCount(rows){ const m=new Map(); rows.forEach(r=>{ if(r.own) m.set(r.dept,(m.get(r.dept)||0)+r.own); }); return [...m].map(([dept,count])=>({dept,count})); }
+// ── ノードへの書き込み ──
+function orgPut(n,x,v,kind){   // x の場所に書く。「課長 山田」の片方だけを変える時は、もう片方を残す
+  const t=x.at==='h'?n.sections[n.sections.findIndex(s=>s.style==='header')]:n.sections.find(s=>s.style==='table'), old=x.at==='h'?t.text:t.rows[x.r][x.c]; let s=v;
+  if(x.pair){ const o=orgSplit(old), p=[kind==='title'?v:o.title,kind==='name'?v:o.name]; s=(o.rev?p.reverse():p).filter(Boolean).join(/\n/.test(old)?'\n':' '); }
+  if(x.at==='h') t.text=s; else t.rows[x.r][x.c]=s;
+}
+function orgLabelRow(n,kind,v){   // 「氏名｜山田」の行。ほかの形では読み取れない文字に使う
+  let t=n.sections.find(s=>s.style==='table'); if(!t) n.sections.push(t={style:'table',cols:2,rows:[]}); if((t.cols||1)<2){ t.cols=2; t.rows=t.rows.filter(w=>orgText(w[0])&&!ORG_HINT.has(orgText(w[0]))).map(w=>[w[0],'']); }
+  const w=t.rows.find(w=>ORG_LABEL[kind].test(orgText(w[0]))); if(w) w[1]=v; else t.rows.push([ORG_HEAD[kind],v]);
+}
+function orgAddName(n,R,v){
+  const h=n.sections[R.hi], t=n.sections[R.ti], blank=h&&(!orgText(h.text)||ORG_HINT.has(orgText(h.text)));
+  if(blank&&orgIsUnit(v)&&!R.titles.length){ h.text=v; if(t&&R.slot){ t.rows.splice(R.slot.r,1); if(!t.rows.length) n.sections.splice(R.ti,1); } }   // 部署の名称は、部署のノードにする
+  else if(R.slot) t.rows[R.slot.r][R.slot.c]=v; else if(t) t.rows.unshift([v].concat(Array(Math.max(1,t.cols||1)-1).fill('')));
+  else if(blank) h.text=v; else n.sections.push({style:'table',cols:1,rows:[[v]]});
+}
+function orgAddTitle(n,R,v){
+  const h=n.sections[R.hi], t=n.sections[R.ti], x=R.names[0];
+  if(R.box||R.other){ if(x&&x.at==='c'&&!x.lab&&orgIsPost(v)) t.rows[x.r][x.c]=v+' '+t.rows[x.r][x.c]; else orgLabelRow(n,'title',v); return; }
+  if(!h){ n.sections.unshift({text:v,style:'header'}); return; }
+  const nm=x&&x.at==='h'?h.text:''; h.text=v; if(!nm) return;
+  if(R.slot) t.rows[R.slot.r][R.slot.c]=nm; else if(t) t.rows.unshift([nm].concat(Array(Math.max(1,t.cols||1)-1).fill(''))); else n.sections.push({style:'table',cols:1,rows:[[nm]]});
+}
+// 氏名か役職を書く。書いた後に読み直し、同じ文字が読み取れない時は、必ず読み取れる形に書き直す
+function orgWrite(n,kind,value){
+  if(!Array.isArray(n.sections)||!n.sections.length){ n.sections=[{text:n.text||'',style:'header'}]; n.text=''; }
+  const v=orgText(value), R=orgRead(n), rest=kind==='name'?'title':'name', at=kind==='name'?R.names:R.titles, same=(a,b)=>orgList(a).join('、')===orgList(b).join('、'); if(same(R[kind],v)) return;
+  const old=mdmClone(n.sections), p=at.length>1?orgList(v):[v], ok=()=>{ const q=orgRead(n); return same(q[kind],v)&&same(q[rest],R[rest])||kind==='name'&&!!v&&q.box===v; };
+  if(at.length) at.forEach((x,i)=>orgPut(n,x,i<at.length-1?p[i]||'':p.slice(i).join('、'),kind)); else if(kind==='name') orgAddName(n,R,v); else orgAddTitle(n,R,v);
+  if(ok()) return;
+  const s=orgRead(n).slot; if(s&&!s.lab){ n.sections.find(x=>x.style==='table').rows[s.r][s.c]='氏名'; if(ok()) return; }
+  n.sections=old; at.forEach(x=>orgPut(n,x,'',kind)); orgLabelRow(n,kind,v); if(!same(orgRead(n)[rest],R[rest])) orgLabelRow(n,rest,R[rest]);
+}
+function orgWriteDept(n,value){
+  const v=orgText(value), g=S.nodes.find(x=>x.type==='org_group'&&x.orgWrap===n.id), R=orgRead(n);
+  if(!v){ delete n.dept; return; }   // 空欄＝図からの読み取りに戻す
+  if(g){ g.text=v; delete n.dept; }
+  else if(R.box&&orgIsUnit(v)){ n.sections[R.hi].text=v; delete n.dept; }
+  else { if(R.cell&&(orgIsUnit(v)||R.cell.v===orgText(n.dept))) orgPut(n,R.cell,v,'dept'); n.dept=v; }
+}
+// ── 一覧の反映（命令 org.setTable）──
+function orgNewNode(r){
+  const t=orgText(r.title), m=orgText(r.name), d=orgText(r.dept), head=x=>({text:x,style:'header'}), row=x=>({style:'table',cols:1,rows:[[x]]});
+  return {id:uid(),type:'org_node',text:'',x:0,y:0,w:SD.org_node.w,h:SD.org_node.h,lid:VIRTUAL_LANE.id,sections:t||!m&&!d?[head(t||'役職名'),row(m||'氏名')]:[head(m||d)]};
+}
+function orgFind(v,refs){
+  const s=String(v); if(s[0]==='@'&&refs[s.slice(1)]) return refs[s.slice(1)];
+  const n=S.nodes.find(x=>x.id===s); if(n){ if(n.type!=='org_node') throw mdmErr('樹状図のノードではありません: '+s); return s; }
+  const k=orgKey(s), hit=orgRows().filter(r=>orgKey(orgLabel(r))===k); if(hit.length===1) return hit[0].id;
+  throw mdmErr(hit.length?'上司「'+s+'」が複数あります。id で指定してください':'上司「'+s+'」が見つかりません');
+}
+function orgBossOf(id){ const d=S.edges.find(d=>d.to===id&&d.from!==id&&S.nodes.some(n=>n.id===d.from&&n.type==='org_node')); return d?d.from:''; }
+function orgLink(id,boss){
+  const keep=S.edges.find(d=>d.from===boss&&d.to===id); S.edges=S.edges.filter(d=>d.to!==id||d===keep);
+  if(boss&&!keep) S.edges.push({id:uid(),from:boss,to:id,label:'',fromLabel:'',toLabel:'',fromLid:null,toLid:null});
+}
+function orgLoopCheck(ids){
+  const up=new Map(); S.edges.forEach(d=>{ if(!up.has(d.to)) up.set(d.to,d.from); });
+  ids.forEach(id=>{ const seen=new Set(); let p=up.get(id); while(p&&!seen.has(p)){ if(p===id) throw mdmErr('「'+orgLabel({...orgRead(S.nodes.find(n=>n.id===id)),dept:''})+'」の上司に、本人と配下は指定できません'); seen.add(p); p=up.get(p); } });
+}
+// 整列した時と同じ配置なら、図全体のずれ {dx,dy} を返す（手で動かした配置なら null）
+function orgTidy(){
+  const old=S.nodes.map(n=>[n,n.x,n.y]); orgTreePlace(); const c=old.filter(([n])=>n.type==='org_node'), d=c.length?{dx:Math.round(c[0][1]-c[0][0].x),dy:Math.round(c[0][2]-c[0][0].y)}:{dx:0,dy:0}, ok=c.every(([n,x,y])=>Math.abs(x-n.x-d.dx)<1.5&&Math.abs(y-n.y-d.dy)<1.5);
+  old.forEach(([n,x,y])=>{ n.x=x; n.y=y; }); return ok?d:null;
+}
+function orgPlaceAll(d){ orgTreePlace(); if(d&&(d.dx||d.dy)) S.nodes.forEach(n=>{ if(n.type!=='org_group'){ n.x+=d.dx; n.y+=d.dy; } }); }
+function orgPlaceSome(ids){   // 手で動かした図では、追加したノードと上司を変えたノードだけを動かす。重なりが生じた時は、図全体を並べ直す
+  ids.forEach(id=>{ const n=S.nodes.find(x=>x.id===id), b=orgBossOf(id), o=S.nodes.filter(x=>x.type==='org_node'&&x.id!==id), v=isV();
+    const p=b?orgAutoPlacePos(b,id,n.w,n.h):!o.length?{x:40,y:40}:v?{x:Math.max(...o.map(x=>x.x+x.w))+ORG_GAP_CROSS*2,y:Math.min(...o.map(x=>x.y))}:{x:Math.min(...o.map(x=>x.x)),y:Math.max(...o.map(x=>x.y+x.h))+ORG_GAP_CROSS*2}, dx=p.x-n.x, dy=p.y-n.y;
+    orgSubtreeIds(id).forEach(i=>{ const m=S.nodes.find(x=>x.id===i); if(m){ m.x+=dx; m.y+=dy; } }); if(b) orgRelayoutChildren(b); });
+  const mv=new Set(ids.flatMap(id=>[...orgSubtreeIds(orgBossOf(id)||id)])), ns=S.nodes.filter(n=>n.type==='org_node');
+  if(ns.some(a=>mv.has(a.id)&&ns.some(b=>a!==b&&a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h))){ orgTreePlace(); return; }
+  const dx=Math.max(0,20-Math.min(...ns.map(n=>n.x))), dy=Math.max(0,20-Math.min(...ns.map(n=>n.y))); if(dx||dy) S.nodes.forEach(n=>{ if(n.x!=null){ n.x+=dx; n.y+=dy; } });   // 図の左端と上端から外へ出さない
+}
+function orgPlace(moved,tidy){
+  const dep=new Map(orgRows().map(r=>[r.id,r.up?0:-1])); orgRows().forEach(r=>dep.set(r.id,r.up?dep.get(r.up.id)+1:0)); const ids=[...moved].sort((a,b)=>dep.get(a)-dep.get(b));
+  if(!tidy&&ids.length<=30){ orgPlaceSome(ids); return; }
+  const v=isV(); let far=Math.max(0,...S.nodes.filter(n=>n.type==='org_node').map(n=>v?n.x:n.y)); [...moved].forEach(id=>{ const n=S.nodes.find(x=>x.id===id); far+=10; if(v) n.x=far; else n.y=far; });   // 部下の並びの末尾に入れる（並び順は今の位置で決まる）
+  orgPlaceAll(tidy);
+}
+function orgSetTable(a){
+  const rows=a.rows||[], refs={}, made=new Set(), moved=new Set(), tidy=orgTidy(), del=new Set((a.remove||[]).map(v=>mdmNode(v).id)); let grew=false;
+  if([...del].some(id=>S.nodes.find(n=>n.id===id).type!=='org_node')) throw mdmErr('remove には、樹状図のノードの id を指定してください');
+  const ns=rows.map(r=>{ if(!r||typeof r!=='object') throw mdmErr('rows は {id か ref, name, title, boss, dept} の並びで指定してください'); let n=r.id?mdmNode(r.id):null; if(!n){ n=orgNewNode(r); S.nodes.push(n); made.add(n.id); moved.add(n.id); } if(n.type!=='org_node') throw mdmErr('樹状図のノードではありません: '+r.id); if(r.ref) refs[r.ref]=n.id; return n; });
+  rows.forEach((r,i)=>{ const n=ns[i], h=n.h; if(r.name!=null) orgWrite(n,'name',r.name); if(r.title!=null) orgWrite(n,'title',r.title); setSizeKeepCenter(n,orgFitW(n),Math.max(SD.org_node.h,calcSectionsH(n.sections,true,orgGrow(n)))); if(n.h!==h) grew=true; });
+  rows.forEach((r,i)=>{ if(r.boss===undefined) return; const id=ns[i].id, b=r.boss?orgFind(r.boss,refs):''; if(orgBossOf(id)===b) return; orgLink(id,b); moved.add(id); }); orgLoopCheck(moved);
+  if(rows.some(r=>r.dept!=null)){ const at=new Map(rows.map((r,i)=>[ns[i].id,r.dept])), list=orgRows(); list.forEach(r=>{ const d=at.get(r.id); if(d==null||orgText(d)===r.dept) return; orgWriteDept(r.n,d); Object.assign(r,orgRead(r.n),{count:r.count}); orgSetDepts(list); }); }
+  if(del.size){ S.nodes=S.nodes.filter(n=>!del.has(n.id)); S.edges=S.edges.filter(d=>!del.has(d.from)&&!del.has(d.to)); S.sel=S.sel.filter(id=>!del.has(id)); del.forEach(id=>moved.delete(id)); }
+  if(moved.size||grew&&tidy) orgPlace(moved,tidy);
+  return {ids:ns.map(n=>n.id)};
+}
+const orgRowOut=r=>({id:r.id,name:r.name,title:r.title,boss:r.boss,bossName:r.up?orgLabel(r.up):'',dept:r.dept,count:r.count});
+mdmDef('org.table',{title:'樹状図の一覧',description:'樹状図のノードを、氏名・役職・上司・部門・人数（配下を含む）の一覧で返します。depts は部門別人数、total は合計です。部署だけのノードは name と title が空です。',
+  run:()=>{ mdmNeed('orgchart'); const rows=orgRows(), d=orgDeptCount(rows); return {rows:rows.map(orgRowOut),depts:d,total:d.reduce((s,x)=>s+x.count,0)}; }});
+mdmDef('org.setTable',{title:'樹状図の一覧の反映',description:'樹状図のノードを一覧で更新します。rows の行に id があれば更新、無ければ追加です。渡した項目だけが変わります。name＝氏名、title＝役職、dept＝部門、boss＝上司の id か氏名（空の文字で上司なし。同じ呼び出しで追加した行は ref を付けて "@ref"）。remove は削除するノードの id です（部下は残ります）。返り値の ids は rows と同じ順序です。',
+  mutates:true,params:mdmP({rows:_mA('更新・追加する行 {id か ref, name, title, boss, dept}',{type:'object'}),remove:_mA('削除するノードの id',{type:'string'})}),run:a=>{ mdmNeed('orgchart'); return orgSetTable(a); }});
+// ── 画面（図の下の欄）──
+const ORG_BADGE={sheet:'一覧編集中',always:'常時',off:'なし'};   // 図のノードの右上に人数を表示する条件
+let _orgDraft=null, _orgAdded=null, _orgAt=-1, _orgBadgeHi=null, _orgSel='';
+function orgSheetToggle(){ if(sheetShown('org')){ sheetClose(); return; } _orgSel=''; if(ui.sheetH===240) ui.sheetH=Math.round(Math.min(330,uiEl('canvas-box').clientHeight*.42)); sheetOpen('org'); }   // 欄の高さを変えていない時（初期値）は、7 人分の行が見える高さにする
+function revealNode(n){ const w=uiEl('canvas-wrap'), z=zoomLevel, x=n.x*z-w.scrollLeft, y=n.y*z-w.scrollTop; if(x<0||y<0||x+n.w*z>w.clientWidth||y+n.h*z>w.clientHeight) centerOnRect(n); }
+// 欄の入力欄のキー操作を、図の操作（Delete・Enter・Tab など）に渡さない。入力の途中でない Ctrl+Z・Ctrl+Y は、図の操作として受ける
+function fieldKeys(box,on){
+  box.addEventListener('keydown',ev=>{
+    const x=ev.target, c=ev.ctrlKey||ev.metaKey, k=ev.key.toLowerCase(); if(ev.isComposing||ev.keyCode===229||c&&'sfk'.includes(k)) return;
+    ev.stopPropagation();
+    if(c&&(k==='z'||k==='y')&&(x.tagName!=='INPUT'||x.value===x.defaultValue)){ ev.preventDefault(); if(k==='y'||ev.shiftKey) redo(); else undo(); return; }
+    if(x.tagName==='INPUT'&&k==='escape'){ ev.preventDefault(); x.value=x.defaultValue; _orgDraft=null; x.select(); return; }
+    if(on) on(ev,x,k);
+  });
+}
+function orgCell(k,r,label){ const x=dom('input',{type:'text',value:r[k],autocomplete:'off',spellcheck:'false','aria-label':label,dataset:{k:k+':'+r.id}}); x.defaultValue=r[k]; if(_orgDraft&&_orgDraft.k===x.dataset.k) x.value=_orgDraft.v; return dom('td',{class:'ed'},x); }
+function orgBossCell(r){ const b=r.up; return dom('td',{class:'ed'},dom('select',{'aria-label':'上司',dataset:{k:'boss:'+r.id}},dom('option',{value:r.boss,selected:true},b?orgLabel(b):'－'))); }
+function orgBossFill(x){   // 候補は、開く時に入れる（人数の多い図で、行ごとに全員分の選択肢を持たないため）
+  if(x.dataset.full) return; x.dataset.full='1'; const id=x.dataset.k.slice(5), now=x.value, rows=orgRows(), ng=orgSubtreeIds(id), cnt=new Map(); rows.forEach(r=>cnt.set(orgLabel(r),(cnt.get(orgLabel(r))||0)+1));
+  x.textContent=''; x.append(dom('option',{value:''},'－'),...rows.filter(r=>!ng.has(r.id)||r.id===now).map(r=>dom('option',{value:r.id},orgLabel(r)+(cnt.get(orgLabel(r))>1&&r.name&&r.title?'（'+r.title+'）':'')))); x.value=now;
+}
+async function orgCommit(x){
+  const i=x.dataset.k.indexOf(':'), k=x.dataset.k.slice(0,i), id=x.dataset.k.slice(i+1), v=x.value; if(x.tagName==='INPUT'){ _orgDraft=null; if(v===x.defaultValue) return; x.defaultValue=v; }
+  await uiRun('org.setTable',{rows:[{id,[k]:v}]}); if(sheetShown('org')&&_sheetHi===S.hist[S.hi]) sheetDraw();   // 図が変わらない時（誤り・図から読み取った部門に戻した時）は、欄を元の値に戻す
+}
+function orgMove(ev,x,k){
+  const up=k==='arrowup'||k==='enter'&&ev.shiftKey, down=k==='arrowdown'||k==='enter'; if(x.tagName!=='INPUT'||!up&&!down) return; ev.preventDefault();
+  const tr=x.closest('tr'), to=up?tr.previousElementSibling:tr.nextElementSibling, y=to&&[...to.querySelectorAll('[data-k]')].find(z=>z.dataset.k.split(':')[0]===x.dataset.k.split(':')[0]); if(y){ y.focus(); y.select(); } else orgCommit(x);
+}
+function orgPick(id){ if(S.sel.length===1&&S.sel[0]===id) return; const n=S.nodes.find(x=>x.id===id); if(!n) return; _orgSel=id; S.sel=[id]; render(); revealNode(n); }
+function orgTableEl(rows){
+  const tr=r=>dom('tr',{dataset:{id:r.id}},orgCell('name',r,'氏名'),orgCell('title',r,'役職'),orgBossCell(r),orgCell('dept',r,'部門'),dom('td',{class:'num'},r.count+' 人'));
+  const t=dom('table',{class:'gridt org-t'},dom('colgroup',{},...['24%','24%','20%','20%','12%'].map(w=>dom('col',{style:'width:'+w}))),dom('thead',{},dom('tr',{},...['氏名','役職','上司','部門'].map(h=>dom('th',{},h)),dom('th',{class:'num',title:'配下を含む人数'},'人数'))),dom('tbody',{},...rows.map(tr)));
+  t.addEventListener('focusin',ev=>{ const x=ev.target, r=x.closest('tr'); if(x.tagName==='SELECT') orgBossFill(x); if(r&&r.dataset.id&&_orgFocus) orgPick(r.dataset.id); });
+  t.addEventListener('pointerdown',ev=>{ const r=ev.target.closest('tbody tr'); if(ev.target.tagName==='SELECT') orgBossFill(ev.target); if(r&&!ev.target.dataset.k) orgPick(r.dataset.id); });
+  t.addEventListener('input',ev=>{ if(ev.target.tagName==='INPUT') _orgDraft={k:ev.target.dataset.k,v:ev.target.value}; }); t.addEventListener('change',ev=>orgCommit(ev.target));
+  return t;
+}
+let _orgFocus=true;   // 欄を描き直した後のフォーカスの復元では、図の選択を変えない
+function orgSideEl(rows){
+  const d=orgDeptCount(rows), sum=d.reduce((s,x)=>s+x.count,0), row=(a,b)=>dom('tr',{},dom('td',{},a),dom('td',{class:'num'},b+' 人'));
+  const sel=dom('select',{class:'fin',style:'width:auto;height:28px','aria-label':'人数表示',dataset:{k:'badge'},onchange:ev=>{ ui.orgBadge=ev.target.value; uiSave(); uiAfterRender(); }},...Object.entries(ORG_BADGE).map(([k,t])=>dom('option',{value:k,selected:ui.orgBadge===k},t)));
+  return dom('div',{class:'side scr'},dom('h4',{},'部門別人数'),dom('table',{class:'gridt org-cnt'},dom('thead',{},dom('tr',{},dom('th',{},'部門'),dom('th',{class:'num'},'人数'))),dom('tbody',{},...d.map(x=>row(x.dept||'未設定',x.count)),row('合計',sum))),
+    dom('label',{style:'display:flex;align-items:center;gap:8px;margin-top:12px'},'図の人数表示',sel),dom('div',{class:'org-rule'},'人数は、配下を含む氏名の数です。部署だけのノードは数えません。'));
+}
+function orgSheetDraw(tools,body){
+  const rows=orgRows(), at=rows.findIndex(r=>r.id===S.sel[0]), b=(t,f,tip)=>dom('button',{class:'fb',onclick:f,title:tip},t);
+  tools.append(dom('span',{class:'org-note'},'表の変更を、図へ同時に反映'),dom('span',{class:'sp'}),b('行を追加',orgRowAdd,'選択した行の部下を追加（行を選択していない時は、上司のない行を追加）'),b('行を削除',orgRowDel,'選択した行のノードを図から削除（部下は残る）'),b('Excel から貼り付け',()=>orgPasteOpen(''),'Excel でコピーした表を貼り付けて、行の更新と追加を一括で反映'),b('CSV 出力',orgCsvOut,'一覧を Excel で開ける CSV ファイルに出力'));
+  const t=dom('div',{class:'tbl'},rows.length?orgTableEl(rows):dom('div',{class:'empty'},'ノードがありません。［行を追加］か［Excel から貼り付け］で追加できます。')); fieldKeys(t,orgMove); body.append(t,orgSideEl(rows));
+  _orgFocus=false; setTimeout(()=>{ _orgFocus=true; if(at===_orgAt||!sheetShown('org')) return; _orgAt=at; _orgSel=''; orgSelect(); },0); orgSelect();   // 上司の変更で行が移動した時も、選択中の行を見える位置に保つ
+}
+function orgSelect(){
+  const bd=uiEl('sheet-body'), set=new Set(S.sel); let first=null; bd.querySelectorAll('tbody tr[data-id]').forEach(r=>{ const on=set.has(r.dataset.id); r.classList.toggle('cur',on); if(on&&!first) first=r; });
+  const id=S.sel.join(); if(id===_orgSel) return; _orgSel=id; if(!first) return;   // 図で選択した時は、その行が見える位置まで送る
+  const w=bd.querySelector('.tbl'), y=first.offsetTop-30; if(y<w.scrollTop) w.scrollTop=y; else if(first.offsetTop+first.offsetHeight>w.scrollTop+w.clientHeight) w.scrollTop=first.offsetTop+first.offsetHeight-w.clientHeight;
+}
+SHEETS.org={name:'一覧編集',ok:()=>S.diagramType==='orgchart',draw:orgSheetDraw,select:orgSelect};
+async function orgRowAdd(){
+  const n=S.sel.length===1&&S.nodes.find(x=>x.id===S.sel[0]&&x.type==='org_node'), boss=n?(_orgAdded&&_orgAdded.id===n.id?_orgAdded.boss:n.id):'';   // 続けて押した時は、同じ上司の部下を追加する
+  const r=await uiRun('org.setTable',{rows:[{name:'',title:'',boss}]}); if(!r.ok) return; const id=r.result.ids[0]; _orgAdded={id,boss}; S.sel=[id]; _orgSel=''; render(); sheetDraw(); revealNode(S.nodes.find(x=>x.id===id));
+  const x=[...uiEl('sheet-body').querySelectorAll('[data-k]')].find(z=>z.dataset.k==='name:'+id); if(x) x.focus({preventScroll:true});
+}
+async function orgRowDel(){
+  const ids=S.sel.filter(id=>S.nodes.some(n=>n.id===id&&n.type==='org_node')), kids=S.edges.filter(d=>ids.includes(d.from)&&!ids.includes(d.to)&&S.nodes.some(n=>n.id===d.to&&n.type==='org_node')).length; if(!ids.length){ hint('削除する行を選択してください'); return; }
+  const r=await uiRun('org.setTable',{remove:ids}); if(r.ok) hint(ids.length+' 行を削除しました'+(kids?'。部下 '+kids+' 件は、上司なしになりました':''));
+}
+// 式として実行される文字（=・+・-・@ など）で始まる値は、先頭に ' を付けて文字にする
+const orgCsvCell=v=>{ const s=(/^[=+\-@\t\r]/.test(v)?"'":'')+v; return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
+function orgCsvOut(){
+  const rows=orgRows(); if(!rows.length){ hint('出力するノードがありません'); return; }
+  const t=[['氏名','役職','上司','部門','人数'],...rows.map(r=>[r.name,r.title,r.up?orgLabel(r.up):'',r.dept,String(r.count)])].map(w=>w.map(orgCsvCell).join(',')).join('\r\n')+'\r\n';
+  dl(new Blob(['\ufeff'+t],{type:'text/csv;charset=utf-8'}),outName('一覧','csv')); hint('一覧を CSV に出力しました');
+}
+// ── Excel から貼り付け ──
+const ORG_HEAD_CELL=/^(?:社員|従業員)?(?:氏名|名前)$|^(?:役職|職位|肩書)名?$|^(?:直属の?)?(?:上司|上長)(?:名|の?氏名)?$|^(?:所属)?(?:部門|部署)名?$|^所属$|^(?:name|title|position|manager|supervisor|boss|department|dept)$/i, ORG_PASTE_MAX=2000;
+function orgCells(text){   // タブ区切りかコンマ区切りの表。引用符の中の改行と区切りは、文字として扱う
+  const s=String(text||'').replace(/^\ufeff/,''), d=s.includes('\t')?'\t':',', rows=[]; let w=[], c='', q=false; const end=()=>{ w.push(c); rows.push(w); w=[]; c=''; };
+  for(let i=0;i<s.length;i++){ const h=s[i];
+    if(q){ if(h!=='"') c+=h; else if(s[i+1]==='"'){ c+='"'; i++; } else q=false; }
+    else if(h==='"'&&!c) q=true; else if(h===d){ w.push(c); c=''; } else if(h==='\n'||h==='\r'){ if(h==='\r'&&s[i+1]==='\n') i++; end(); } else c+=h; }
+  if(c||w.length) end();
+  return rows.filter(r=>r.some(x=>x.trim())).map(r=>r.slice(0,20).map(x=>orgText(x).replace(/^'(?=[=+\-@])/,'')));
+}
+function orgPasteMap(cells){   // 1 行目が見出しかどうかと、列ごとの項目
+  const w=(cells[0]||[]).map(c=>c.toLowerCase()), n=Math.max(0,...cells.map(r=>r.length)), head=cells.length>1&&w.some(c=>ORG_HEAD_CELL.test(c)), map=Array(n).fill('');
+  if(!head){ ['name','title','boss','dept'].forEach((k,i)=>{ if(i<n) map[i]=k; }); return {head,map}; }
+  ['boss','title','dept','name'].forEach(k=>{ const i=w.findIndex((c,i)=>!map[i]&&ORG_COLS[k].test(c)); if(i>=0) map[i]=k; }); if(!map.includes('name')){ const i=map.indexOf(''); if(i>=0) map[i]='name'; }
+  if(n===2&&!map.includes('boss')&&map.includes('')) map[map.indexOf('')]='boss'; return {head,map};
+}
+function orgPasteMatch(r,cur){   // 今ある行との対応。氏名、氏名の無い行は役職か部門で探す
+  const k=orgKey(r.name), a=cur.filter(c=>k?orgKey(c.name)===k:!c.name&&(r.title?orgKey(c.title)===orgKey(r.title):!c.title&&orgKey(c.dept)===orgKey(r.dept))); if(a.length<2) return a[0]||null;
+  const b=a.filter(c=>r.title&&orgKey(c.title)===orgKey(r.title)); return b.length===1?b[0]:undefined;
+}
+// 貼り付けた表を、行ごとの反映の内容にする（図は変えない）
+function orgPastePlan(data,map){
+  const cur=orgRows(), used=new Set(), get=(w,k)=>{ const i=map.indexOf(k); return i<0?'':w[i]||''; }, same=(a,b)=>orgKey(a)===orgKey(b);
+  const out=data.map((w,i)=>{
+    const r={w,ref:'r'+i,name:get(w,'name'),title:get(w,'title'),boss:get(w,'boss'),dept:get(w,'dept'),set:{},note:[]}; if(!r.name&&!r.title&&!r.dept){ r.kind='skip'; r.note.push('氏名・役職・部門がないため対象外'); return r; }
+    const c=orgPasteMatch(r,cur); if(c===undefined||c&&used.has(c.id)){ r.kind='skip'; r.note.push(c?'同じ氏名の行が前にあるため対象外':'同じ氏名が図に複数あるため対象外'); return r; }
+    if(!c){ r.kind='add'; r.set={name:r.name,title:r.title}; if(r.dept) r.set.dept=r.dept; return r; }
+    used.add(c.id); r.id=c.id; r.cur=c; ['title','dept'].forEach(k=>{ if(r[k]&&r[k]!==c[k]) r.set[k]=r[k]; }); return r;
+  });
+  const live=out.filter(r=>r.kind!=='skip'), lab=r=>r.name||r.title||r.dept, up=new Map(cur.map(c=>[c.id,c.boss])), idOf=r=>r.id||'@'+r.ref;
+  live.forEach(r=>{ if(!r.boss) return; const none=/^(?:[－ー\-—―]|(?:該当)?なし)$/.test(r.boss), p=none?null:live.find(x=>same(lab(x),r.boss))||live.find(x=>same(x.title,r.boss)), c=none||p?null:cur.find(x=>same(orgLabel(x),r.boss))||cur.find(x=>same(x.title,r.boss)), to=none?'':p?idOf(p):c?c.id:null;
+    if(to===null) r.note.push('上司「'+r.boss+'」が見つからないため、上司は変更しない'); else if(to===idOf(r)) r.note.push('上司が本人のため、上司は変更しない'); else if(to!==(r.cur?r.cur.boss:'')){ r.set.boss=to; up.set(idOf(r),to); } });
+  live.forEach(r=>{ if(!r.set.boss) return; const me=idOf(r), seen=new Set(); let p=up.get(me); while(p&&p!==me&&!seen.has(p)){ seen.add(p); p=up.get(p); } if(p!==me) return; delete r.set.boss; up.set(me,r.cur?r.cur.boss:''); r.note.push('上司と部下が循環するため、上司は変更しない'); });
+  live.forEach(r=>{ if(!r.kind) r.kind=Object.keys(r.set).length?'upd':'same'; }); return {rows:out,left:cur.length-used.size};
+}
+function orgPasteArgs(plan){ return {rows:plan.rows.filter(r=>r.kind==='add'||r.kind==='upd').map(r=>r.kind==='add'?{ref:r.ref,...r.set}:{id:r.id,...r.set})}; }
+function orgPasteView(P,redraw){   // 確認の表。見出しの選択で、列ごとの項目を変えられる
+  const st={add:'追加',upd:'更新',same:'変更なし',skip:'対象外'}, cnt=k=>P.plan.rows.filter(r=>r.kind===k).length;
+  const pick=(k,i)=>dom('select',{'aria-label':(i+1)+' 列目の項目',onchange:ev=>{ const v=ev.target.value; P.map=P.map.map((m,j)=>j===i?v:m===v?'':m); redraw(); }},...Object.entries(ORG_HEAD).map(([v,t])=>dom('option',{value:v,selected:k===v},t)),dom('option',{value:'',selected:!k},'取り込まない'));
+  const tr=r=>dom('tr',{},dom('td',{},dom('span',{class:'st '+r.kind},st[r.kind])),...P.map.map((k,i)=>dom('td',{class:!k||r.kind==='skip'?'off':r.kind==='upd'&&k in r.set?'chg':'',title:r.w[i]||''},r.w[i]||'')),dom('td',{class:'wide'},r.note.join('。')));
+  return [dom('div',{style:'margin-top:10px'},'追加 '+cnt('add')+' 件・更新 '+cnt('upd')+' 件・変更なし '+cnt('same')+' 件・対象外 '+cnt('skip')+' 件'+(P.plan.left?'。表にない '+P.plan.left+' 件は変更しません':'')+(P.over?'。'+ORG_PASTE_MAX+' 行を超える部分は読み取りません':'')),
+    dom('div',{class:'scr'},dom('table',{class:'gridt'},dom('thead',{},dom('tr',{},dom('th',{},'状態'),...P.map.map((k,i)=>dom('th',{},pick(k,i))),dom('th',{},'注意'))),dom('tbody',{},...P.plan.rows.map(tr))))];
+}
+function orgPasteOpen(text){
+  const P={cells:[],map:[],head:false,plan:{rows:[],left:0},over:false}, ta=dom('textarea',{class:'fin','aria-label':'貼り付け欄',spellcheck:'false',placeholder:'Excel の表をコピーして、ここに貼り付け'}), hd=dom('input',{type:'checkbox'}), view=dom('div'); let d=null;
+  const draw=()=>{ P.plan=orgPastePlan(P.cells.slice(P.head?1:0),P.map); view.textContent=''; if(P.plan.rows.length) view.append(...orgPasteView(P,draw)); hd.checked=P.head; if(d) d.buttons[0].disabled=!orgPasteArgs(P.plan).rows.length; };
+  const read=()=>{ const c=orgCells(ta.value); P.over=c.length>ORG_PASTE_MAX; P.cells=c.slice(0,ORG_PASTE_MAX); Object.assign(P,orgPasteMap(P.cells)); draw(); };
+  ta.value=text; ta.addEventListener('input',read); hd.addEventListener('change',()=>{ P.head=hd.checked; draw(); });
+  d=dlgOpen({id:'org-paste',title:'Excel から貼り付け',w:860,body:dom('div',{class:'org-paste'},dom('div',{style:'margin-bottom:6px'},'氏名が同じ行は更新し、図にない行は追加します。空欄の項目は変更しません。上司を外す時は「－」と入力してください。'),ta,dom('label',{style:'display:inline-flex;align-items:center;gap:6px;margin-top:6px'},hd,'1 行目を見出しとして使用'),view),
+    buttons:[{label:'反映',pri:true,disabled:true,run:async()=>{ const n=k=>P.plan.rows.filter(r=>r.kind===k).length, u=n('upd'), a=n('add'), r=await uiRun('org.setTable',orgPasteArgs(P.plan)); if(!r.ok) return false; hint('貼り付けた表を図に反映しました（追加 '+a+' 件・更新 '+u+' 件）'); }},{label:'キャンセル'}]});
+  read();
+}
+document.addEventListener('paste',ev=>{   // 一覧編集の表の上で、2 列以上か 2 行以上の文字を貼り付けた時は、確認の窓を開く（1 つの値は、そのまま入力欄に入る）
+  if(!sheetShown('org')||uiModalOpen()||uiEl('org-paste-modal')) return; const t=ev.clipboardData?ev.clipboardData.getData('text/plain').replace(/[\r\n]+$/,''):'', x=ev.target, inCell=x&&x.closest&&x.closest('#sheet-body');
+  if(!/[\t\n]/.test(t)||t.includes('"'+CLIP_TYPE+'"')||!inCell&&isTextEntryTarget(x)) return; ev.preventDefault(); ev.stopImmediatePropagation(); _clipPasteArmed=false; orgPasteOpen(t);
+},true);
+// ── 図の人数表示 ──
+function orgFollow(){
+  uiEl('org-tools').style.display=S.diagramType==='orgchart'?'':'none';
+  if(S.diagramType!=='orgchart'||ui.orgBadge==='off'||ui.orgBadge==='sheet'&&!sheetShown('org')){ markSet('org',null); _orgBadgeHi=null; return; }
+  if(_orgBadgeHi===S.hist[S.hi]) return; _orgBadgeHi=S.hist[S.hi];   // 人数は図が変わった時だけ数え直し、位置は描画のたびに取る
+  const c=orgRows().filter(r=>r.count).map(r=>[r.id,r.count+' 人']);
+  markSet('org',{draw:(g,k)=>c.forEach(([id,s])=>{ const n=markNode(id); if(!n) return; const w=(textW(s,11)+16)*k, q=Math.min(k,1), x=n.x+n.w-22*q, y=Math.max(k,n.y-18*k+6*q); g.appendChild(e('rect',{x,y,width:w,height:18*k,rx:9*k,fill:'#0f172a'})); const t=e('text',{x:x+w/2,y:y+13*k,'text-anchor':'middle','font-size':11*k,'font-weight':700,fill:'#fff','font-family':TEXT_FONT}); t.textContent=s; g.appendChild(t); })});
+}
+uiFollowers.push(orgFollow);
 // ── 印刷設定の窓 ──
 function openPrintSet(){ uiEl('print-pop').style.display=''; syncPrintPaperUI(); quickSync(); }
 function closePrintSet(){ uiEl('print-pop').style.display='none'; if(S.pbPreview) togglePageBreakPrev(); quickSync(); }
@@ -24142,7 +24474,7 @@ const QUICK_NO_FILL=['group_box','org_group','final','mind_note'], QUICK_NO_LINE
 const quickSized=n=>S.diagramType!=='gantt'&&n.type!=='lifeline'&&(n.type==='org_node'||!(n.sections&&n.sections.length));
 function quickOk(){
   if(ui.dock==='fmt'||S.mode==='connect'||activePal||pasteMode||gapState||brush||hoverConn||_flow||marks.has('check')) return false;
-  if(svgEditorActive()||uiModalOpen()) return false;
+  if(svgEditorActive()||uiModalOpen()||uiEl('sheet').contains(document.activeElement)) return false;   // 図の下の欄に入力している間は出さない
   return !_quickHold||(!_quickHold.moved&&_quickHold.sel===S.sel.join());
 }
 function quickSync(){
