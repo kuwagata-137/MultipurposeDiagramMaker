@@ -605,6 +605,24 @@ body.show #canvas-box{--sheet-h:0px!important}
 #gantt-key i{display:inline-block;width:26px;box-sizing:border-box;flex:none}
 #gantt-key .gk-crit{height:4px;border-radius:2px;background:#dc2626}
 #gantt-key .gk-old{height:13px;border:2px dashed #64748b;border-radius:3px}
+#gantt-key .gk-plan{height:7px;border-radius:3px;background:#94a3b8}
+#gantt-key .gk-today,#gantt-key .gk-base{width:3px;height:15px;background:#dc2626}
+/* 進捗確認（v9.2.0） */
+.pg-in{width:100%;height:32px;padding:0 9px;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font:inherit;font-size:12px;color:#1e293b}
+.pg-two{display:flex;gap:8px}
+.pg-two div{flex:1;padding:7px 10px 8px;border:1px solid #e2e8f0;border-radius:7px;font-size:11px;color:#64748b}
+.pg-two b{display:block;margin-top:3px;font-size:18px;color:#1e293b;font-variant-numeric:tabular-nums}
+.pg-two .bad b{color:#b91c1c}
+.pg-row{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:30px;padding:4px 7px 4px 9px;border:1px solid #e2e8f0;border-radius:5px;background:#f9fafb;font:inherit;font-size:12px;color:#1e293b;text-align:left;cursor:pointer}
+.pg-row:hover{background:#eff6ff;border-color:#93c5fd}
+.pg-row span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-row i{flex:none;padding:2px 7px;border-radius:3px;background:#dbeafe;font-style:normal;font-size:11px;font-weight:700;color:#1e40af}
+.pg-row .late{background:#fee2e2;color:#991b1b}
+.pg-none{font-size:12px;color:#64748b}
+.pg-set{text-align:center}
+#pane-progress .gchk{display:flex;align-items:center;gap:6px;font-size:12px;color:#1e293b;cursor:pointer}
+#pane-progress .gchk input{margin:0}
+#pg-now{align-self:flex-start}
 #gantt-key-pad{position:absolute;left:0;width:1px;height:1px;pointer-events:none}
 #gantt-move-modal{background:transparent}
 #gantt-move-modal .dlg-box{position:absolute;box-shadow:0 8px 30px rgba(15,23,42,.32)}
@@ -3669,7 +3687,7 @@ function changeDiagramType(newType){   // v7.07以降は未使用（図種切替
 //   （フロー図で「表示」を押すとマインドマップ専用の欄が出てしまう）。rsbHidden は隠す操作の有無だけを
 //   持ち、実表示は毎回ここで導出する。保存も履歴も対象外＝常に「表示」で起動（メニューバーと同じ扱い）。
 let rsbHidden=false;
-let ui={side:true,pane:'shape',dock:'',dockW:300,sheetH:240,mini:true,palName:false,palGantt:true,keepAuto:true,ganttCrit:true,use:{}};   // v9.1.0: 画面の見え方（中身と決まりは「画面の枠組み」の節）
+let ui={side:true,pane:'shape',dock:'',dockW:300,sheetH:240,mini:true,palName:false,palGantt:true,keepAuto:true,ganttCrit:true,ganttToday:true,ganttPlan:true,use:{}};   // v9.1.0: 画面の見え方（中身と決まりは「画面の枠組み」の節）
 function syncRightSidebar(){
   // v9.1.0: 右側の欄（#dock）の［リザーブ］。マインドマップを開いたとき、ほかの欄を表示していなければ開く（人が閉じていれば開かない）
   if(S.diagramType==='mindmap'){ if(!rsbHidden&&!ui.dock) ui.dock='reserve'; } else if(ui.dock==='reserve') ui.dock='';
@@ -12682,6 +12700,7 @@ function duplicateNodes(ids){
     // グループは複製側で新IDに振り直し（原本グループに混入させない／コピー内では同一グループを維持）
     if(c.groupId){ if(!gidMap[c.groupId])gidMap[c.groupId]=uid(); c.groupId=gidMap[c.groupId]; }
     if(c.flowId){ if(!fidMap[c.flowId])fidMap[c.flowId]=uid(); c.flowId=fidMap[c.flowId]; }   // v8.27: ステップ図も複製側で新IDに（番号を原本と共有しない）
+    delete c.plan;   // v9.2.0: 複製したタスクは、当初計画にないタスクとして扱う
     S.nodes.push(c);
   });
   // コピー対象どうしを結ぶエッジも複製
@@ -13014,6 +13033,7 @@ function pasteNodesPlaced(pc,px,py){
     c.id=uid(); idMap[o.id]=c.id;
     if(c.groupId){ if(!gidMap[c.groupId])gidMap[c.groupId]=uid(); c.groupId=gidMap[c.groupId]; }
     if(c.flowId){ if(!fidMap[c.flowId])fidMap[c.flowId]=uid(); c.flowId=fidMap[c.flowId]; }
+    delete c.plan;   // v9.2.0: 複製したタスクは、当初計画にないタスクとして扱う
     if(typeof c.x==='number')c.x+=dx;
     if(typeof c.y==='number')c.y+=dy;
     added.push(c);
@@ -17711,6 +17731,14 @@ const SAN_COLORS=new Set(['bg','hd','color','stroke','fill','textColor']);
 const SAN_NUMS=new Set(['x','y','w','h','sw','fillT','strokeT','progress','row','fontSize','noteFontSize','thick','colWidth','cols','mainPos','crossX','crossW','nameW','descW','assigneeW','visibleUnits','min','count']);
 const SAN_TEXTS=new Set(['text','note','label','name','title','role','value','desc','assignee','fromLabel','toLabel','r3Label','r4Label','system','docs','who']);
 const SAN_BAD=/[<>"'`&\\]/g, SAN_COLOR_OK=/^(#[0-9a-f]{3,8}|[a-z]{3,25}|(rgb|hsl)a?\([\d\s.,%\/-]+\))$/i, SAN_DEPTH=10;
+const SAN_DATE_OK=/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?)?$/;
+// v9.2.0: ガントの当初計画。日付の形でないものは捨て、start・end のほかの項目も残さない
+function sanGanttPlan(n){
+  if(!n||n.plan===undefined) return;
+  const p=n.plan, ok=v=>typeof v==='string'&&SAN_DATE_OK.test(v);
+  if(!p||typeof p!=='object'||Array.isArray(p)||!ok(p.start)){ delete n.plan; return; }
+  n.plan={start:p.start,...(ok(p.end)?{end:p.end}:{})};
+}
 function sanitizeDoc(st){
   const walk=(o,d)=>{
     if(Array.isArray(o)){ for(let i=0;i<o.length;i++){ if(o[i]&&typeof o[i]==='object'){ if(d>=SAN_DEPTH) o[i]=null; else walk(o[i],d+1); } } return; }
@@ -17738,6 +17766,8 @@ function sanitizeDoc(st){
   }
   (Array.isArray(st.lanes)?st.lanes:[]).forEach(l=>{ if(typeof l.name!=='string') l.name=''; if(!(l.w>0)) l.w=220; if(!l.bg) l.bg='#f8fafc'; if(!l.hd) l.hd='#334155'; });
   if(st.gantt!=null){ if(typeof st.gantt!=='object'||Array.isArray(st.gantt)) st.gantt=null; else walk(st.gantt,0); }
+  (Array.isArray(st.nodes)?st.nodes:[]).forEach(sanGanttPlan);
+  if(st.gantt&&st.gantt.planDate!==undefined&&(typeof st.gantt.planDate!=='string'||!SAN_DATE_OK.test(st.gantt.planDate))) delete st.gantt.planDate;
   if(st.diagramType!=null&&!(typeof st.diagramType==='string'&&Object.prototype.hasOwnProperty.call(DIAGRAM_TYPES,st.diagramType))) st.diagramType='swimlane';
   if(st.orientation!=null&&st.orientation!=='horizontal') st.orientation='vertical';
   if(st.mindLayout!=null&&st.mindLayout!=='tree') st.mindLayout='radial';
@@ -20001,6 +20031,7 @@ const MDM_NODE_PROPS={
   thick:'複数レーン系: 帯の厚み', fromLid:'複数レーン系: 開始レーン', toLid:'複数レーン系: 終了レーン', cuts:'グループ枠の切り欠き',
   startDate:'ガント: 開始日 YYYY-MM-DD（時の目盛りは YYYY-MM-DDTHH:00）', endDate:'ガント: 終了日', date:'ガント: マイルストーンの日付',
   progress:'ガント: 進捗 0〜100', row:'ガント: 行の順（0 から）', phaseId:'ガント: 所属フェーズの id', assignee:'ガント: 担当', desc:'ガント: 概要',
+  plan:'ガント: 当初計画の日程 {start:"YYYY-MM-DD",end:"YYYY-MM-DD"}（マイルストーンは start だけ。全部のタスクにまとめて設定する時は gantt.setPlan）',
   cells:'ガント: 追加列の本文 {列id:{r3:{v},r4:{v}}}', status:'マインドマップ: agreed / open / objection', importance:'マインドマップ: high / mid / low',
   confidence:'マインドマップ: high / mid / low', effort:'マインドマップ: high / mid / low', collapsed:'マインドマップ: 折り畳み', branchIdx:'マインドマップ: 枝の色の番号',
   abstract:'UML: 抽象クラス', lifelineId:'シーケンス: 活性区間が乗るライフライン', suspensions:'シーケンス: 活性区間の中断',
@@ -20998,7 +21029,7 @@ async function clApply(cmds){
 }
 // 前後の図を比べて「反映内容」を作る
 const CL_KEYNAME={text:'文字',note:'説明',sections:'区画',color:'色',stroke:'色',lid:'レーン',fromLid:'レーン',toLid:'レーン',w:'大きさ',h:'大きさ',thick:'大きさ',crossW:'大きさ',type:'種類',dashed:'点線',
-  fontSize:'文字の大きさ',noteFontSize:'文字の大きさ',textAlign:'文字の揃え',noteAlign:'文字の揃え',startDate:'開始日',endDate:'終了日',date:'日付',progress:'進捗',phaseId:'フェーズ',row:'並び順',assignee:'担当',desc:'概要',
+  fontSize:'文字の大きさ',noteFontSize:'文字の大きさ',textAlign:'文字の揃え',noteAlign:'文字の揃え',startDate:'開始日',endDate:'終了日',date:'日付',progress:'進捗',plan:'当初計画',phaseId:'フェーズ',row:'並び順',assignee:'担当',desc:'概要',
   cells:'追加列の本文',groupId:'グループ化',parentId:'親',label:'文字',fromLabel:'始点側の文字',toLabel:'終点側の文字',from:'始点',to:'終点',name:'名前',bg:'色',hd:'色',status:'状態',importance:'重要度',confidence:'確度',effort:'工数',cuts:'切り欠き'};
 const CL_GEO=new Set(['x','y','mainPos','crossX','cx','cy']), CL_AUTO=new Set(['manualW','manualH','manualCrossMin','flowId','flowKind','branchIdx']);
 function clDiff(a,b,replaced){
@@ -21791,12 +21822,12 @@ const UI_KEY='mdm-ui', UI_PANES={file:'ファイル',backup:'自動バックア�
 const UI_DOCK_MIN=260, UI_DOCK_MAX=560;
 const uiEl=id=>document.getElementById(id);
 const uiIcon=n=>'<svg class="ic" aria-hidden="true"><use href="#i-'+n+'"/></svg>';
-function uiSave(){ try{ localStorage.setItem(UI_KEY,JSON.stringify({side:ui.side,pane:ui.pane,dock:ui.dock==='reserve'?'':ui.dock,dockW:ui.dockW,sheetH:ui.sheetH,mini:ui.mini,palName:ui.palName,palGantt:ui.palGantt,keepAuto:ui.keepAuto,ganttCrit:ui.ganttCrit,use:ui.use})); }catch(e){} }
+function uiSave(){ try{ localStorage.setItem(UI_KEY,JSON.stringify({side:ui.side,pane:ui.pane,dock:ui.dock==='reserve'?'':ui.dock,dockW:ui.dockW,sheetH:ui.sheetH,mini:ui.mini,palName:ui.palName,palGantt:ui.palGantt,keepAuto:ui.keepAuto,ganttCrit:ui.ganttCrit,ganttToday:ui.ganttToday,ganttPlan:ui.ganttPlan,use:ui.use})); }catch(e){} }
 function uiLoad(){
   let o=null; try{ o=JSON.parse(localStorage.getItem(UI_KEY)||'null'); }catch(e){}
   if(!o||typeof o!=='object') return;
   if(typeof o.side==='boolean') ui.side=o.side;
-  ['mini','palName','palGantt','ganttCrit','keepAuto'].forEach(k=>{ if(typeof o[k]==='boolean') ui[k]=o[k]; });
+  ['mini','palName','palGantt','ganttCrit','keepAuto','ganttToday','ganttPlan'].forEach(k=>{ if(typeof o[k]==='boolean') ui[k]=o[k]; });
   Object.keys(PAL_OFTEN).forEach(t=>{ const u=o.use&&o.use[t]; if(u) DIAGRAM_TYPES[t].palette.forEach(k=>{ if(Number.isFinite(u[k])) (ui.use[t]=ui.use[t]||{})[k]=u[k]; }); });
   if(typeof o.pane==='string'&&Object.hasOwn(UI_PANES,o.pane)) ui.pane=o.pane;
   if(o.dock==='fmt'||o.dock==='claude') ui.dock=o.dock;
@@ -23488,16 +23519,18 @@ function ganttDateBox(n,d){
   const q=Math.max(x+4,ganttDateToX(hour?ganttEndOf(v):ganttAddUnit(ganttEndOf(v),1,'day'))), a=Math.max(l,x), b=Math.min(r,q);
   return b-a<1?null:{x:a,y,w:b-a,h};
 }
-const GANTT_KEY={crit:'遅れると完了日が延びるタスク（クリティカルパス）',old:'移動前の日程'};
+const GANTT_KEY={crit:'遅れると完了日が延びるタスク（クリティカルパス）',old:'移動前の日程',plan:'当初計画',today:'今日の線',base:'基準日の線'};
 function ganttMarks(root){
+  document.querySelectorAll('g.gm-now').forEach(x=>x.remove());   // 時間軸ヘッダーのレイヤに足した札（g-mark の外にあるので自分で消す）
   if(S.diagramType!=='gantt'){ ganttKeyDraw([]); return; }
   uiEl('gantt-crit').checked=ui.ganttCrit;
   const key=new Set(), crit=ui.ganttCrit?ganttPvWith(ganttCritical):new Set(), rows=S.nodes.filter(n=>ganttIsRowNode(n.type));
   ganttPvWith(()=>ganttEachBand(dy=>{
     const g=e('g',{transform:'translate(0,'+dy+')'}); root.appendChild(g);
-    rows.forEach(n=>{ const r=crit.has(n.id)&&ganttDateBox(n,n); if(r){ key.add('crit'); g.appendChild(e('rect',{class:'gm-crit','data-id':n.id,x:r.x,y:r.y+r.h+3,width:Math.max(8,r.w),height:4,rx:2,fill:'#dc2626'})); } });
-    if(_ganttMv) ganttMoveDraw(g,key);
+    rows.forEach(n=>{ ganttPlanDraw(g,n,crit.has(n.id),key); const r=crit.has(n.id)&&ganttDateBox(n,n); if(r){ key.add('crit'); g.appendChild(e('rect',{class:'gm-crit','data-id':n.id,x:r.x,y:r.y+r.h+3,width:Math.max(8,r.w),height:4,rx:2,fill:'#dc2626'})); } });
+    ganttNowDraw(g,key); if(_ganttMv) ganttMoveDraw(g,key);
   }));
+  if(paneShown('progress')) ganttPvWith(()=>ganttLateDraw(root,rows));
   ganttKeyDraw(Object.keys(GANTT_KEY).filter(k=>key.has(k)));
 }
 function ganttMoveDraw(g,key){
@@ -23521,6 +23554,104 @@ function ganttKeyDraw(items){
 }
 marks.set('gantt',{draw:ganttMarks});
 uiFollowers.push(()=>{ if(_ganttMv&&(S.diagramType!=='gantt'||S.hist[S.hi]!==_ganttMv.hi)) _ganttMv.close(); });   // 表示している間に図が変わった時（AI の命令など）は閉じる
+// ── v9.2.0: 進捗確認 ──
+//   日数は暦日（時の目盛りは時間）で数え、休工期間は除く。予定は、基準日の前日までに終えているはずの日数＝当日ぶんは遅れに数えない。
+//   当初計画のあるタスクは、当初計画の日程で予定を計算する。マイルストーンは進捗率を持たないため、当初計画からの延期だけを見る
+let _pgBase='', _pgSig='';   // 基準日（空＝今日）・欄に表示中の内容
+const GANTT_SOON_DAYS=14;
+const ganttNow=()=>ganttFmt(new Date(),S.gantt.scale);
+const ganttBase=()=>paneShown('progress')&&_pgBase?ganttFmt(ganttParseDate(_pgBase),S.gantt.scale):ganttNow();   // 欄を閉じている間は、いつも今日
+const ganttIsNow=()=>ganttTick(ganttBase())===ganttTick(ganttNow());
+function ganttActive(n,a,b){   // a から b の前までの日数（休工期間を除く）
+  const off=ganttNormSuspensions(n).reduce((t,s)=>t+Math.max(0,Math.min(b,ganttTick(ganttAddUnit(s.end,1,'day')))-Math.max(a,ganttTick(s.start))),0);
+  return Math.max(0,b-a-off);
+}
+function ganttTaskState(n,base){
+  const cur=ganttSpan(n), p=n.plan, plan=p?ganttSpan({type:n.type,date:p.start,startDate:p.start,endDate:p.end}):null, b=ganttTick(base), slip=plan?cur.e-plan.e:0;
+  if(cur.m) return {all:0,due:0,did:0,late:cur.e>=b?Math.max(0,slip):0,start:cur.s};
+  const q=plan||cur, end=q.e+(ganttHourly()?0:1), all=Math.max(1,ganttActive(n,q.s,end)), due=ganttActive(n,q.s,Math.max(q.s,Math.min(b,end))), did=all*Math.max(0,Math.min(100,+n.progress||0))/100;
+  return {all,due,did,late:did>=all?0:Math.max(0,slip,b-q.e,Math.floor(due-did+1e-9)),start:cur.s};
+}
+function ganttProgress(base){
+  const rows=ganttRowIds().map(id=>S.nodes.find(n=>n.id===id)).map(n=>({n,s:ganttTaskState(n,base)})), b=ganttTick(base), last=b+GANTT_SOON_DAYS*(ganttHourly()?24:1);
+  const sum=k=>rows.reduce((t,x)=>t+x.s[k],0), all=sum('all'), pct=v=>all?Math.round(v/all*100):null, item=(x,more)=>({id:x.n.id,name:x.n.text||'',...more});
+  return {date:base,planned:pct(sum('due')),actual:pct(sum('did')),unit:ganttHourly()?'時間':'日',late:rows.filter(x=>x.s.late>0).map(x=>item(x,{delay:x.s.late})),
+    soon:rows.filter(x=>!x.s.did&&x.s.start>=b&&x.s.start<=last).sort((x,y)=>x.s.start-y.s.start).map(x=>item(x,{date:ganttStartOf(x.n)})),
+    plan:{count:rows.filter(x=>x.n.plan).length,date:S.gantt.planDate||''}};
+}
+mdmDef('gantt.progress',{title:'進捗確認',description:'基準日の時点の、全体の予定と実績（期間で重み付けした %）・遅れているタスク（delay＝遅れの日数。unit が「時間」の時は時間数）・2 週間以内に開始するタスクを返します。予定は基準日の前日までの割合です。遅れは、進捗率の不足分・終了日の超過・当初計画からの延期のうち、最も大きい日数です。当初計画がある時は、予定を当初計画の日程で計算します。図は変えません',
+  mutates:false,params:mdmP({date:_mS('基準日 YYYY-MM-DD（時の目盛りは YYYY-MM-DDTHH:00。省くと今日）')}),
+  run:a=>{ mdmNeed('gantt'); if(a.date!=null&&!SAN_DATE_OK.test(a.date)) throw mdmErr('date は YYYY-MM-DD の形で指定してください'); return ganttProgress(a.date||ganttNow()); }});
+mdmDef('gantt.setPlan',{title:'当初計画の設定',description:'今のタスク・マイルストーンの日程を、当初計画として記録します（すでにある当初計画は置き換え）。ids で対象を絞れます。clear:true で当初計画を消します',
+  mutates:true,params:mdmP({ids:_mIds('対象のタスク・マイルストーンの id（省くと全部）'),clear:_mB('true で当初計画を消す')}),
+  run:a=>{ mdmNeed('gantt');
+    const ns=(a.ids||ganttRowIds()).map(mdmNode); ns.forEach(n=>{ if(!ganttIsRowNode(n.type)) throw mdmErr('タスクかマイルストーンの id を指定してください: '+n.id); });
+    if(!a.clear&&!ns.length) throw mdmErr('当初計画に設定するタスクがありません');
+    ns.forEach(n=>{ if(a.clear) delete n.plan; else n.plan=n.type==='gantt_milestone'?{start:ganttStartOf(n)}:{start:ganttStartOf(n),end:ganttEndOf(n)}; });
+    if(!a.clear) S.gantt.planDate=ganttFmtDate(new Date()); else if(!S.nodes.some(n=>n.plan)) delete S.gantt.planDate;
+    return {count:ns.length,planDate:S.gantt.planDate||null}; }});
+async function ganttPlanSet(){
+  const go=async()=>{ const r=await uiRun('gantt.setPlan',{}); if(r.ok) hint('現在の日程を当初計画に設定しました（Ctrl+Z で、設定する前に戻ります）'); }, was=S.gantt.planDate;
+  if(!S.nodes.some(n=>n.plan)){ await go(); return; }
+  dlgOpen({id:'gantt-plan',title:'当初計画の設定',w:380,focus:1,body:(was?ganttDispDate(was)+'に設定した当初計画':'設定済みの当初計画')+'を、現在の日程に置き換えますか。',buttons:[{label:'置き換え',pri:true,run:go},{label:'キャンセル'}]});
+}
+async function ganttPlanClear(){ const r=await uiRun('gantt.setPlan',{clear:true}); if(r.ok) hint('当初計画を削除しました（Ctrl+Z で、削除する前に戻ります）'); }
+// 基準日の入力欄は作り直さない（日付を入力している途中で、入力位置が失われるため）
+function progressHead(){
+  const set=v=>{ const x=ganttNormInput(v,ganttHourly()); _pgBase=x&&ganttTick(x)!==ganttTick(ganttNow())?x:''; progressDraw(); markDraw(); };
+  return [dom('div',{class:'ph'},'基準日',dom('span',{id:'pg-today'},'（今日）')),dom('div',{class:'gset-body'},dom('input',{id:'pg-base',class:'pg-in','aria-label':'基準日',onchange:ev=>set(ev.target.value)}),dom('button',{id:'pg-now',class:'lk',onclick:()=>{ set(''); uiEl('pg-base').value=ganttInputVal(ganttBase(),ganttHourly()); }},'今日に戻す'))];
+}
+function progressDraw(){
+  if(S.diagramType!=='gantt'||!paneShown('progress')) return;
+  const box=uiEl('pane-progress'), hour=ganttHourly(), kind=hour?'datetime-local':'date'; if(!box.firstChild){ _pgSig=''; box.append(...progressHead(),dom('div',{id:'pg-body'})); }
+  const i=uiEl('pg-base'), v=ganttInputVal(ganttBase(),hour); if(i.type!==kind){ i.type=kind; i.step=hour?3600:1; } if(document.activeElement!==i&&i.value!==v) i.value=v;
+  const now=ganttIsNow(); uiEl('pg-now').style.display=now?'none':''; uiEl('pg-today').style.display=now?'':'none';
+  const r=ganttProgress(ganttBase()), sig=JSON.stringify([r,ui.ganttToday,ui.ganttPlan]); if(sig===_pgSig) return;
+  _pgSig=sig; const b=uiEl('pg-body'); redrawKeeping(b,()=>{ b.textContent=''; b.append(...progressBody(r)); });
+}
+function progressBody(r){
+  const pct=v=>v==null?'－':v+'%', none=t=>dom('div',{class:'pg-none'},t), body=(...k)=>dom('div',{class:'gset-body'},...k);
+  const row=(x,tag,cls)=>dom('button',{class:'pg-row','data-k':cls+x.id,'data-id':x.id,title:(x.name||'無題')+'（クリックで図中のタスクを表示）',onclick:()=>ganttShowRow(x.id)},dom('span',{},x.name||'無題'),dom('i',{class:cls},tag));
+  const chk=(k,text)=>dom('label',{class:'gchk'},dom('input',{type:'checkbox','data-k':k,checked:ui[k],onchange:ev=>{ ui[k]=ev.target.checked; uiSave(); progressDraw(); markDraw(); }}),' '+text);
+  return [dom('div',{class:'ph'},'全体'),body(dom('div',{class:'pg-two'},dom('div',{},'予定',dom('b',{},pct(r.planned))),dom('div',{class:r.actual<r.planned?'bad':''},'実績',dom('b',{},pct(r.actual))))),
+    dom('div',{class:'ph'},'遅延 '+r.late.length+' 件'),body(r.late.length?r.late.map(x=>row(x,x.delay+' '+r.unit+'遅れ','late')):none('遅れているタスクはありません')),
+    dom('div',{class:'ph'},'2 週間以内に開始 '+r.soon.length+' 件'),body(r.soon.length?r.soon.map(x=>row(x,ganttMd(x.date),'soon')):none('開始するタスクはありません')),
+    dom('div',{class:'ph'},'当初計画'),body(none(r.plan.count?(r.plan.date?ganttDispDate(r.plan.date)+'に設定':'設定済み'):'設定していません'),
+      dom('button',{class:'sbtn pg-set','data-k':'set',onclick:ganttPlanSet},'現在の日程を当初計画に設定'),r.plan.count?dom('button',{class:'sbtn pg-set','data-k':'clear',onclick:ganttPlanClear},'当初計画を削除'):null),
+    dom('div',{class:'ph'},'図の表示'),body(chk('ganttToday','今日の線'),chk('ganttPlan','当初計画')),
+    dom('div',{class:'pnote'},'遅れは、進捗率の不足分・終了日の超過・当初計画からの延期のうち、最も大きい日数です。予定は基準日の前日までの割合で、当初計画がある時は当初計画の日程で計算します。')];
+}
+// 一覧で押したタスクを選択して、画面の中央に出す。折り返し表示では最初に出る段、時間軸の範囲の外にある時は行だけを合わせる
+function ganttShowRow(id){
+  const n=S.nodes.find(x=>x.id===id); if(!n) return;
+  S.sel=[id]; render(); let r=null;
+  ganttEachBand(dy=>{ const b=r?null:ganttDateBox(n,n); if(b) r={...b,y:b.y+dy}; });
+  if(r){ centerOnRect(r); return; }
+  const s=ganttSlotOf(id), w=uiEl('canvas-wrap'); if(s) w.scrollTop=Math.max(0,s.top+s.height/2-w.clientHeight/2);
+  hint('「'+(n.text||'無題')+'」の日程は、工程表の表示期間外です');
+}
+// 当初計画。クリティカルパスの赤線も出るタスクでは、赤線の下にずらす
+function ganttPlanDraw(g,n,crit,key){
+  if(!ui.ganttPlan||!n.plan) return;
+  const s=ganttSlotOf(n.id), r=ganttDateBox(n,{date:n.plan.start,startDate:n.plan.start,endDate:n.plan.end}); if(!r) return;
+  const y=r.y+r.h+(crit?9:4); key.add('plan');
+  g.appendChild(e('rect',{class:'gm-plan','data-id':n.id,x:r.x,y,width:Math.max(6,r.w),height:Math.max(3,Math.min(7,s.top+s.height-1-y)),rx:3,fill:'#94a3b8'}));
+}
+// 今日（基準日）の線。時間軸ヘッダーの中の線と札は、固定表示ではヘッダーのレイヤに描く（g-mark はヘッダーの下に隠れる）。折り返し表示は段ごとに g-mark に描く
+function ganttNowDraw(g,key){
+  if(!ui.ganttToday) return;
+  const base=ganttBase(), d=ganttParseDate(base), hour=ganttHourly(), x=(ganttDateToX(base)+ganttDateToX(ganttAddUnit(base,1,hour?'hour':'day')))/2, L=ganttLeftW(), R=ganttRightEdge(); if(x<L||x>R) return;
+  const top=ganttBodyTop(), now=ganttIsNow(), text=(now?'今日 ':'基準日 ')+(d.getMonth()+1)+'/'+d.getDate()+(hour?' '+d.getHours()+'時':''), w=textW(text,11)+14, y=Math.max(2,top-GANTT_HEADER_H-11), line=(y1,y2)=>e('line',{class:'gm-now',x1:x,y1,x2:x,y2,stroke:'#dc2626','stroke-width':2.4});
+  g.appendChild(line(top,ganttStripBottom())); if(paneShown('progress')) key.add(now?'today':'base');
+  const h=e('g',{class:'gm-now ui-only ui-dyn','pointer-events':'none'}); h.appendChild(line(y+18,top)); markTag(h,Math.max(L,Math.min(x-w/2,R-w)),y+18,text,'#dc2626',1); (ganttStickyOn()?uiEl('g-gantt-top'):g).appendChild(h);
+}
+// 遅れの札。折り返し表示では、バーが最後に出る段だけに付ける
+function ganttLateDraw(root,rows){
+  const r=ganttProgress(ganttBase()), late=new Map(r.late.map(x=>[x.id,x.delay+' '+r.unit+'遅れ'])), at=new Map();
+  ganttEachBand(dy=>rows.forEach(n=>{ const b=late.has(n.id)&&ganttDateBox(n,n); if(b) at.set(n.id,{x:b.x+b.w+8,y:b.y+b.h/2+dy,max:ganttRightEdge()}); }));
+  at.forEach((p,id)=>{ const g=e('g',{class:'gm-late','data-id':id}), w=textW(late.get(id),11)+14; markTag(g,Math.min(p.x,p.max-w-2),p.y+9,late.get(id),'#dc2626',1); root.appendChild(g); });
+}
+uiFollowers.push(progressDraw);
 // ── 印刷設定の窓 ──
 function openPrintSet(){ uiEl('print-pop').style.display=''; syncPrintPaperUI(); quickSync(); }
 function closePrintSet(){ uiEl('print-pop').style.display='none'; if(S.pbPreview) togglePageBreakPrev(); quickSync(); }
