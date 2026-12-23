@@ -21081,7 +21081,7 @@ async function clApply(cmds){
 // 前後の図を比べて「反映内容」を作る
 const CL_KEYNAME={text:'文字',note:'説明',sections:'区画',color:'色',stroke:'色',lid:'レーン',fromLid:'レーン',toLid:'レーン',w:'大きさ',h:'大きさ',thick:'大きさ',crossW:'大きさ',type:'種類',dashed:'点線',
   fontSize:'文字の大きさ',noteFontSize:'文字の大きさ',textAlign:'文字の揃え',noteAlign:'文字の揃え',startDate:'開始日',endDate:'終了日',date:'日付',progress:'進捗',plan:'当初計画',phaseId:'フェーズ',row:'並び順',assignee:'担当',desc:'概要',
-  cells:'追加列の本文',groupId:'グループ化',parentId:'親',label:'文字',fromLabel:'始点側の文字',toLabel:'終点側の文字',from:'始点',to:'終点',name:'名前',bg:'色',hd:'色',status:'状態',importance:'重要度',confidence:'確度',effort:'工数',cuts:'切り欠き',dept:'部門',task:'担当・期限・優先度'};
+  cells:'追加列の本文',groupId:'グループ化',parentId:'親',label:'文字',fromLabel:'始点側の文字',toLabel:'終点側の文字',from:'始点',to:'終点',name:'名前',bg:'色',hd:'色',status:'状態',importance:'重要度',confidence:'確度',effort:'工数',cuts:'切り欠き',info:'工程情報',dept:'部門',task:'担当・期限・優先度'};
 const CL_GEO=new Set(['x','y','mainPos','crossX','cx','cy']), CL_AUTO=new Set(['manualW','manualH','manualCrossMin','flowId','flowKind','branchIdx']);
 function clDiff(a,b,replaced){
   const out=[];
