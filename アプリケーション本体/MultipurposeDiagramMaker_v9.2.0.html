@@ -132,6 +132,10 @@ Python の例（ほかの言語でも同じ手順です）:
   org_node_plain text に 1 行（氏名など）
   supplement（orgchart）  text に職務などの文（改行は \n）。ノード（from）→補足情報（to）の線でつなぐ。
                    箇条書きは "textAlign":"left" で左揃え、幅は manualW で決める（例 "manualW":300）
+  工程（swimlane の rect など）  info に工程情報を書ける（工程一覧表と業務手順書に使う。わかる項目だけ）:
+                   "info":{"min":10,"count":120,"system":"販売管理システム","docs":"注文書","note":"備考"}（min＝1 件の作業時間・分、count＝1 か月の件数）
+  org_node・org_node_plain  部門は "dept":"総務部"（部門枠や部署のノードから読み取れないときだけ）
+  mind_action（対策）  担当・期限・優先度は "task":{"who":"総務課","due":"2026-04-30","pri":"high"}（pri は high・mid・low）
   mind_topic・mind_action・mind_note  次の属性を付けられる:
                    status（"agreed" 合意済／"open" 未決／"objection" 反対あり）、
                    importance（重要度）・confidence（確信度）・effort（工数）はそれぞれ "high"／"mid"／"low"
@@ -162,6 +166,7 @@ Python の例（ほかの言語でも同じ手順です）:
 - gantt_task（タスク）: text＝タスク名、startDate・endDate＝開始日と終了日（"YYYY-MM-DD"・終了日もその日を含む）、
   phaseId＝フェーズの id、progress＝進捗（0〜100）、desc＝概要、assignee＝担当。
   color と stroke でバーの色（例 塗り "#dcfce7"・枠 "#16a34a" で緑）。仕上げを使い色を省くと、フェーズの色が付く。
+  当初計画（最初に決めた日程）を残すときは "plan":{"start":"YYYY-MM-DD","end":"YYYY-MM-DD"}（gantt.planDate に設定した日も書く）。
 - gantt_milestone（マイルストーン）: text、date（"YYYY-MM-DD"）、phaseId。色を書かなければオレンジのひし形
   （仕上げでもフェーズの色は付かない。変えるなら color と stroke を書く）。
 - 依存の矢印: edges に {"from":"t1","to":"t2","depType":"FS"}。
