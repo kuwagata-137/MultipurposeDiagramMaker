@@ -1,9 +1,9 @@
-# MultipurposeDiagramMaker — AI連携仕様書（v9.1.0）
+# MultipurposeDiagramMaker — AI連携仕様書（v9.1.1）
 
 AI（Claude など）がアプリのすべての機能を使えるようにする仕組みの仕様です。アプリ本体の中の**命令の登録簿 `window.MDM`** と、
 それを外から呼ぶ **MCP サーバー（`MCPサーバー/`）** の 2 つでできています。
 
-- 対象: `アプリケーション本体/MultipurposeDiagramMaker_v9.1.0.html`（`MDM` の区画は末尾の `init();` の直前・`mdmDef` で引く）と `MCPサーバー/`
+- 対象: `アプリケーション本体/MultipurposeDiagramMaker_v9.1.1.html`（`MDM` の区画は末尾の `init();` の直前・`mdmDef` で引く）と `MCPサーバー/`
 - 決めた経緯（why）は `開発資料/開発記録/開発記録_v9.txt`、運用の決まりは `開発資料/運用ルール.txt`
 
 ---
@@ -232,7 +232,7 @@ html版は、オフラインで使う HTML（Claude は使う人の API キー�
 |---|---|---|
 | 足すもの | 検索用の説明・使う権限（`full-access`）・共有ボタン・要素の印 | マニフェスト・オフライン用の `sw.js`・処理と通信先の制限（CSP。アプリに最初から書いてある処理だけをハッシュで許可し、通信先は api.anthropic.com だけ） |
 | 宣言する機能 | `sample`（画像つき）・`desktop`・`downloads`・`ui`・`db`・`user`（v9.1.0 から。Claudeメモリの保存先） | なし |
-| 保存 | インストールした窓＝`desktop.fs`（場所はページの中の `fsDialog` で選ぶ）／それ以外＝`downloads.save` | HTML ファイルと同じ |
+| 保存 | インストールした窓＝`desktop.fs`（場所は `hostPick`＝Windows の選択画面で選ぶ。`desktop.childProcess.spawn` で PowerShell を起動し、`SaveFileDialog`・`OpenFileDialog` を開く。開けないときと Windows 以外は、ページの中の `fsDialog`。v9.1.1）／それ以外＝`downloads.save` | HTML ファイルと同じ |
 | 印刷 | 印刷用の HTML を作る。インストールした窓ではブラウザで開く | HTML ファイルと同じ |
 | 下書き | 保存していない変更を 3 秒ごとにブラウザの中へ控え、次に開いたとき「続きを開く」を出す。保存したら消す | 同じ |
 

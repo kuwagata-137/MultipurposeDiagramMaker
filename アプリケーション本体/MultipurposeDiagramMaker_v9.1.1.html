@@ -258,7 +258,7 @@ Python の例（ほかの言語でも同じ手順です）:
 
 ===== AI作図の手引き ここまで ===== -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MultipurposeDiagramMaker v9.1.0</title>
+<title>MultipurposeDiagramMaker v9.1.1</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI','Helvetica Neue',sans-serif;background:#e2e8f0;display:flex;flex-direction:column;height:100vh;overflow:hidden;user-select:none}
@@ -999,7 +999,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 html[data-host] #grp-ai{display:none}   /* 「AI連携」はこのパソコンの MCP サーバーへつなぐので、Claude版と https に置いた html版では出さない */
 #btn-nm-draft{margin-top:16px;width:100%;padding:11px 14px;border-radius:9px;border:1.5px solid #d97706;background:#fffbeb;color:#92400e;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
 #btn-nm-draft:hover{background:#fef3c7}
-#fs-modal{position:fixed;inset:0;z-index:4200;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.6)}
+#fs-modal,#pick-wait{position:fixed;inset:0;z-index:4200;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.6)}
 .fs-box{background:#fff;border-radius:12px;padding:20px 22px;width:min(620px,94%);max-height:88vh;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 48px rgba(0,0,0,.28);color:#1e293b;font-size:13px}
 .fs-title{font-size:15px;font-weight:700}
 .fs-places{display:flex;flex-wrap:wrap;gap:6px}
@@ -1014,6 +1014,7 @@ html[data-host] #grp-ai{display:none}   /* 「AI連携」はこのパソコン�
 .fs-time{margin-left:auto;font-size:11px;color:#64748b;white-space:nowrap;padding-left:10px}
 .fs-none{padding:12px;color:#64748b}
 .fs-msg{color:#b45309;font-size:12px;min-height:17px}
+.fs-note{color:#475569;font-size:12px}
 .fs-foot{display:flex;gap:8px;justify-content:flex-end}
 .fs-foot button{padding:8px 20px;border-radius:6px;font-family:inherit;font-size:13px;cursor:pointer;border:1px solid #cbd5e1;background:#f8fafc;color:#334155}
 .fs-foot .btn-primary{background:#2563eb;color:#fff;border-color:#2563eb;font-weight:600}
@@ -1252,7 +1253,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <div class="gset-body"><button type="button" class="sbtn" id="btn-ai-link" onclick="toggleAiLink()" title="AI（Claude などの MCP クライアント）がこの図を編集できるようにします。押している間だけ、このパソコンの中（127.0.0.1）の MCP サーバーへつなぎます"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>AI連携<span class="ai-state"></span></button></div>
       </div>
       <div class="gset-body" id="grp-install"><button type="button" class="sbtn" id="btn-install" style="display:none" title="自分の窓とアイコンを持つアプリとして、このパソコンに入れます"></button></div>
-      <div class="pnote" id="app-title-text">MultipurposeDiagramMaker v9.1.0</div>
+      <div class="pnote" id="app-title-text">MultipurposeDiagramMaker v9.1.1</div>
     </div>
     <div class="npane" data-pane="shape">
       <div id="palette"></div>
@@ -2003,7 +2004,7 @@ const LC=[
 const VIRTUAL_LANE={id:'__virtual__',name:'',bg:'#f8fafc',hd:'#e2e8f0',w:800};
 // v8.14: このアプリの版番号。保存データに入れておき、読み込んだファイルが古い版で
 //   作られたものかを判断する（古ければ接続線の経路を今の仕組みで引き直す）。
-const APP_VER='9.1.0';
+const APP_VER='9.1.1';
 
 // v8.18: 点線スタイル。省略可能な工程（条件により実施しない処理）を点線の枠・線で表す業務フロー記法のため、
 //   ノード n.dashed / エッジ ed.dashed（true のみ保持・実線はキー削除＝fontSize と同じ流儀）。
@@ -21770,7 +21771,7 @@ function uiCleanClone(r){
 //  v9.0.0: 配布の形（HOST）＝同じ HTML を 3 つの形で配る（作り方は 配布/作成ツール/build.js）
 //   file  … これまでどおりの HTML ファイル 1 つ（MCP サーバーが 127.0.0.1 で配るものも同じ）
 //   claude… Claude のアーティファクト（Claude版）。枠の中では保存画面・印刷の窓・ダウンロードが塞がれているので、Claude の仕組みを通す:
-//           Claude デスクトップアプリからインストールした窓＝desktop.fs でファイルを直接読み書き（場所を選ぶ画面はこのページの中に作る）／
+//           Claude デスクトップアプリからインストールした窓＝desktop.fs でファイルを直接読み書き（場所は hostPick＝Windows の選択画面で選ぶ）／
 //           それ以外＝downloads.save（ユーザーの確認つきのダウンロード）
 //   web   … https に置いた html版（Web アプリ）。保存・印刷は HTML ファイルと同じ仕組みがそのまま使える。違いはインストールと下書きだけ
 //   どの形でも、保存した図は「file の HTML」になる（hostPageHtml が配布用の印を外す）
@@ -21810,7 +21811,7 @@ async function hostDownload(blob,name){
   try{
     const fs=await hostFs();
     if(fs){
-      const p=await fsDialog({mode:'save',name,title:'書き出す場所を選択',yes:'書き出す'}); if(!p){ hint('書き出しを中止しました'); return; }
+      const p=await hostPick({mode:'save',name,title:'書き出す場所を選択',yes:'書き出す'}); if(!p){ hint('書き出しを中止しました'); return; }
       await fs.writeFile(p,new Uint8Array(await blob.arrayBuffer())); toast('書き出しました','',p); hint('書き出しました: '+p); return;
     }
     const nm=await hostDownloadOnly(blob,name); hint('書き出しました: '+nm);
@@ -21823,7 +21824,7 @@ async function hostSaveDoc(as){
     if(fs){
       let p=as?'':host.path; const asked=!p;
       if(asked){
-        p=await fsDialog({mode:'save',name:name.replace(/[\\/:*?"<>|]/g,'_')+'.html',title:'図を保存する場所を選択',yes:'保存'});
+        p=await hostPick({mode:'save',name:name.replace(/[\\/:*?"<>|]/g,'_')+'.html',title:'図を保存する場所を選択',yes:'保存'});
         if(!p){ hint('保存を中止しました（変更は保存されていません）'); return; }
         S.docId=newDocId();
       }
@@ -21839,7 +21840,7 @@ async function hostSaveDoc(as){
 }
 async function hostOpenDoc(){
   const fs=await hostFs(); if(!fs){ document.getElementById('import-file').click(); return; }
-  const p=await fsDialog({mode:'open',title:'開く図を選択',yes:'開く'}); if(!p){ hint('読み込みを中止しました'); return; }
+  const p=await hostPick({mode:'open',title:'開く図を選択',yes:'開く'}); if(!p){ hint('読み込みを中止しました'); return; }
   try{
     if(!importStateFromHtml(await fs.readFile(p,'utf8'),true)) return;
     host.path=p; if(!S.docId) S.docId=newDocId(); markSaved(); hint('読み込みました: '+p+'（Ctrl+S でこのファイルに上書きします）');
@@ -21858,7 +21859,61 @@ async function hostPrint(){
   }catch(e){ if(e&&e.code==='declined'){ hint('印刷を中止しました'); return; } toast('印刷用のページを作れませんでした','ng',hostErr(e)); }
 }
 
-// ── ファイルを選ぶ画面（インストールした窓で使う。OS の選択画面を開く仕組みが無いため）──
+// ── ファイルを選ぶ画面（インストールした窓で使う）──
+// Claude の仕組み（desktop）には OS の選択画面を開く機能が無いので、Windows では PowerShell から標準の選択画面を開く（v9.1.1）。
+// 開けないとき（Windows 以外・起動を止められたとき）だけ、このページの中の画面 fsDialog で選ぶ。戻り値は選んだパス・取りやめたら null
+async function hostPick(o){
+  await fsPlaces(); if(!fsWin()) return fsDialog(o);
+  const r=await winPick(o,await fsStartDir());
+  if(r.err!==undefined) return fsDialog(Object.assign({note:'Windows の選択画面を開けなかったため、この画面で選択します'+(r.err?'（'+r.err+'）':'')},o));
+  if(r.path) clStore('local','set','mdm-last-dir',fsParent(r.path));
+  return r.path||null;
+}
+// 命令は半角の文字だけで組み立て、題名やパスは \uXXXX で渡す（文字化けと、名前の中の記号が命令として読まれるのを防ぐ）。結果も %XX で受け取る
+function winPickScript(o,dir){
+  const q=t=>"[regex]::Unescape('"+String(t).replace(/[^A-Za-z0-9]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))+"')";
+  const ext=((o.name||'').match(/\.([^.]+)$/)||[])[1]||'html', html=/^html?$/i.test(ext), open=o.mode==='open';
+  const kind=({html:'ダイアグラム (HTML)',png:'PNG 画像',svg:'SVG 画像',xlsx:'Excel ブック',md:'Markdown',opml:'OPML',mm:'FreeMind'})[ext.toLowerCase()]||ext.toUpperCase()+' ファイル';
+  const pat=html?'*.html;*.htm':'*.'+ext;
+  return "$ErrorActionPreference='Stop';Add-Type -AssemblyName System.Windows.Forms;[Windows.Forms.Application]::EnableVisualStyles();"
+    +'$d=New-Object Windows.Forms.'+(open?'Open':'Save')+'FileDialog;$d.FileName='+q((o.name||'').replace(/[\\/:*?"<>|]/g,'_'))+';$d.InitialDirectory='+q(dir)+';$d.Filter='+q(kind+'|'+pat+(open?'|すべてのファイル|*.*':''))
+    +';$d.DefaultExt='+q(ext)+';$d.AddExtension=$true;$d.RestoreDirectory=$true;'+(open?'$d.CheckFileExists=$true;':'$d.OverwritePrompt=$true;')
+    // 見えない親の窓＝選択画面をアプリの前面・画面の中央に出すため
+    +"$f=New-Object Windows.Forms.Form;$f.TopMost=$true;$f.ShowInTaskbar=$false;$f.FormBorderStyle='None';$f.StartPosition='CenterScreen';$f.Width=960;$f.Height=600;$f.Opacity=0;$f.Show();$f.Activate();"
+    +"$r=$d.ShowDialog($f);$f.Close();if($r -eq 'OK'){[Console]::Out.Write('OK:'+[Uri]::EscapeDataString($d.FileName))}else{[Console]::Out.Write('CANCEL')}";
+}
+// {path}＝選んだ・{}＝取りやめ・{err}＝選択画面を開けなかった
+function winPick(o,dir){
+  toastHide();
+  return new Promise(res=>{
+    let out='', ended=false, proc=null; const back=document.activeElement;
+    const bg=clEl('div'), box=clEl('div','fs-box'), foot=clEl('div','fs-foot'); bg.id='pick-wait';
+    const done=v=>{ if(ended) return; ended=true; bg.remove(); document.removeEventListener('keydown',kd,true); if(back&&back.isConnected&&back.focus) back.focus(); res(v); };
+    const stop=()=>{ done({}); if(proc) Promise.resolve(proc.kill()).catch(()=>{}); };
+    const no=clBtn('','キャンセル',stop);
+    // 選択画面を開いている間は、図のほうのキー操作（Ctrl+S など）を受け付けない
+    const kd=ev=>{ ev.stopPropagation(); if(ev.key==='Escape'){ ev.preventDefault(); stop(); } else if(ev.key!=='Enter'&&ev.key!==' ') ev.preventDefault(); };
+    box.setAttribute('role','dialog'); box.setAttribute('aria-label',o.title); box.style.width='min(420px,94%)';
+    foot.append(no); box.append(clEl('div','fs-title',o.title),clEl('div','','Windows の選択画面を開いています。表示された画面で選択してください。'),foot); bg.append(box); document.body.append(bg);
+    document.addEventListener('keydown',kd,true); no.focus();
+    try{
+      proc=host.desktop.childProcess.spawn('powershell.exe',['-NoProfile','-STA','-Command',winPickScript(o,dir)]);
+      proc.stdout.on('data',c=>{ out+=c; });
+      proc.on('error',e=>done({err:hostErr(e)}));
+      const end=code=>{
+        const t=out.trim(); if(t==='CANCEL') return done({});
+        let p=''; if(t.startsWith('OK:')) try{ p=decodeURIComponent(t.slice(3)); }catch(e){}
+        done(p?{path:p}:{err:'終了コード '+code});
+      };
+      proc.on('close',end); proc.on('exit',code=>setTimeout(()=>end(code),1500));   // 結果の文字は exit の後に届くことがある
+    }catch(e){ done({err:hostErr(e)}); }
+  });
+}
+// 最初に開くフォルダー＝前回の場所。無ければデスクトップ
+async function fsStartDir(){
+  const top=(await fsPlaces())[0][1], d=clStore('local','get','mdm-last-dir')||'';
+  try{ return d&&await host.desktop.fs.exists(d)?d:top; }catch(e){ return top; }
+}
 const fsWin=()=>host.win!==false;
 const fsJoin=(d,n)=>{ const s=fsWin()?'\\':'/'; return /[\\/]$/.test(d)?d+n:d+s+n; };
 const fsBase=p=>p.split(/[\\/]/).pop();
@@ -21873,7 +21928,7 @@ async function fsPlaces(){
 async function fsDialog(o){
   toastHide();
   const places=await fsPlaces(), fs=host.desktop.fs, ext=(o.name&&(o.name.match(/\.[^.]+$/)||[])[0])||'.html';
-  let dir=clStore('local','get','mdm-last-dir')||''; try{ if(!dir||!(await fs.exists(dir))) dir=places[0][1]; }catch(e){ dir=places[0][1]; }
+  let dir=await fsStartDir();
   return new Promise(res=>{
     const bg=clEl('div'), box=clEl('div','fs-box'); bg.id='fs-modal'; box.setAttribute('role','dialog'); box.setAttribute('aria-label',o.title);
     const pl=clEl('div','fs-places'), bar=clEl('div','fs-bar'), path=clEl('input'), list=clEl('div','fs-list'), msg=clEl('div','fs-msg'), foot=clEl('div','fs-foot'), nm=clEl('input');
@@ -21917,8 +21972,8 @@ async function fsDialog(o){
     path.onkeydown=ev=>{ if(ev.key==='Enter'&&!ev.isComposing){ ev.preventDefault(); ev.stopPropagation(); go(path.value.trim()||dir); } };
     nm.oninput=reset; nm.onkeydown=ev=>{ if(ev.key==='Enter'&&!ev.isComposing){ ev.preventDefault(); ev.stopPropagation(); yes.click(); } };
     bar.append(path,clBtn('cl-mini','移動',()=>go(path.value.trim()||dir)));
-    foot.append(clBtn('','キャンセル',()=>done(null)),yes);
-    box.append(clEl('div','fs-title',o.title),pl,bar,list); if(o.mode==='save') box.append(nm); box.append(msg,foot); bg.append(box); document.body.append(bg);
+    foot.append(yes,clBtn('','キャンセル',()=>done(null)));
+    box.append(clEl('div','fs-title',o.title)); if(o.note) box.append(clEl('div','fs-note',o.note)); box.append(pl,bar,list); if(o.mode==='save') box.append(nm); box.append(msg,foot); bg.append(box); document.body.append(bg);
     document.addEventListener('keydown',kd,true); go(dir);
     if(o.mode==='save'){ nm.focus(); const k=nm.value.lastIndexOf('.'); nm.setSelectionRange(0,k>0?k:nm.value.length); }
   });
