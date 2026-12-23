@@ -32,6 +32,7 @@ const URL = 'http://localhost:' + (process.env.PORT || 8765) + '/' + encodeURI('
 const outDir = path.join(__dirname, '..', '..', 'screenshots', 'manual');
 // 画面全体の撮影の幅・高さ・2 倍の解像度。見出しバーのボタンの名前が全部表示される幅にする
 const VW = 1600, VH = 900, DSF = 2;
+const NW = 1240;   // 画面全体の図を撮影する幅。用紙の幅に縮小しても、欄と表の文字を読めるようにする
 fs.mkdirSync(outDir, { recursive: true });
 
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
@@ -280,6 +281,7 @@ async function open(type, opts = {}) {
   await installHelpers();
   // 全体縮小図は、図の一部だけを切り抜く画面に重ならないよう、使う画面だけで表示する（opts.mini）
   await ev((mini) => { ui.mini = mini; }, !!opts.mini);
+  if (opts.today) await setToday(opts.today);
   if (type) {
     await ev((t) => { doSelectDiagramType(t); markSaved(); }, type);
     await wait(250);
@@ -299,6 +301,12 @@ const clean = () => ev(() => { try { markSaved(); } catch (e) { } });
 
 // 図の座標 → 画面座標
 const d2c = (x, y) => page.evaluate(([x, y]) => window.__mnl.d2c(x, y), [x, y]);
+
+// 「今日」を、決めた日時にする（撮る日によって、日付の表示が変わらないようにする）。画面を読み込み直すと元に戻る
+const setToday = (t) => ev((t) => {
+  const D = window.__realDate = window.__realDate || Date, at = new D(t).getTime();
+  window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(at); } static now() { return at; } };
+}, t);
 
 async function move(p, steps = 8) { const [x, y] = await pt(p); await page.mouse.move(x, y, { steps }); return [x, y]; }
 async function click(p) { const [x, y] = await move(p); await page.mouse.down(); await page.mouse.up(); await wait(120); return [x, y]; }
@@ -422,13 +430,23 @@ sections.m01 = async () => {
 
 // ---------- 第2章 新しい図の作成 ----------
 sections.m02 = async () => {
-  await open(null);
+  await clearBackups();
+  await recentDoc('flowchart', '問い合わせ対応フロー', '2026-12-18T11:20', () => {
+    const id = [['terminal', '受付', 80], ['rect', '内容確認', 170], ['diamond', '回答実績あり', 270], ['rect', '回答文の送付', 380], ['terminal', '完了', 470]].map(([t, text, y]) => addNode(t, 240, y, { text }).id);
+    id.slice(1).forEach((x, i) => addEdge(id[i], x));
+  });
+  await open('swimlane'); await setToday('2026-12-23T09:15'); await sampleApproval(); await keepNowDoc();
+  await open(null); await setToday('2026-12-23T10:00'); await ev(() => startDraw()); await wait(500);
+  await ev(() => document.activeElement.blur());
   await shot('m02_01_dialog', {
     clip: '#new-modal-box', pad: 12,
     anno: [
-      { box: { sel: '.dtype-card', i: 0 }, n: 1, at: 'tl', pad: 3 },
+      { box: { sel: '#new-modal-box button', text: 'ファイルを開く' }, n: 1, at: 'l', out: true, pad: 2 },
+      { box: { sel: '.nm-docs button' }, n: 2, at: 'l', out: true, pad: 3 },
+      { box: { sel: '.dtype-card', i: 0 }, n: 3, at: 'l', out: true, pad: 3 },
       { cursor: { sel: '.dtype-card', i: 0, at: 'c', dx: 30, dy: 6 } },
-      { box: '#btn-nm-claude', n: 2, at: 'r', out: true, pad: 3 },
+      { box: '#nm-templates', n: 4, at: 'l', out: true, pad: 3 },
+      { box: '#btn-nm-claude', n: 5, at: 'l', out: true, pad: 3 },
     ],
   });
   await click({ sel: '.dtype-card', i: 0 });
@@ -436,6 +454,14 @@ sections.m02 = async () => {
   await park();
   await shot('m02_02_editor');
 };
+
+// 「最近使用した図」に表示する図を作り、自動バックアップと同じ仕組みで保管する
+const keepNowDoc = () => ev(async () => { keepAuto(''); await _keepQ; markSaved(); });
+async function recentDoc(type, name, at, build) {
+  await open(type); await setToday(at); await ev(build);
+  await ev((name) => { const nm = document.getElementById('diagram-name'); nm.value = name; onDiagramNameInput(name); S.sel = []; snap(); render(); }, name);
+  await keepNowDoc();
+}
 
 // ---------- 第4章 シェイプの基本操作 ----------
 // 3 レーンの空のスイムレーン（レーン名つき）
@@ -751,6 +777,9 @@ async function captureMenus() {
   await openMenu('#btn-out');
   await shot('m03_menu_out', { clip: ['#btn-out', '#menu-out'], pad: 6 });
   await openMenu('#btn-out');
+  await openMenu('#zoom-label');
+  await shot('m03_menu_zoom', { clip: ['#zoom-label', '#menu-zoom'], pad: 6 });
+  await openMenu('#zoom-label');
   await ev(() => { S.sel = []; render(); });
 }
 
@@ -799,7 +828,7 @@ sections.m03 = async () => {
   await shot('m03_05_side', {
     clip: ['#side-nav', '#sidebar'], pad: 0,
     anno: [
-      { box: [{ sel: '#side-nav .nv[data-pane=file]' }, { sel: '#side-nav .nv[data-pane=check]' }], n: 1, at: 'b', inset: true, pad: 1, bdy: 34 },
+      { box: [{ sel: '#side-nav .nv[data-pane=file]' }, { sel: '#side-nav .nv[data-pane=compare]' }], n: 1, at: 'b', inset: true, pad: 1, bdy: 22 },
       { box: '#palette', n: 2, at: 'l', pad: 0, r: 10 },
       { box: '#btn-pal-name', n: 3, at: 'l', pad: 1, r: 10 },
       { box: '#gap-row', n: 4, at: 'br', inset: true, pad: 1, bdy: 30 },
@@ -1707,7 +1736,7 @@ sections.m10g = async () => {
   await park();
   await shot('m10_gantt', {
     anno: [
-      { box: { sel: '#side-nav .nv[data-pane=gantt]' }, n: 1, at: 'r', out: true, pad: 0 },
+      { box: { sel: '#side-nav .nv[data-pane=gantt]' }, n: 1, at: 'tl', inset: true, pad: 0, r: 9 },
       { box: { sel: '#gantt-settings .gset-body', i: 0 }, n: 2, at: 'tr', inset: true, pad: -2 },
       { box: '#gantt-head-body', n: 3, at: 'tr', inset: true, pad: -2 },
       { box: '#gantt-tools', n: 4, at: 'tr', inset: true, pad: -2 },
@@ -1781,6 +1810,7 @@ sections.m10g = async () => {
 // 操作は実際の UI（サイドバーの欄・タスク一覧・パレットのドラッグ・編集ダイアログ・C キーの接続・フェーズのハンドル）で行う。
 // 同じ操作のくり返し（残りのタスク・フェーズ・依存関係）は、UI で入れたものと同じ結果を ev で入れる（作例の下ごしらえ）。
 sections.gantt = async () => {
+  const TODAY = '2026-11-01T10:00';   // 撮る日によって、新しい工程表の月と「今日の線」の位置が変わらないようにする
   const away = async () => { await park(); await ev(() => hint('')); };   // ヒント帯が図に重ならないように消す
   const setVal = (sel, v) => ev(([sel, v]) => { const el = document.querySelector(sel); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }, [sel, v]);
   const typeIn = (sel, v) => retype(sel, v);
@@ -1822,11 +1852,12 @@ sections.gantt = async () => {
     { text: '引渡し', ms: true, s: '2026-12-24', phase: '検査・引渡し', pcolor: '#15803d' },
   ].map((t, i) => Object.assign({ row: i }, t));
 
-  await open('gantt');
+  await open('gantt', { today: TODAY });
   await away();
   // 1. 新しいガントチャート（見本のタスクが入った状態）
   let cb = await chartBox({ w: 1180 });
   await shot('m_gantt_01_new', { clip: cb, pad: 0 });
+  await setToday('2026-10-30T10:00');   // ここから先は、作例の工期（11/2〜12/25）より前の日にして、「今日の線」が作例に重ならないようにする
   // 2. 図の名称・開始日・完了日・目盛り（縦メニュー［工程表］のプロジェクト設定）
   await pane('gantt');
   await typeIn('#diagram-name', '○○倉庫 改修工事');
@@ -1955,7 +1986,10 @@ sections.gantt = async () => {
   await B.setSize(1900, 1500); await wait(300);
   await ev(() => { ganttFit(); }); await wait(300);
   await ev(() => { S.sel = []; hint(''); render(); markSaved(); }); await park();
+  const hideBtn = (v) => ev((v) => { document.getElementById('btn-gh-hide').style.visibility = v; }, v);   // 図の右端で切れて写るボタンを、撮影の間だけ隠す
+  await hideBtn('hidden');
   await shot('m_gantt_done', { clip: await chartBox(), pad: 0 });
+  await hideBtn('');
   await B.setSize(VW, VH); await wait(300);
   await ev(() => { S.gantt.colWidth = 22; render(); }); await wait(200);
   const saved = await ev(() => JSON.stringify({ nodes: S.nodes, edges: S.edges, gantt: S.gantt }));
@@ -1971,7 +2005,9 @@ sections.gantt = async () => {
     S.sel = []; snap(); render(); markSaved();
   });
   await away();
+  await ev(() => ganttCritToggle(false)); await wait(150);   // 依存関係の種類の文字に、クリティカルパスの赤線を重ねない
   await shot('m_gantt_deps', { clip: await chartBox({ w: 900 }), pad: 0 });
+  await ev(() => ganttCritToggle(true));
   // 6.12 見出しの編集（凡例の部分・工種の色を1つ足したところ）
   await reset();
   await ev(() => openGanttHeadEditor()); await wait(300);
@@ -2048,10 +2084,10 @@ sections.m10m = async () => {
   await pane('mind'); await park(); await ev(() => { fitView(); }); await wait(300);
   await shot('m10_mind', {
     anno: [
-      { box: { sel: '#side-nav .nv[data-pane=mind]' }, n: 1, at: 'r', out: true, pad: 0 },
+      { box: { sel: '#side-nav .nv[data-pane=mind]' }, n: 1, at: 'tl', inset: true, pad: 0, r: 9 },
       { box: '#mind-tools', n: 2, at: 'tr', inset: true, pad: -2 },
       { box: [{ sel: '#mind-settings > .ph', i: 0 }, { sel: '#mind-settings > .gset-body', i: 2 }], n: 3, at: 'tr', inset: true, pad: -2 },
-      { box: '#right-sidebar', n: 4, at: 'tl', inset: true, pad: -2 },
+      { box: '#right-sidebar', n: 4, at: 'r', inset: true, pad: -2 },
     ],
   });
   const mb = await ev(() => { const ns = S.nodes; const x0 = Math.min(...ns.map(n => n.x)), y0 = Math.min(...ns.map(n => n.y)), x1 = Math.max(...ns.map(n => n.x + n.w)), y1 = Math.max(...ns.map(n => n.y + n.h)); return [x0 - 30, y0 - 30, x1 - x0 + 60, y1 - y0 + 60]; });
@@ -2521,23 +2557,31 @@ async function captureGeometry() {
   await page.keyboard.press('Escape');
 }
 async function captureCheck() {
-  await open('swimlane', { size: [VW, 720] }); await sampleApproval();
+  await open('swimlane', { size: [VW, 860] });
   await ev(() => {
-    S.edges.find(x => x.label === '差戻し').label = '';
-    addNode('rect', laneX(S.lanes[2].id) + S.lanes[2].w / 2, headerSize() + 220, { text: '台帳に記録' });
-    S.sel = []; snap(); render(); markSaved();
+    ['申請部署', '総務課', '経理課'].forEach((t, i) => { S.lanes[i].name = t; });
+    const h = headerSize(), id = {}, put = (k, type, lane, y, text) => { id[k] = addNode(type, laneX(S.lanes[lane].id) + S.lanes[lane].w / 2, h + y, { text }).id; };
+    put('a', 'rect', 0, 70, '備品購入申請'); put('b', 'rect', 1, 160, '申請内容の登録'); put('c', 'diamond', 1, 260, '10万円以上'); put('d', 'rect', 1, 370, '決裁');
+    put('e', 'rect', 0, 480, '納品検収'); put('f', 'rect', 2, 580, '支払登録'); put('g', 'terminal', 2, 670, '終了');
+    [['a', 'b'], ['b', 'c'], ['c', 'd', 'はい'], ['e', 'f'], ['f', 'g']].forEach(([a, b, t]) => { const e = addEdge(id[a], id[b]); if (t) S.edges.find(x => x.id === e).label = t; });
+    S.sel = []; clearPal(); snap(); render(); lanePanel(); markSaved();
   });
-  await pane('check');
-  await click({ sel: '#check-list .ck', text: '台帳に記録' }); await park(); await wait(300);
-  await ev(() => hint(''));
+  await pane('check'); await wait(300);
+  const cards = await ev(() => document.querySelectorAll('#check-list .ck').length);
+  await click('#check-list .ck:nth-child(' + cards + ') .b button:last-child'); await wait(300);   // 最後の指摘を［確認済み］にする
+  await click({ sel: '#check-list .ck .m', text: '決裁' }); await park(); await wait(300);
+  await ev(() => { hint(''); document.getElementById('canvas-wrap').scrollTop = 0; }); await wait(200);
   await shot('m13_check', {
-    clip: ['#sidebar', { node: '台帳に記録', pad: 40 }], pad: 0, fmt: 'jpeg',
+    clip: ['#side-nav', '#sidebar', { node: '申請内容の登録', pad: 60 }, { node: '終了', pad: 40 }], pad: 0, fmt: 'jpeg', within: '#main',
     anno: [
-      { box: '#check-sum', n: 1, at: 'r', out: true, pad: -2 },
-      { box: { sel: '#check-list .ck', text: '台帳に記録' }, n: 2, at: 'r', out: true, pad: 1 },
-      { box: { node: '台帳に記録' }, n: 3, at: 't', out: true, pad: 8 },
-      { box: '#btn-check-run', n: 4, at: 'r', out: true, pad: 1 },
-      { box: '#btn-check-ai', n: 5, at: 'r', out: true, pad: 1 },
+      { box: '#check-sum', n: 1, at: 'r', out: true, pad: -2, r: 11 },
+      { box: { sel: '#check-list .ck', text: '決裁' }, n: 2, at: 'r', out: true, pad: 1, r: 11 },
+      { badge: 3, at: { node: '決裁', at: 'r', dx: 24 }, r: 11 },
+      { box: '#check-list .ck.cur .b button:first-child', n: 4, at: 'b', out: true, pad: 1, r: 9 },
+      { box: '#check-list .ck.cur .b button:last-child', n: 5, at: 'b', out: true, pad: 1, r: 9 },
+      { box: '#check-list .ol-h', n: 6, at: 'r', out: true, pad: 0, r: 11 },
+      { box: '#btn-check-run', n: 7, at: 'r', out: true, pad: 1, r: 11 },
+      { box: '#btn-check-ai', n: 8, at: 'r', out: true, pad: 1, r: 11 },
     ],
   });
 }
@@ -2600,6 +2644,309 @@ async function captureQuickFormat() {
     anno: [mark(q('type'), 1), mark([q('fill'), q('font')], 2), mark(q('size'), 3), mark(q('dash'), 4), mark(q('brush'), 5), mark(q('dup'), 6), mark(q('del'), 7)],
   });
 }
+
+// ---------- 3.9 自動バックアップ ----------
+// 保管の時刻は、setToday で決めた日時になる。5 分の待ちは、保管の関数を直接呼んで省く
+sections.keep = async () => {
+  await clearBackups();
+  await open('swimlane', { size: [NW, 700] }); await sampleApproval();
+  const keep = async (at, change, saved) => {
+    await setToday(at); await ev(change);
+    await ev(async (saved) => { S.sel = []; snap(); render(); if (saved) { markSaved(); keepSaved(''); } else keepTick(); await _keepQ; }, !!saved);
+  };
+  await keep('2026-12-22T16:05', () => { });
+  await keep('2026-12-22T16:30', () => { S.edges.find(x => x.label === 'はい').label = '承認'; }, true);
+  await keep('2026-12-23T09:10', () => { const n = S.nodes.find(x => x.text === '申請書を作成'); addNode('doc', n.x + n.w + 14, n.y + n.h + 22, { text: '申請書' }); });
+  await keep('2026-12-23T09:15', () => { addLane(); S.lanes[3].name = '経理課'; lanePanel(); });
+  await keep('2026-12-23T09:40', () => { const l = laneX(S.lanes[3].id) + S.lanes[3].w / 2; addNode('rect', l, headerSize() + 420, { text: '支払処理' }); }, true);
+  await keep('2026-12-23T09:45', () => { const a = S.nodes.find(x => x.text === '受付・登録'), b = S.nodes.find(x => x.text === '支払処理'); addEdge(a.id, b.id); });
+  await click({ sel: '#side-nav .nv[data-pane=backup]' }); await wait(300);
+  const row = { sel: '.kp-row', text: '16:30' };
+  await click(row); await wait(300);
+  await click('.kp-pick input'); await page.keyboard.type('部内確認版'); await page.keyboard.press('Tab'); await wait(300);
+  await ev(async () => { await _keepQ; document.activeElement.blur(); hint(''); }); await park(); await wait(200);
+  await shot('m15_keep', {
+    anno: [
+      { box: { sel: '.kp-row', i: 0 }, n: 1, at: 'r', out: true, pad: 1, r: 11 },
+      { box: { sel: '.kp-tag.save', i: 0 }, n: 2, at: 'r', out: true, pad: 2, r: 11 },
+      { box: '.kp-pick', n: 3, at: 'r', out: true, pad: 1, r: 11 },
+      { badge: 4, at: { sel: '.fv-band > span', i: 0, at: 'r', dx: 24 }, r: 11 },
+      { box: '.fv-act', n: 5, at: 'b', out: true, pad: 3, r: 11 },
+      { box: '.kp-sw', n: 6, at: 'r', out: true, pad: -4, r: 11 },
+    ],
+  });
+};
+// このパソコンのブラウザに保管した図を、すべて消す（撮影用の一時プロファイルの中だけ）
+async function clearBackups() {
+  await open(null);
+  await ev(async () => { await _keepQ; await keepTx('readwrite', s => { ['items', 'bodies', 'docs'].forEach(k => s(k).clear()); }); });
+}
+
+// ---------- 4.14〜4.17 工程一覧・工程情報・業務手順書作成・発表表示、4.18.3 経路確認 ----------
+// 作例: 備品購入業務フロー（3 レーン・段階のグループ枠 3 つ・作業時間と使用システムを入力済み）
+async function samplePurchase() {
+  await ev(async () => {
+    ['申請部署', '総務課', '経理課'].forEach((t, i) => { S.lanes[i].name = t; });
+    const h = headerSize(), W = S.lanes[0].w, lx = (i) => laneX(S.lanes[i].id) + W / 2, id = {};
+    const put = (k, type, lane, y, text, o) => { const n = addNode(type, lx(lane), h + y, { text }); Object.assign(n, o || {}); id[k] = n.id; return n; };
+    const grp = (text, y, bh) => { const n = addNode('group_box', 100, h + y + 20, { text }); Object.assign(n, { x: laneX(S.lanes[0].id) + 10, y: h + y, w: W * 3 - 20, h: bh }); };
+    grp('申請', 20, 305); grp('審査', 345, 215); grp('発注・支払', 580, 390);
+    put('s', 'terminal', 0, 85, '開始');
+    put('a', 'note', 0, 170, '申請書作成', { note: '品名・数量・理由を記入する', info: { min: 15, count: 40, docs: '', note: '見積書を添付する' } });
+    put('b', 'sys_input', 1, 275, '申請登録', { info: { min: 10, count: 40, system: '購買管理システム' } });
+    put('c', 'diamond', 1, 415, '10万円以上', { info: { min: 5, count: 40 } });
+    put('k', 'rect', 1, 520, '決裁', { info: { min: 10, count: 12, system: '電子決裁システム' } });
+    put('o', 'rect', 1, 660, '発注', { info: { min: 20, count: 40, system: '購買管理システム' } });
+    put('r', 'rect', 0, 740, '納品検収', { info: { min: 10, count: 40 } });
+    put('p', 'sys_input', 2, 840, '支払登録', { info: { min: 5, count: 40, system: '会計システム' } });
+    put('e', 'terminal', 2, 925, '終了');
+    const d = addNode('doc', lx(0) + 72, h + 222, { text: '購入申請書' }); d.x = lx(0) + 40;
+    const sp = addNode('supplement', lx(2), h + 660, { text: '発注先は、登録済みの\n取引先から選定' }); sp.x = lx(2) - sp.w / 2;
+    const L = (a, b, t) => { const e = addEdge(id[a], id[b]); if (t) S.edges.find(x => x.id === e).label = t; };
+    L('s', 'a'); L('a', 'b'); L('b', 'c'); L('c', 'k', 'はい'); L('c', 'o', 'いいえ');
+    Object.assign(S.edges.find(x => x.label === 'はい'), { fromPin: { side: 'bottom' }, toPin: { side: 'top' } }); Object.assign(S.edges.find(x => x.label === 'いいえ'), { fromPin: { side: 'right' }, toPin: { side: 'right' } }); L('k', 'o'); L('o', 'r'); L('r', 'p'); L('p', 'e');
+    const nm = document.getElementById('diagram-name'); nm.value = '備品購入業務フロー'; onDiagramNameInput(nm.value);
+    S.sel = []; clearPal(); snap(); render(); lanePanel(); markSaved();
+  });
+}
+const quiet = async () => { await ev(() => { if (document.activeElement) document.activeElement.blur(); hint(''); }); await park(); await wait(250); };
+sections.steps = async () => {
+  await captureOutline();
+  await captureStepInfo();
+  await captureManualDoc();
+  await captureShow();
+  await captureRoute();
+};
+async function captureOutline() {
+  await open('swimlane', { size: [NW, 740] }); await samplePurchase();
+  await pane('outline'); await wait(200);
+  await click({ sel: '#outline-list .ol-r', text: '決裁' }); await wait(500); await quiet();
+  await shot('m15_outline', {
+    anno: [
+      { box: '#outline-q', n: 1, at: 'r', out: true, pad: 1, r: 11 },
+      { box: { sel: '#outline-list .ol-h', i: 0 }, n: 2, at: 'r', out: true, pad: 0, r: 11 },
+      { box: '#outline-list .ol-r.cur', n: 3, at: 'r', out: true, pad: 0, r: 11 },
+      { box: { node: '決裁' }, n: 4, at: 'r', out: true, pad: 8, r: 11 },
+      { box: '#stage-bar', n: 5, at: 'l', out: true, pad: 4, r: 11 },
+    ],
+  });
+}
+async function captureStepInfo() {
+  await open('swimlane', { size: [NW, 800] }); await samplePurchase();
+  await click({ node: '申請書作成', at: 'c', dy: -22 }); await click('#btn-fmt'); await wait(200); await click({ sel: '#dock-tabs [data-tab=info]' }); await wait(300); await quiet();
+  await shot('m15_info', {
+    clip: ['#dock-tabs', '#info-pane [data-f=note]', { sel: '#info-pane button', text: '工程一覧表を表示' }], pad: 10, within: '#dock',
+    anno: [
+      { box: '#dock-tabs [data-tab=info]', n: 1, at: 'b', out: true, pad: -1, r: 9 },
+      { box: ['#info-pane [data-f=min]', '#info-pane [data-f=count]'], n: 2, at: 'r', inset: true, pad: 3, r: 9 },
+      { box: '#info-pane [data-f=system]', n: 3, at: 'r', inset: true, pad: 2, r: 9 },
+      { box: '#info-pane [data-f=docs]', n: 4, at: 'r', inset: true, pad: 2, r: 9 },
+      { box: '#info-pane [data-f=note]', n: 5, at: 'r', inset: true, pad: 2, r: 9 },
+      { box: { sel: '#info-pane button', text: '工程一覧表を表示' }, n: 6, at: 'r', inset: true, pad: 1, r: 9 },
+    ],
+  });
+  await dock(''); await ev(() => { ui.sheetH = 330; sheetOpen('steps'); }); await wait(300);
+  await pane('file'); await click({ sel: '#sheet tbody tr:nth-child(5) [data-f=min]' }); await wait(300); await quiet();
+  await shot('m15_sheet', {
+    anno: [
+      { box: { sel: '#grp-docs button', text: '工程一覧表' }, n: 1, at: 'r', out: true, pad: 2, r: 11 },
+      { box: '#sheet-body table', n: 2, at: 'tl', inset: true, pad: -2, r: 11, bdx: 4, bdy: 44 },
+      { box: '#sheet tbody tr.cur', n: 3, at: 'r', inset: true, pad: 0, r: 11 },
+      { box: { sel: '#sheet-head button', text: 'Excel 出力' }, n: 4, at: 't', out: true, pad: 1, r: 11 },
+      { badge: 5, at: { sel: '#sheet-grip', at: 't', dx: 235, dy: -13 }, r: 11, label: 'ここをドラッグ' },
+    ],
+  });
+}
+async function captureManualDoc() {
+  await open('swimlane', { size: [VW, 860] }); await samplePurchase();
+  await pane('file'); await click({ sel: '#grp-docs button', text: '業務手順書作成' }); await wait(500); await park(); await ev(() => document.activeElement.blur()); await wait(200);
+  const M = '#manual-modal ';
+  await shot('m15_manual', {
+    clip: { sel: M + '.dlg-box' }, pad: 6,
+    anno: [
+      { box: M + 'select', n: 1, at: 'r', out: true, pad: 1, r: 11 },
+      { box: [M + '[data-k=item-lane]', { sel: M + '.mn-side label', i: 4 }], n: 2, at: 'r', out: true, pad: 3, r: 11 },
+      { box: M + '.two', n: 3, at: 'r', out: true, pad: 1, r: 11 },
+      { box: M + '[data-k=ai]', n: 4, at: 'r', out: true, pad: 1, r: 11 },
+      { box: M + '.mn-view', n: 5, at: 'tr', inset: true, pad: -3, r: 11 },
+      { box: [M + '.dlg-foot [data-b="Word で保存"]', M + '.dlg-foot [data-b="印刷"]'], n: 6, at: 'l', out: true, pad: 2, r: 11 },
+      { box: M + '.dlg-foot .pnote', n: 7, at: 'r', out: true, pad: 4, r: 11 },
+    ],
+  });
+  await click(M + '[data-k=figfalse]'); await wait(300);
+  const cell = async (name) => M + '[data-k="' + await idOf(name) + ':work"]';
+  const put = async (name, text) => { await click(await cell(name)); await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control'); await page.keyboard.type(text); await wait(100); };
+  await put('申請登録', '申請書の内容を購買管理システムに登録する。');
+  await put('発注', '登録済みの取引先に発注する。要確認：発注書の送付方法');
+  await put('決裁', '申請内容と予算を確認し、決裁する。');
+  await park(); await wait(300);
+  await shot('m15_manual_table', {
+    clip: { sel: M + '.mn-view' }, pad: 0,
+    anno: [
+      { box: M + 'h1', n: 1, at: 'r', out: true, pad: 4, r: 11 },
+      { box: await cell('決裁'), n: 2, at: 't', out: true, pad: 3, r: 11 },
+      { box: { sel: M + 'tbody mark', i: 0 }, n: 3, at: 'r', out: true, pad: 2, r: 11 },
+    ],
+  });
+}
+async function captureShow() {
+  await open('swimlane', { size: [NW, 700] }); await samplePurchase();
+  await ev(() => { document.getElementById('canvas-wrap').scrollTop = 420; }); await wait(200);
+  await click({ node: '発注' }); await pickMenu('#btn-out', '#menu-out', '発表表示'); await wait(900);
+  await page.mouse.move(800, 500); await wait(300);
+  await shot('m15_show', {
+    anno: [
+      { box: '#show-card', n: 1, at: 'r', out: true, pad: 3 },
+      { box: { sel: '#show-bar [data-k=prev]' }, n: 2, at: 't', out: true, pad: 2, r: 11 },
+      { box: '#show-bar .dots', n: 3, at: 't', out: true, pad: 2, r: 11 },
+      { box: { sel: '#show-bar [data-k=next]' }, n: 4, at: 't', out: true, pad: 2, r: 11 },
+      { box: { sel: '#show-bar [data-k=end]' }, n: 5, at: 'r', out: true, pad: 2, r: 11 },
+    ],
+  });
+  await page.keyboard.press('Escape'); await wait(400);
+}
+async function captureRoute() {
+  await open('flowchart', { size: [VW, 800] });
+  await ev(() => {
+    S.gridOn = false; updateGridBtn(); const id = {};
+    [['a', 'terminal', '受付', 240, 40], ['b', 'rect', '内容確認', 240, 130], ['c', 'diamond', '回答実績あり', 240, 230], ['d', 'rect', '担当部署へ照会', 540, 230], ['e', 'rect', '回答案の作成', 540, 340],
+      ['f', 'diamond', '内容承認', 540, 450], ['g', 'rect', '回答文の送付', 240, 450], ['h', 'sys_input', '対応記録の登録', 240, 550], ['i', 'terminal', '完了', 240, 640]]
+      .forEach(([k, type, text, x, y]) => { id[k] = addNode(type, x, y, { text }).id; });
+    [['a', 'b'], ['b', 'c'], ['c', 'd', 'いいえ'], ['c', 'g', 'はい'], ['d', 'e'], ['e', 'f'], ['f', 'g', '承認'], ['f', 'e', '差戻し'], ['g', 'h'], ['h', 'i']]
+      .forEach(([a, b, t]) => { const e = addEdge(id[a], id[b]); if (t) S.edges.find(x => x.id === e).label = t; });
+    const nm = document.getElementById('diagram-name'); nm.value = '問い合わせ対応フロー'; onDiagramNameInput(nm.value);
+    S.sel = []; clearPal(); snap(); render(); markSaved();
+  });
+  await pane('route'); await wait(200);
+  await click({ sel: '#pane-route .rt', i: 1 }); await wait(300); await quiet();
+  await shot('m15_route', {
+    clip: ['#side-nav', '#sidebar', { d: [120, 0, 620, 690] }], pad: 0, fmt: 'jpeg',
+    anno: [
+      { box: { sel: '#pane-route .rt', i: 1 }, n: 1, at: 'r', out: true, pad: 0, r: 11 },
+      { badge: 2, at: { node: '担当部署へ照会', at: 'r', dx: 20 }, r: 11 },
+      { box: { sel: '#pane-route .rt', i: 2 }, n: 3, at: 'r', out: true, pad: 0, r: 11 },
+      { box: { sel: '#pane-route .fbtn', text: '画像を保存' }, n: 4, at: 'r', out: true, pad: 0, r: 11 },
+    ],
+  });
+}
+
+// ---------- 5.13 一覧編集 ----------
+sections.orgsheet = async () => {
+  await open('orgchart', { size: [NW, 800] });
+  await ev(async () => {
+    const r = await MDM.run('import.text', { format: 'csv-orgchart', force: true, text: '役職,氏名,上司\n社長,青木,\n総務部長,井上,青木\n営業部長,上田,青木\n総務課長,遠藤,井上\n経理課長,小川,井上\n営業一課長,加藤,上田\n営業二課長,木村,上田' });
+    if (!r.ok) throw new Error(r.error);
+    const nm = document.getElementById('diagram-name'); nm.value = '組織図'; onDiagramNameInput(nm.value); S.sel = []; render(); snap(); markSaved();
+  });
+  await wait(300); await pane('shape');
+  await click('#btn-org-sheet'); await wait(400);
+  await ev(() => fitView()); await wait(200);
+  await click({ sel: '#sheet-body .org-t tbody tr:nth-child(4) [data-k^="name:"]' }); await wait(300); await quiet();
+  await shot('m_org_sheet', {
+    anno: [
+      { box: '#btn-org-sheet', n: 1, at: 'r', out: true, pad: 1, r: 11 },
+      { box: '#sheet-body .org-t', n: 2, at: 't', inset: true, pad: -2, r: 11, bdx: -110 },
+      { box: '#sheet-body tr.cur', n: 3, at: 'l', out: true, pad: 0, r: 11 },
+      { box: [{ sel: '#sheet-head button', text: '行を追加' }, { sel: '#sheet-head button', text: '行を削除' }], n: 4, at: 't', out: true, pad: 1, r: 11 },
+      { box: [{ sel: '#sheet-head button', text: 'Excel から貼り付け' }, { sel: '#sheet-head button', text: 'CSV 出力' }], n: 5, at: 't', out: true, pad: 1, r: 11 },
+      { box: '#sheet-body .org-cnt', n: 6, at: 't', out: true, pad: 2, r: 11, bdx: 40 },
+    ],
+  });
+  await click({ sel: '#sheet-head button', text: 'Excel から貼り付け' }); await wait(300);
+  const P = '#org-paste-modal ';
+  await ev(([sel, t]) => { const a = document.querySelector(sel); a.value = t; a.dispatchEvent(new Event('input', { bubbles: true })); a.dispatchEvent(new Event('change', { bubbles: true })); a.blur(); },
+    [P + 'textarea', '氏名\t役職\t上司\n遠藤\t総務部次長\t井上\n佐々木\t総務課長\t遠藤\n清水\t営業三課長\t上田']);
+  await wait(400); await park();
+  await shot('m_org_paste', { clip: P + '.fs-box, ' + P + '.dlg-box', pad: 8 });
+};
+
+// ---------- 6.11 日程自動調整とクリティカルパス、6.12 進捗確認と当初計画 ----------
+async function makeGantt(name, rows, deps, end) {
+  await ev(async ([name, rows, deps, end]) => {
+    const run = async (n, a) => { const r = await MDM.run(n, a); if (!r.ok) throw new Error(n + ': ' + r.error); };
+    S.nodes = []; S.edges = [];   // 新しい工程表に入っている作例のタスクを除く
+    await run('gantt.set', { scale: 'day', startDate: '2026-12-01', endDate: end, header: { collapsed: true } });
+    const props = ([, s, e, progress, a, b]) => Object.assign(e ? { startDate: s, endDate: e, progress: progress || 0 } : { date: s }, a ? { plan: b ? { start: a, end: b } : { start: a } } : {});
+    await run('ops.apply', { ops: rows.map((r, i) => ({ op: 'node.add', ref: 'r' + i, type: r[2] ? 'gantt_task' : 'gantt_milestone', text: r[0], props: props(r) }))
+      .concat(deps.map(([a, b]) => ({ op: 'edge.add', from: '@r' + a, to: '@r' + b, depType: 'FS' }))) });
+    const nm = document.getElementById('diagram-name'); nm.value = name; onDiagramNameInput(nm.value);
+    S.gantt.colWidth = 20; S.sel = []; render(); snap(); markSaved();
+  }, [name, rows, deps, end]);
+  await wait(300);
+}
+sections.progress = async () => {
+  const setCheck = (id, v) => ev(([id, v]) => { const c = document.getElementById(id); if (c.checked !== v) c.click(); }, [id, v]);
+  await open('gantt', { size: [NW, 700] }); await setToday('2026-12-02T10:00');
+  await makeGantt('設備更新工程表', [['調査', '2026-12-01', '2026-12-04'], ['設計', '2026-12-07', '2026-12-11'], ['製作', '2026-12-14', '2026-12-18'], ['設置場所の整備', '2026-12-14', '2026-12-15'], ['設置', '2026-12-21', '2026-12-25'], ['運用開始', '2026-12-25']],
+    [[0, 1], [1, 2], [1, 3], [2, 4], [3, 4], [4, 5]], '2027-01-15');
+  // クリティカルパス
+  await pane('gantt'); await setCheck('gantt-crit', true);
+  await ev(() => { document.getElementById('gantt-crit').scrollIntoView({ block: 'center' }); }); await quiet();
+  await shot('m_gantt_crit', { anno: [{ box: ['#gantt-crit', { sel: '#gantt-tools label', text: 'クリティカルパスを表示' }], n: 1, at: 'r', out: true, pad: 3, r: 11 }, { box: { node: '製作' }, n: 2, at: 't', out: true, pad: 8, r: 11 }, { box: '#gantt-key', n: 3, at: 'r', out: true, pad: 2, r: 11 }] });
+  // 設計の終了日を 7 日延ばす
+  await pane('shape');
+  await click({ node: '設計' }); await wait(200);
+  const d = await ev(() => ganttColW() * (new DOMMatrix(getComputedStyle(document.getElementById('diagram-svg')).transform).a || 1));
+  const p0 = await pt({ node: '設計', at: 'r' });
+  await page.mouse.move(p0[0], p0[1], { steps: 4 }); await page.mouse.down();
+  await page.mouse.move(p0[0] + d * 3, p0[1], { steps: 6 }); await page.mouse.move(p0[0] + d * 7, p0[1], { steps: 6 }); await page.mouse.up(); await wait(400); await park(); await ev(() => hint('')); await wait(200);
+  const M = '#gantt-move-modal ';
+  await shot('m_gantt_move', {
+    anno: [
+      { box: { node: '設計' }, n: 1, at: 't', out: true, pad: 5, r: 11 },
+      { box: { sel: '#g-mark .gm-old', i: 0 }, n: 2, at: 'l', out: true, pad: 3, r: 11 },
+      { box: { node: '製作' }, n: 3, at: 'r', out: true, pad: 5, r: 11 },
+      { box: [M + '.dlg-foot [data-b="移動"]', M + '.dlg-foot [data-b="移動しない"]'], n: 4, at: 'l', out: true, pad: 3, r: 11 },
+    ],
+  });
+  await click(M + '.dlg-foot [data-b="移動"]'); await wait(300);
+  // 進捗確認
+  await open('gantt', { size: [NW, 800] }); await setToday('2026-12-23T10:00');
+  await makeGantt('設備更新工程表', [['要件整理', '2026-12-01', '2026-12-11', 100, '2026-12-01', '2026-12-11'], ['業者選定', '2026-12-09', '2026-12-25', 60, '2026-12-09', '2026-12-18'], ['契約手続', '2026-12-28', '2027-01-06', 0, '2026-12-21', '2026-12-25'],
+    ['機器設置', '2027-01-05', '2027-01-15', 0, '2027-01-05', '2027-01-15'], ['データ移行', '2027-01-12', '2027-01-22', 0, '2027-01-12', '2027-01-22'], ['操作研修', '2027-01-21', '2027-01-27', 0, '2027-01-21', '2027-01-27'], ['運用開始', '2027-02-01', null, 0, '2027-02-01']], [], '2027-02-05');
+  await click({ sel: '#side-nav .nv[data-pane=progress]' }); await wait(400); await quiet();
+  await shot('m_gantt_progress', {
+    anno: [
+      { box: '#pg-base', n: 1, at: 'l', out: true, pad: 2, r: 9 },
+      { box: '.pg-two', n: 2, at: 'l', out: true, pad: 2, r: 9 },
+      { box: { sel: '#pane-progress .pg-row', i: 0 }, n: 3, at: 'l', out: true, pad: 1, r: 9 },
+      { box: { sel: '#pane-progress button', text: '現在の日程を当初計画に設定' }, n: 4, at: 'l', out: true, pad: 1, r: 9 },
+      { box: { sel: '#g-mark .gm-late', i: 0 }, n: 5, at: 'r', out: true, pad: 4, r: 11 },
+      { box: { sel: '#g-mark .gm-plan', i: 1 }, n: 6, at: 'l', out: true, pad: 3, r: 11 },
+      { badge: 7, at: { sel: '.gm-now rect', at: 'r', dx: 15 }, r: 11 },
+    ],
+  });
+};
+
+// ---------- 7.14 対策一覧と工程表作成 ----------
+sections.tasks = async () => {
+  await open('mindmap', { size: [NW, 700] }); await setToday('2026-12-23T10:00');
+  await ev(async () => {
+    const r = await MDM.run('import.text', { format: 'outline-mindmap', force: true, text: '備品管理の見直し\n  在庫が分からない\n    台帳のシステム化\n    棚卸を年4回に変更\n  発注が遅い\n    電子決裁の導入\n  費用が増えた\n    購入窓口の一本化' });
+    if (!r.ok) throw new Error(r.error);
+    const T = { '台帳のシステム化': ['情報担当', '2027-03-31', 'high'], '棚卸を年4回に変更': ['総務課', '2027-01-29', 'mid'], '電子決裁の導入': ['情報担当', '2027-02-26', 'high'], '購入窓口の一本化': ['経理課', '', 'low'] };
+    const q = await MDM.run('ops.apply', { ops: S.nodes.filter(n => T[n.text] && (n.type = 'mind_action')).map(n => ({ op: 'node.update', id: n.id, props: { task: Object.assign({ who: T[n.text][0], pri: T[n.text][2] }, T[n.text][1] ? { due: T[n.text][1] } : {}) } })) });
+    if (!q.ok) throw new Error(q.error);
+    const nm = document.getElementById('diagram-name'); nm.value = '備品管理の見直し'; onDiagramNameInput(nm.value);
+    S.mindLayout = 'tree'; mindLayout(); S.sel = []; render(); snap(); markSaved();
+  });
+  await wait(300); await dock('task'); await ev(() => fitView()); await wait(300);
+  await click({ sel: '#task-pane .mt-card', i: 0 }); await wait(300); await quiet();
+  await shot('m_mind_tasks', {
+    anno: [
+      { box: '#dock-tabs [data-tab=task]', n: 1, at: 'l', out: true, pad: 0, r: 11 },
+      { box: { sel: '#task-pane .mt-card', i: 0 }, n: 2, at: 'l', out: true, pad: 1, r: 11 },
+      { box: { sel: '#task-pane .mt-row', i: 1 }, n: 3, at: 'l', out: true, pad: 1, r: 11 },
+      { box: { sel: '.mt-foot button', text: '工程表を作成' }, n: 4, at: 'l', out: true, pad: 1, r: 11 },
+      { box: { sel: '.mt-foot button', text: '対策一覧を Excel 出力' }, n: 5, at: 'l', out: true, pad: 1, r: 11 },
+    ],
+  });
+  await click({ sel: '.mt-foot button', text: '工程表を作成' }); await wait(300);
+  await ev(() => document.activeElement.blur()); await park(); await wait(150);
+  await shot('m_mind_plan', { clip: '#mind-plan-modal > *', pad: 8 });
+  await click({ sel: '#mind-plan-modal .dlg-foot button', text: '工程表を作成' }); await wait(600); await quiet();
+  await shot('m_mind_plan_done', { clip: '#canvas-box', pad: 0, fmt: 'jpeg' });
+};
 
 // ---------- 第8章 AI機能（本物の Claude には送らず、決まった答えを返す代役で撮る）----------
 // 利用者と同じ表示にするため、HTML ファイルを直接開く（file://）。API キーは形だけの値で、画面には伏せ字で表示される
