@@ -619,7 +619,7 @@ body.show #canvas-box{--sheet-h:0px!important}
 .pg-row i{flex:none;padding:2px 7px;border-radius:3px;background:#dbeafe;font-style:normal;font-size:11px;font-weight:700;color:#1e40af}
 .pg-row .late{background:#fee2e2;color:#991b1b}
 .pg-none{font-size:12px;color:#64748b}
-.pg-set{text-align:center}
+#pane-progress .pg-set{justify-content:center;text-align:center}
 #pane-progress .gchk{display:flex;align-items:center;gap:6px;font-size:12px;color:#1e293b;cursor:pointer}
 #pane-progress .gchk input{margin:0}
 #pg-now{align-self:flex-start}
@@ -23657,26 +23657,29 @@ function ganttShowRow(id){
   const s=ganttSlotOf(id), w=uiEl('canvas-wrap'); if(s) w.scrollTop=Math.max(0,s.top+s.height/2-w.clientHeight/2);
   hint('「'+(n.text||'無題')+'」の日程は、工程表の表示期間外です');
 }
-// 当初計画。クリティカルパスの赤線も出るタスクでは、赤線の下にずらす
+// 当初計画。クリティカルパスの赤線も出るタスクでは、赤線の下にずらす。最下行で外枠（太さ GANTT_FRAME_W）に掛かる時は、バーの下端に付ける
 function ganttPlanDraw(g,n,crit,key){
   if(!ui.ganttPlan||!n.plan) return;
   const s=ganttSlotOf(n.id), r=ganttDateBox(n,{date:n.plan.start,startDate:n.plan.start,endDate:n.plan.end}); if(!r) return;
-  const y=r.y+r.h+(crit?9:4); key.add('plan');
-  g.appendChild(e('rect',{class:'gm-plan','data-id':n.id,x:r.x,y,width:Math.max(6,r.w),height:Math.max(3,Math.min(7,s.top+s.height-1-y)),rx:3,fill:'#94a3b8'}));
+  const foot=Math.min(s.top+s.height,ganttStripBottom()-GANTT_FRAME_W), low=r.y+r.h+(crit?8.5:4), y=low+3>foot?r.y+r.h:low, h=Math.max(3,Math.min(y===low?7:3,foot-y)); key.add('plan');
+  g.appendChild(e('rect',{class:'gm-plan','data-id':n.id,x:r.x,y,width:Math.max(6,r.w),height:h,rx:Math.min(3,h/2),fill:'#94a3b8'}));
 }
-// 今日（基準日）の線。時間軸ヘッダーの中の線と札は、固定表示ではヘッダーのレイヤに描く（g-mark はヘッダーの下に隠れる）。折り返し表示は段ごとに g-mark に描く
+// 今日（基準日）の線。時間軸ヘッダーの中の線と札は、ヘッダーより上のレイヤに描く（g-mark はヘッダーの下に隠れる）。固定表示は重ね箱、折り返し表示は本体の最前面
 function ganttNowDraw(g,key){
   if(!ui.ganttToday) return;
   const base=ganttBase(), d=ganttParseDate(base), hour=ganttHourly(), x=(ganttDateToX(base)+ganttDateToX(ganttAddUnit(base,1,hour?'hour':'day')))/2, L=ganttLeftW(), R=ganttRightEdge(); if(x<L||x>R) return;
   const top=ganttBodyTop(), now=ganttIsNow(), text=(now?'今日 ':'基準日 ')+(d.getMonth()+1)+'/'+d.getDate()+(hour?' '+d.getHours()+'時':''), w=textW(text,11)+14, y=Math.max(2,top-GANTT_HEADER_H-11), line=(y1,y2)=>e('line',{class:'gm-now',x1:x,y1,x2:x,y2,stroke:'#dc2626','stroke-width':2.4});
   g.appendChild(line(top,ganttStripBottom())); if(paneShown('progress')) key.add(now?'today':'base');
-  const h=e('g',{class:'gm-now ui-only ui-dyn','pointer-events':'none'}); h.appendChild(line(y+18,top)); markTag(h,Math.max(L,Math.min(x-w/2,R-w)),y+18,text,'#dc2626',1); (ganttStickyOn()?uiEl('g-gantt-top'):g).appendChild(h);
+  const h=e('g',{class:'gm-now ui-only ui-dyn','pointer-events':'none'}); h.appendChild(line(y+18,top)); markTag(h,Math.max(L,Math.min(x-w/2,R-w)),y+18,text,'#dc2626',1); h.setAttribute('transform',g.getAttribute('transform')); uiEl(ganttStickyOn()?'g-gantt-top':'g-dividers').appendChild(h);
 }
-// 遅れの札。折り返し表示では、バーが最後に出る段だけに付ける
+// 遅れの札。折り返し表示では、バーが最後に出る段だけに付ける。右側に収まらない時は、長いバーでは右端の内側、ほかは左側（ひし形と名称を隠さない）
 function ganttLateDraw(root,rows){
   const r=ganttProgress(ganttBase()), late=new Map(r.late.map(x=>[x.id,x.delay+' '+r.unit+'遅れ'])), at=new Map();
-  ganttEachBand(dy=>rows.forEach(n=>{ const b=late.has(n.id)&&ganttDateBox(n,n); if(b) at.set(n.id,{x:b.x+b.w+8,y:b.y+b.h/2+dy,max:ganttRightEdge()}); }));
-  at.forEach((p,id)=>{ const g=e('g',{class:'gm-late','data-id':id}), w=textW(late.get(id),11)+14; markTag(g,Math.min(p.x,p.max-w-2),p.y+9,late.get(id),'#dc2626',1); root.appendChild(g); });
+  ganttEachBand(dy=>rows.forEach(n=>{ const b=late.has(n.id)&&ganttDateBox(n,n); if(b) at.set(n.id,{l:b.x,r:b.x+b.w,y:b.y+b.h/2+dy,max:ganttRightEdge()-2}); }));
+  at.forEach((p,id)=>{
+    const g=e('g',{class:'gm-late','data-id':id}), w=textW(late.get(id),11)+14, x=p.r+8+w<=p.max?p.r+8:p.r-p.l>=w+80?p.max-w:p.l-8-w;
+    markTag(g,Math.max(ganttLeftW(),x),p.y+9,late.get(id),'#dc2626',1); root.appendChild(g);
+  });
 }
 uiFollowers.push(progressDraw);
 // ── v9.2.0: 一覧編集（樹状図）──
