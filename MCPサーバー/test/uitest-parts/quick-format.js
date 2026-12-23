@@ -49,7 +49,7 @@ module.exports = function registerQuickFormatGroups({ group, setup, node, link, 
     await J(p, () => { document.getElementById('canvas-wrap').scrollTop = 0; }); await sleep(80); ck('戻すと表示する', !!await bar(p));
     await pick(p, '受付'); r = await client(p, '受付'); const c = [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
     await p.mouse.move(...c); await p.mouse.down(); await p.mouse.move(c[0] + 30, c[1] + 40, { steps: 4 }); await sleep(60); ck('移動の途中は隠れる', await bar(p) === null);
-    await p.mouse.up(); await sleep(80); q = await bar(p); r = await client(p, '受付'); ck('移動を終えると、新しい位置に表示する', !!q && Math.abs(r.top - q.bottom - 9) <= 1, [q, r]);
+    await p.mouse.up(); await sleep(80); q = await bar(p); r = await client(p, '受付'); ck('移動を終えると、隣の工程を隠さない位置（下側）に表示する', !!q && Math.abs(q.top - r.bottom - 9) <= 1, [q, r]);
     await p.mouse.click((r.left + r.right) / 2, (r.top + r.bottom) / 2, { count: 2 }); await sleep(120); ck('名称の編集中は隠れる', await J(p, () => svgEditorActive()) && await bar(p) === null); await key(p, 'Escape');
     await select(p, '受付', '登録'); q = await bar(p); ck('複数の選択では、個数と、まとめて使えるボタンを表示する', !!q && q.keys === 'fill line font size dash dup del' && await J(p, () => document.querySelector('.quick-fmt .qt').textContent) === '2個を選択中', q);
     await J(p, () => setMode('connect')); await sleep(60); ck('接続モードでは隠れる', await bar(p) === null); await J(p, () => setMode('select'));
@@ -71,6 +71,48 @@ module.exports = function registerQuickFormatGroups({ group, setup, node, link, 
       const q = await bar(p), r = await J(p, id => flowClient(S.nodes.find(n => n.id === id)), root); ck(o + ': 上端に近いノードでは、簡易書式を下に出す', !!q && q.top > r.bottom, [q, r]);
       await press(0); await press(0); ck(o + ': ［＋］を 2 回押すと、部下が 2 人増える', await kids() === 2, await kids());
       await press(2); ck(o + ': ［▣］で部門枠を作れる', await J(p, () => S.nodes.some(n => n.type === 'org_group')));
+    }
+  });
+
+  // 簡易書式の下に隠れて押せない要素の名前（無ければ空）
+  const covered = (p, sel) => J(p, sel => [...document.querySelectorAll(sel)].filter(b => { const r = b.getBoundingClientRect(), h = r.width && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return h && h.closest('.quick-fmt'); }).map(b => b.id || b.textContent || b.tagName), sel);
+
+  group('簡易書式と切り欠きハンドル', async (p, ck) => {
+    for (const o of ['vertical', 'horizontal']) {
+      await setup(p, 'swimlane', [node('a', 'rect', '受付', 110, 350)]);
+      await J(p, o => { if (S.orientation !== o) toggleOrientation(); S.nodes.push({ id: 'gx', type: 'group_box', text: '範囲', x: 60, y: 300, w: 260, h: 200 }); snap(); render(); }, o);
+      for (const z of [1, 1.5, 2]) {
+        await J(p, z => { zoomLevel = z; applyZoom(); document.getElementById('canvas-wrap').scrollTop = z * 300 - 200; S.sel = ['gx']; render(); }, z); await sleep(120);
+        const bad = await covered(p, '#g-nodes circle[cursor=crosshair]'); ck(o + ': 表示倍率 ' + z * 100 + '% で、切り欠きハンドルを隠さない', !!await bar(p) && bad.length === 0, [await bar(p), bad.length]);
+      }
+      await J(p, () => { zoomLevel = 1; applyZoom(); document.getElementById('canvas-wrap').scrollTop = 0; S.sel = ['gx']; render(); }); await sleep(120);
+      const c = await J(p, () => { const r = flowClient(S.nodes.find(n => n.id === 'gx')); return [(r.left + r.right) / 2, r.top - 10]; });
+      await p.mouse.move(...c); await p.mouse.down(); await p.mouse.move(c[0], c[1] + 70, { steps: 8 }); await p.mouse.up(); await sleep(120);
+      ck(o + ': 上の切り欠きハンドルをドラッグすると、切り欠きができる', await J(p, () => !!(S.nodes.find(n => n.id === 'gx').cuts || {}).t));
+    }
+  });
+
+  group('簡易書式とメニュー類の重なり', async (p, ck) => {
+    const overlap = (p, sel) => J(p, sel => { const q = document.querySelector('.quick-fmt'); if (!q || q.style.display === 'none') return 0; return quickCross(q.getBoundingClientRect(), document.querySelector(sel).getBoundingClientRect()); }, sel);
+    await setup(p, 'swimlane', [node('a', 'rect', '受付', 110, 180)]); await pick(p, '受付');
+    await p.click('#dtype-label'); await sleep(80); ck('図種メニューに重ならない', await J(p, () => document.getElementById('dtype-menu').style.display !== 'none') && await overlap(p, '#dtype-menu') === 0);
+    await p.click('#dtype-label'); await sleep(80); ck('図種メニューを閉じると表示する', !!await bar(p));
+    await setup(p, 'swimlane', null, ['1', '2', '3', '4', '5'].map(name => ({ name }))); await J(p, () => { S.nodes.push({ id: 'ax', type: 'rect', text: '右端', x: 930, y: 200, w: 120, h: 37, lid: S.lanes[4].id }); snap(); render(); });
+    await pick(p, '右端'); await J(p, () => openPrintSet()); ck('印刷設定の入力欄を隠さない', (await covered(p, '#print-pop input,#print-pop select,#print-pop button')).length === 0 && await overlap(p, '#print-pop') === 0);
+    await J(p, () => closePrintSet()); ck('印刷設定を閉じると表示する', !!await bar(p));
+    await J(p, () => openSearch()); ck('検索欄に重ならない', await overlap(p, '#search-panel') === 0); await J(p, () => closeSearch());
+  });
+
+  group('簡易書式と隣の工程', async (p, ck) => {
+    for (const o of ['vertical', 'horizontal']) {
+      const v = o === 'vertical', at = (m, c) => v ? [c, m] : [m, c];
+      await setup(p, 'swimlane'); await J(p, async (o, ops) => { if (S.orientation !== o) toggleOrientation(); const r = await MDM.run('ops.apply', { ops }); if (!r.ok) throw new Error(r.error); S.sel = []; render(); }, o, [node('b', 'rect', '受付', ...at(300, 110)), node('c', 'rect', '登録', ...at(380, 110)), link('b', 'c')]);
+      for (const z of [1, .75, .5]) {
+        await J(p, z => { zoomLevel = z; applyZoom(); S.sel = []; render(); }, z); await pick(p, '登録'); const r = await client(p, '受付');
+        const free = await J(p, (x, y) => !document.elementFromPoint(x, y).closest('.quick-fmt'), (r.left + r.right) / 2, (r.top + r.bottom) / 2);
+        ck(o + ': 表示倍率 ' + z * 100 + '% で、前の工程を押せる', !!await bar(p) && free, [await bar(p), r]);
+      }
+      await J(p, () => { zoomLevel = 1; applyZoom(); });
     }
   });
 

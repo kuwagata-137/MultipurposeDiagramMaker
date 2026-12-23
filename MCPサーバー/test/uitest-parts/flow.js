@@ -98,6 +98,11 @@ module.exports = function registerFlowGroups({ group, setup, node, link, idOf, c
     ck('Alt を押しながら離すと、挿入せずに配置する', h === '' && n1.n === n0.n + 1 && n1.e === n0.e, [h, n1]); await key(p, 'z', 'Control');
     const pal = await palette(p, 'sys_input'), e1 = await edgeMid(p, '開始', '受付'); await p.mouse.click(pal[0], pal[1]); await p.mouse.move(e1[0] - 10, e1[1] - 10); await p.mouse.move(e1[0], e1[1], { steps: 3 }); await p.mouse.click(e1[0], e1[1]); await sleep(120);
     ck('パレットで選んでから接続線を押しても、途中に挿入する', await linked(p, '開始', 'システム入力') === 1 && await linked(p, 'システム入力', '受付') === 1);
+    await click(p, '.flow-tag button'); await key(p, 'Escape'); for (const [t, x] of [['前の工程寄り', .3], ['中央', .5], ['次の工程寄り', .7]]) {
+      const e = await edgeMid(p, '受付', '登録', x); await p.mouse.click(pal[0], pal[1]); await p.mouse.move(e[0] - 10, e[1]); await p.mouse.move(e[0], e[1], { steps: 3 }); await sleep(60); await p.mouse.click(e[0], e[1]); await sleep(120);
+      ck('標準の隙間の接続線では、○＋ に重なる位置（' + t + '）を押しても、途中に挿入する', await linked(p, '受付', 'システム入力') === 1 && await linked(p, 'システム入力', '登録') === 1, await st(p)); await key(p, 'z', 'Control'); await key(p, 'Escape');
+    }
+    await p.mouse.click(pal[0], pal[1]); await p.mouse.move(e1[0] - 10, e1[1] - 10); await p.mouse.move(e1[0], e1[1], { steps: 3 }); await p.mouse.click(e1[0], e1[1]); await sleep(120);
     await click(p, '.flow-tag button'); ck('クリックで挿入した後も、案内札の［元に戻す］で戻る', await linked(p, '開始', '受付') === 1 && (await st(p)).n === n0.n); await key(p, 'Escape');
     // ○＋ に重ならない位置を押す
     const e2 = await edgeMid(p, '登録', '完了'); await p.mouse.click(e2[0] + 5, e2[1]); await sleep(280); ck('配置を終えた後は、接続線を選択できる', await J(p, () => S.sel.length === 1 && S.edges.some(q => q.id === S.sel[0])));
@@ -123,6 +128,75 @@ module.exports = function registerFlowGroups({ group, setup, node, link, idOf, c
     await setup(p, 'er', [node('a', 'entity', '顧客', 100, 100), node('b', 'entity', '受注', 400, 100), node('c', 'entity', '出荷', 700, 100), link('a', 'b'), link('b', 'c')]); await J(p, () => { S.sel = [S.nodes[1].id]; render(); }); await key(p, 'Delete'); ck('ほかの図種の削除は、これまでどおり', (await st(p)).e === 0 && (await st(p)).n === 2);
     // 保存ファイルに、選択欄・予告・案内札が入らない
     await start(p, 'swimlane', 'vertical', chain(true)); await plus(p, '受付', 'bottom'); ck('保存ファイルに、選択欄と予告が入らない', await J(p, () => { const h = buildSaveHtml('試験').html; return !h.includes('class="uimenu ui-dyn flow-menu') && !/class="flow-pv/.test(h); })); await key(p, 'Escape');
+  });
+
+  // ── 書類・複数レーンプロセス・グループ枠がある図 ──
+  const notesHit = p => J(p, () => { const o = S.nodes.filter(n => isOverlayShape(n.type)), hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; return flowSteps().flatMap(a => o.filter(b => hit(a, b)).map(b => a.text + '×' + b.text)); });
+  const members = p => J(p, () => groupContainedNodeIds(S.nodes.find(n => n.type === 'group_box')).map(i => S.nodes.find(n => n.id === i).text).join());
+  const addGroup = (p, x, y, w, h) => J(p, (x, y, w, h) => { S.nodes.push({ id: uid(), type: 'group_box', text: '申請', x, y, w, h }); snap(); render(); }, x, y, w, h);
+  group('連続作図・工程挿入と、書類・複数レーンプロセス・グループ枠', async (p, ck) => {
+    for (const [o, name] of ORIENT) {
+      const v = o === 'vertical', k = v ? 'y' : 'x', z = v ? 'h' : 'w', fwd = v ? 'bottom' : 'right', sides = v ? ['right', 'left'] : ['bottom', 'top'];
+      const doc = [node('a', 'rect', '受付', ...at(v, 150, 110)), node('d', 'doc', '申請書', ...at(v, 240, 110)), node('b', 'rect', '登録', ...at(v, 360, 110)), link('a', 'd'), link('a', 'b')];
+      await start(p, 'swimlane', o, doc); const d0 = await box(p, '申請書'), b0 = await box(p, '登録'), s0 = await st(p); await drag(p, 'rect', await edgeMid(p, '受付', '申請書')); const d1 = await box(p, '申請書'), b1 = await box(p, '登録'), n1 = await box(p, 'プロセス');
+      ck(name + ': 書類への線に挿入すると、書類と以降の工程が同じ量だけ動く', await linked(p, '受付', 'プロセス') === 1 && await linked(p, 'プロセス', '申請書') === 1 && d1[k] > d0[k] && d1[k] - d0[k] === b1[k] - b0[k], [d0, d1, b0, b1]);
+      ck(name + ': 挿入した工程は、書類に重ならない', n1[k] + n1[z] <= d1[k] && (await notesHit(p)).length === 0 && (await overlaps(p)).length === 0, [n1, d1, await notesHit(p)]);
+      await key(p, 'z', 'Control'); ck(name + ': 元に戻す 1 回で、書類も挿入前の位置に戻る', (await box(p, '申請書'))[k] === d0[k] && (await st(p)).n === s0.n);
+      await start(p, 'swimlane', o, [node('a', 'rect', '受付', ...at(v, 150, 50)), node('d', 'doc', '申請書', ...at(v, 240, 80)), link('a', 'd')]); await plus(p, '受付', fwd); await key(p, '1'); await key(p, 'Escape');
+      ck(name + ': 書類の線がある工程の次の工程は、書類に重ならない', (await notesHit(p)).length === 0 && !!await box(p, 'プロセス'), await notesHit(p));
+      await start(p, 'swimlane', o, [node('a', 'rect', '受付', ...at(v, 150, 110)), node('b', 'rect', '審査', ...at(v, 250, 110)), node('c', 'rect', '登録', ...at(v, 350, 110)), node('d', 'doc', '申請書', ...at(v, 250, 260)), link('a', 'b'), link('b', 'c'), link('b', 'd')]);
+      await J(p, id => { S.sel = [id]; render(); }, await idOf(p, '審査')); await key(p, 'Delete'); ck(name + ': 書類の線がある工程を削除しても、前後の工程を接続する', await linked(p, '受付', '登録') === 1 && await linked(p, '受付', '申請書') === 0, await st(p));
+      for (const to of [1, 2]) for (const side of sides) {
+        await start(p, 'swimlane', o, [{ op: 'node.add', ref: 'a', type: 'crosslane', text: '共同審査', fromLane: 0, toLane: to, props: { mainPos: 180 } }]); await plus(p, '共同審査', side); await key(p, '1'); await key(p, 'Escape');
+        ck(name + ': レーン1〜' + (to + 1) + ' の複数レーンプロセスの ' + side + ' の辺から作成しても、重ならない', !!await box(p, 'プロセス') && (await overlaps(p)).length === 0, [await box(p, '共同審査'), await box(p, 'プロセス')]);
+      }
+      await start(p, 'swimlane', o, [node('a', 'rect', '受付', ...at(v, 150, 50)), node('c', 'rect', '通知', ...at(v, 250, 270))]); await addGroup(p, ...at(v, 100, 20), ...(v ? [400, 140] : [140, 400])); const m0 = await members(p), c0 = await box(p, '通知');
+      await plus(p, '受付', fwd); await key(p, '1'); await key(p, 'Escape'); ck(name + ': グループ枠が広がっても、枠の外の工程を取り込まない', m0 === '受付' && await members(p) === '受付,プロセス' && (await box(p, '通知'))[k] > c0[k], [m0, await members(p)]);
+    }
+  });
+
+  // 乱数で作った図（種は固定）に命令を実行し、重なり・元に戻す・履歴の段数を確かめる
+  group('乱数で作った図での位置計算', async (p, ck) => {
+    for (const type of ['swimlane', 'flowchart']) for (const [o, name] of ORIENT) {
+      const r = await J(p, async (type, o) => {
+        const bad = [], done = { next: 0, insert: 0 }; let sd = type.length * 131 + o.length; const rnd = () => (sd = (sd * 1103515245 + 12345) % 2147483648) / 2147483648, int = (a, b) => a + Math.floor(rnd() * (b - a + 1)), one = a => a[int(0, a.length - 1)];
+        const hit = (a, b) => a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1, steps = () => flowSteps(), cross = () => steps().some((a, i, q) => q.slice(i + 1).some(b => hit(a, b)));
+        const pic = () => JSON.stringify([S.nodes.map(n => [n.id, n.x, n.y, n.w, n.h]), S.edges.map(e => [e.id, e.from, e.to])]);
+        for (let t = 0; t < 80; t++) {
+          await MDM.run('doc.new', { type, name: '乱数', force: true }); if (S.orientation !== o) toggleOrientation(); const v = isV(), ops = [], k = int(3, 7);
+          for (let i = 0; i < k; i++) { const m = headerSize() + 40 + i * 90 + int(0, 2) * 20, c = usesLanes() ? int(0, 2) * 220 + int(20, 80) : int(40, 560); ops.push(usesLanes() && rnd() < .25 ? { op: 'node.add', ref: 'n' + i, type: 'crosslane', text: 'n' + i, fromLane: 0, toLane: int(1, 2), props: { mainPos: m } } : { op: 'node.add', ref: 'n' + i, type: one(['rect', 'diamond']), text: 'n' + i, x: v ? c : m, y: v ? m : c }); }
+          for (let i = 1; i < k; i++) ops.push({ op: 'edge.add', from: '@n' + int(Math.max(0, i - 2), i - 1), to: '@n' + i });
+          const q = await MDM.run('ops.apply', { ops }); if (!q.ok) throw new Error(q.error);
+          for (let i = 0; i < 2; i++) { const h = one(steps()), n = { id: uid(), type: one(['doc', 'parallelogram', 'supplement']), text: '書' + i, x: h.x + int(-100, 150), y: h.y + int(-50, 70), w: 60, h: 40, lid: h.lid }; if (n.x < 0 || n.y < headerSize()) continue; S.nodes.push(n); addEdge(h.id, n.id, { noSnap: true }); }
+          render(); if (cross()) continue; snap(); render();
+          const was = pic(), hi = S.hi, old = new Set(S.nodes.map(n => n.id)), e = one(S.edges), next = rnd() < .6, side = one([null, 'top', 'bottom', 'left', 'right']);
+          const res = next ? await MDM.run('flow.next', Object.assign({ from: one(steps()).id, type: one(FLOW_STEPS) }, side ? { side } : {})) : await MDM.run('flow.insert', { edge: e.id, type: 'rect' });
+          if (!res.ok) { if (next || pic() !== was) bad.push([t, res.error]); continue; } done[next ? 'next' : 'insert']++;
+          const n = S.nodes.find(n => n.id === res.result.id); if (cross()) bad.push([t, '工程の重なり', next ? 'next' : 'insert', side]);
+          if (S.nodes.some(b => isOverlayShape(b.type) && old.has(b.id) && hit(b, n))) bad.push([t, '書類などとの重なり', next ? 'next' : 'insert', side]);
+          if (n.x < 0 || n.y < 0 || (v ? n.y : n.x) < headerSize()) bad.push([t, '範囲の外']); if (S.hi !== hi + 1) bad.push([t, '履歴の段数']); undo(); if (pic() !== was) bad.push([t, '元に戻らない']);
+        }
+        return { bad, done };
+      }, type, o);
+      ck(name + '・' + type + ': 工程と書類などに重ならず、元に戻す 1 回で戻る', r.bad.length === 0 && r.done.next > 20 && r.done.insert > 10, r);
+    }
+  });
+
+  // ── 名称入力中の書式変更・配置待ち・案内 ──
+  group('名称入力中の書式変更と案内', async (p, ck) => {
+    for (const [o, name] of ORIENT) for (const [what, sel] of [['文字サイズ', '[onclick="stepFontSize(1)"]'], ['文字揃え', '[onclick="setTextAlign(\'left\')"]']]) {
+      const v = o === 'vertical'; await start(p, 'swimlane', o, [node('a', 'rect', '受付', ...at(v, 150, 110))]); await J(p, () => uiDock('fmt')); await sleep(80); const s0 = await st(p);
+      await plus(p, '受付', v ? 'bottom' : 'right'); await key(p, '1'); await p.keyboard.type('見積作成'); await click(p, sel); await sleep(120); await key(p, 'Enter'); const s = await st(p);
+      ck(name + ': 名称入力中に' + what + 'を変えても、Enter で次の工程へ進む', await menu(p) && !!await box(p, '見積作成') && await J(p, () => { const n = S.nodes.find(n => n.text === '見積作成'); return n.fontSize > 12 || n.align === 'left' || n.textAlign === 'left'; }), s);
+      ck(name + ': ' + what + 'の変更も、作成と同じ履歴 1 段にまとまる', s.hi === s0.hi + 1, [s0, s]); await key(p, 'Escape'); await key(p, 'z', 'Control'); ck(name + ': 元に戻す 1 回で、作成前に戻る（' + what + '）', (await st(p)).n === s0.n && await tag(p) === ''); await J(p, () => uiDock(''));
+    }
+    await start(p, 'swimlane', 'vertical', chain(true)); const usual = await hintText(p); await plus(p, '受付', 'bottom'); const guide = await hintText(p); await key(p, 'Escape'); await p.mouse.move(900, 700); await sleep(60);
+    ck('選択欄を Esc で閉じると、通常の案内に戻る', guide !== usual && await hintText(p) === await J(p, () => modeHint()), [usual, guide, await hintText(p)]);
+    for (const m of ['connect', 'hand']) {
+      await start(p, 'swimlane', 'vertical', chain(true)); await J(p, m => setMode(m), m); await key(p, 'k', 'Control'); await p.keyboard.type('システム入力を配置'); await sleep(60); await key(p, 'Enter'); const e = await edgeMid(p, '受付', '登録');
+      await p.mouse.move(e[0] - 20, e[1] - 8); await p.mouse.move(e[0], e[1], { steps: 3 }); await p.mouse.click(e[0], e[1]); await sleep(120);
+      ck('機能検索から配置する時も、途中に挿入する（' + m + '）', await linked(p, '受付', 'システム入力') === 1 && await linked(p, 'システム入力', '登録') === 1, await st(p)); await key(p, 'Escape');
+    }
   });
 
   // ── AI 連携の命令 ──

@@ -3333,6 +3333,7 @@ function closeDTypeMenu(){
   const menu=document.getElementById('dtype-menu');
   menu.style.display='none';
   if(menu._unbind){ menu._unbind(); menu._unbind=null; }
+  quickSync();
 }
 function toggleDTypeMenu(ev){
   ev.stopPropagation();
@@ -3366,6 +3367,7 @@ function toggleDTypeMenu(ev){
   //   見出し自身は外側扱いしない＝押すと上の toggle が閉じる（外側扱いにすると mousedown で閉じ→click で開き直り、見出しで閉じられない）
   if(menu._unbind) menu._unbind();
   menu._unbind=bindOutsideClose(menu,closeDTypeMenu,{delay:0,ignore:lbl});
+  quickSync();   // v9.2.0: 簡易書式を、開いたメニューに重ねない
 }
 function changeDiagramType(newType){   // v7.07以降は未使用（図種切替は selectDiagramType のリセット方式に統一）。後方互換のため残置。
   if(newType===S.diagramType) return;
@@ -5154,13 +5156,14 @@ function fontSizeInputBack(){ document.querySelector('#svg-editor textarea, #svg
 function reopenSvgEditorKeepCaret(){
   const fo=document.getElementById('svg-editor'); if(!fo||!fo._detach||!_editTarget) return;
   const inp=fo.querySelector('textarea,input'); if(!inp) return;
-  const {nid,field}=_editTarget, val=inp.value, s=inp.selectionStart, en=inp.selectionEnd;
+  const {nid,field}=_editTarget, val=inp.value, s=inp.selectionStart, en=inp.selectionEnd, again=fo._onReopen;
   fo._detach();
   if(S.diagramType==='mindmap') mindEditNode(nid);
   else if(field==='note') editNote(nid);
   else if(typeof field==='number') editSection(nid,field);
   else editText(nid);
   const fo2=document.getElementById('svg-editor'), inp2=fo2&&fo2.querySelector('textarea,input'); if(!inp2) return;
+  if(again) again(fo2);   // v9.2.0: 連続作図の名称入力では、確定後の処理を新しい編集欄に引き継ぐ
   if(inp2.value!==val){ inp2.value=val; inp2.dispatchEvent(new Event('input',{bubbles:true})); }   // 入力中の文字（未確定ぶん）を引き継ぐ
   setTimeout(()=>{ if(fo2.isConnected&&document.activeElement===inp2){ try{ inp2.setSelectionRange(s,en); }catch(_){} } },0);   // openSvgEditor の focus/select の後にカーソルを戻す
 }
@@ -11947,10 +11950,10 @@ function palClick(type){
   if(brush) brushEnd();
   endCommandsForPalette();   // v8.25（v8.30: 調整も）／v8.31追補④: グループ枠の 1 点目・○＋の接続先選択も終える
   if(activePal===type){clearPal();hint('シェイプをパレットからドラッグ、またはクリックしてキャンバスに配置');return}
+  if(S.mode!=='select')setMode('select');   // v8.10: 接続・ハンドツール中にパレットを触ったら選択モードへ戻す（class を書き直すため、pal-put を付ける前に呼ぶ）
   activePal=type;
   palMark();
   if(flowOk()) document.getElementById('diagram-svg').classList.add('pal-put');
-  if(S.mode!=='select')setMode('select');   // v8.10: 接続・ハンドツール中にパレットを触ったら選択モードへ戻す
   const label=getDT().palLabels[type]||SD[type]?.text||type;
   if(type==='group_box') hint(`「${label}」: 何もない所で 2 つの角を順にクリック、またはドラッグで囲んで配置（何もない所で右クリック / Esc でキャンセル）`);   // v8.31追補⑱
   else if(type==='gantt_summary'&&S.diagramType==='gantt') hint(`「${label}」: 入れたいタスクのバー・タスク名・行をクリックして配置（何もない所で右クリック / Esc でキャンセル）`);   // v8.33追補
@@ -14071,7 +14074,7 @@ function onDocMouseMove(ev){   // v8.23: 無名関数から切り出し＝edgeAu
     const crossPos=isV()?sx:sy;
     const mainPos=isV()?sy:sx;
     const _rtgt=replaceTargetAt(sx,sy,activePal); // v5.02: 置換対象に重なったら強調表示
-    if(!S.sel.length&&flowInsertHover(ev,activePal)){ clearReplaceHL(); clearGuides(); }   // v9.2.0: 接続線に重なったら、途中への挿入を予告
+    if(!S.sel.length&&flowInsertHover(ev,activePal)){ clearReplaceHL(); clearGuides(); qcHoverSet(null); }   // v9.2.0: 接続線に重なったら、途中への挿入を予告（○＋ は、クリックを受け取らないように隠す）
     else if(_rtgt){ showReplaceHL(_rtgt); clearGuides(); }
     else { clearReplaceHL();
     if(crossPos>=0&&mainPos>hdr){
@@ -17656,7 +17659,7 @@ function searchKey(ev){
 function openSearch(){
   const p=document.getElementById('search-panel'); p.style.display='block';
   const inp=document.getElementById('search-input'); inp.focus(); inp.select();
-  searchUpdate();
+  searchUpdate(); quickSync();
 }
 function closeSearch(){
   document.getElementById('search-panel').style.display='none';
@@ -20258,10 +20261,10 @@ mdmDef('flow.next',{title:'次の工程を作成',description:'接続元 from �
   mutates:true,params:mdmP({from:_mS('接続元のシェイプの id'),type:_mS('作成するシェイプの種類（rect・sys_input・diamond・terminal など）'),text:_mS('名称'),lane:_mS('作成先レーンの id か名前（省略時は接続元と同じレーン）'),side:_mS('接続元の辺（省略時は工程が進む向き）',MDM_SIDES),label:_mS('接続線の文字（判断の「はい」など）')},['from','type']),
   run:a=>{ mdmFlowNeed(); const src=mdmNode(a.from), type=mdmFlowType(a.type), sd=flowSides(); if(src.x==null||!flowIsStep(src.type)) throw mdmErr('接続元にできないシェイプです: '+src.id);
     const lane=a.lane!=null?mdmLane(a.lane):flowDefaultLane(src,a.side||sd.fwd), plan=flowPlanNext(src,a.side||sd.fwd,type,lane);
-    const n=flowPutStep(plan,a.text!=null?a.text:type==='terminal'?'終了':null); if(!plan.shift) flowFitGroups(src,n);
+    const n=flowPutStep(plan,a.text!=null?a.text:type==='terminal'?'終了':null), moved=plan.shift?plan.shift.gap:flowFitGroups(src,n);
     const id=addEdge(src.id,n.id,{fromLid:isCrosslaneType(src.type)&&lane?lane.id:null,fromPin:a.side&&plan.side?{side:plan.side}:null,noSnap:true});
     if(a.label) S.edges.find(q=>q.id===id).label=a.label;
-    return {id:n.id,edge:id,moved:plan.shift?plan.shift.gap:0}; }});
+    return {id:n.id,edge:id,moved}; }});
 mdmDef('flow.insert',{title:'接続線の途中に工程を挿入',description:'接続線 edge の途中に工程を 1 つ挿入し、前後を接続線で結びます（場所がなければ以降の工程を移動）。x・y は線の上の位置で、省略すると線の中央です。元の接続線は前の工程からの線として残り、文字と色も残ります。',
   mutates:true,params:mdmP({edge:_mS('接続線の id'),type:_mS('挿入するシェイプの種類'),text:_mS('名称'),x:_mN('挿入位置 x（px）'),y:_mN('挿入位置 y（px）')},['edge','type']),
   run:a=>{ mdmFlowNeed(); const ed=mdmEdge(a.edge), type=mdmFlowType(a.type); render();   // 直前の操作の結果で経路を計算する
@@ -21845,8 +21848,8 @@ function miniDraw(){
 function miniView(){ const m=_mini; if(!m) return; const w=uiEl('canvas-wrap'), z=zoomLevel, x=Math.min(m.W,w.scrollLeft/z), y=Math.min(m.H,w.scrollTop/z);
   m.v.setAttribute('x',x); m.v.setAttribute('y',y); m.v.setAttribute('width',Math.max(0,Math.min(m.W-x,w.clientWidth/z))); m.v.setAttribute('height',Math.max(0,Math.min(m.H-y,w.clientHeight/z))); }
 // ── 印刷設定の窓 ──
-function openPrintSet(){ uiEl('print-pop').style.display=''; syncPrintPaperUI(); }
-function closePrintSet(){ uiEl('print-pop').style.display='none'; if(S.pbPreview) togglePageBreakPrev(); }
+function openPrintSet(){ uiEl('print-pop').style.display=''; syncPrintPaperUI(); quickSync(); }
+function closePrintSet(){ uiEl('print-pop').style.display='none'; if(S.pbPreview) togglePageBreakPrev(); quickSync(); }
 // ── 機能検索（Ctrl+K）──
 //   操作は画面のボタン・欄そのものから集める＝ボタンを足せば検索にも出る（別の一覧を持たない）
 const cmdNorm=t=>String(t||'').normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
@@ -21935,6 +21938,7 @@ function flowClamp(v,lo,hi){ return Math.max(lo,Math.min(hi,v)); }
 function flowNearest(list,v){ return list.reduce((p,q)=>Math.abs(q-v)<Math.abs(p-v)?q:p); }
 // 工程として扱うシェイプ（グループ枠と、重ねて使う書類・データ・補足情報を除く）
 function flowIsStep(type){ return !isGroupType(type)&&!isOverlayShape(type); }
+const FLOW_NOTE_GAP=8;   // 新しい工程と、書類・データ・補足情報との最小の隙間
 function flowSteps(){ return S.nodes.filter(n=>n.x!=null&&flowIsStep(n.type)); }
 function flowOwnLane(n){
   if(!usesLanes()) return null;
@@ -21955,15 +21959,48 @@ function flowNextCross(src,lane,z){
 }
 // 交差軸の範囲 c〜c+z.cross に重なる工程（except を除く）
 function flowInColumn(c,z,except){ return flowSteps().filter(n=>{ if(n===except) return false; const s=flowSpan(n); return flowHit(c-8,c+z.cross+8,s.c,s.d); }); }
-// 接続元 from の先に置く主軸の位置 a と、場所を空けるために以降の工程を動かす量 need。
-//   opt.next＝必ず先に来る工程（工程挿入の接続先）・opt.want＝空きがある時に置きたい位置
+// 書類・データ・補足情報が付属する工程（重なるか、最も近い工程）
+function flowHosts(){ return new Map(layoutRecordAttachments(flowSteps()).overlays.map(v=>[v.o.id,v.t])); }
+// 以降の工程の移動 sh で動くシェイプの id。at＝この位置以降の工程を動かす・also＝位置に関わらず動かすシェイプ（工程挿入の接続先。書類などの場合もある）。
+//   書類・データ・補足情報は、付属する工程と一緒に動かす。keep より手前にある物は、動かすと手前の工程に重なるため、動かさない
+function flowMovers({axis=flowAxis(),at,also=[],keep=-Infinity}){
+  const y=axis==='y', start=n=>y?n.y:n.x, end=n=>start(n)+(y?n.h:n.w), host=flowHosts();
+  const ids=new Set(flowSteps().filter(n=>start(n)>=at).map(n=>n.id).concat(also));
+  S.nodes.filter(n=>n.x!=null&&isOverlayShape(n.type)).forEach(n=>{ const h=host.get(n.id); if(h&&ids.has(h.id)&&end(n)>keep) ids.add(n.id); });
+  return ids;
+}
+// 交差軸の範囲 c〜c+z.cross で、新しい工程を重ねない範囲（書類・データ・補足情報と、グループ枠の見出し）。sh と一緒に動く物は move、動かない物は stay。
+//   next＝その範囲の次に工程を置く位置
+function flowNotes(c,z,sh,skip){
+  const gap=gapAdjustEdge(flowAxis()), ids=flowMovers(sh), r={move:[],stay:[]};
+  S.nodes.filter(n=>n.x!=null&&!skip.includes(n)&&(isOverlayShape(n.type)||n.type==='group_box')).forEach(n=>{
+    const s=flowSpan(n), box=n.type==='group_box', head=box&&isV()?groupTitleH(n):0; if(!flowHit(c-FLOW_NOTE_GAP,c+z.cross+FLOW_NOTE_GAP,s.c,s.d)) return;
+    r[(box?s.a>=sh.at:ids.has(n.id))?'move':'stay'].push(box?{a:s.a,b:s.a+head,next:s.a+head+16}:{a:s.a,b:s.b,next:s.b+gap});
+  });
+  r.stay.sort((p,q)=>p.a-q.a); return r;
+}
+// 主軸の a に置いた工程が、範囲の一覧 list のどれかに重なるか
+function flowBlocked(a,z,list){ return list.some(o=>flowHit(a-FLOW_NOTE_GAP,a+z.main+FLOW_NOTE_GAP,o.a,o.b)); }
+// 接続元 from の先に置く主軸の位置 a と、場所を空けるための以降の工程の移動 shift（なければ null）。
+//   opt.next＝必ず先に来るシェイプ（工程挿入の接続先）・opt.want＝空きがある時に置きたい位置
 function flowForward(from,c,z,opt={}){
-  const gap=gapAdjustEdge(flowAxis()), s=flowSpan(from), col=flowInColumn(c,z,from).filter(n=>n!==opt.next).map(flowSpan);
-  const base=Math.max(s.b,...col.filter(o=>o.a<s.b&&o.b>s.b).map(o=>o.b));
-  const ahead=col.filter(o=>o.a>=s.b).map(o=>o.a); if(opt.next) ahead.push(flowSpan(opt.next).a);
-  const first=base+gap, last=Math.min(...ahead)-gap-z.main;
-  if(last>=first) return {a:opt.want!=null?flowClamp(opt.want,first,last):first,need:0};
-  return {a:first,need:first-last};
+  const gap=gapAdjustEdge(flowAxis()), s=flowSpan(from), col=flowInColumn(c,z,from).filter(n=>n!==opt.next).map(flowSpan), ahead=col.filter(o=>o.a>=s.b).map(o=>o.a); if(opt.next) ahead.push(flowSpan(opt.next).a);
+  const sh={axis:flowAxis(),at:flowEnterGroup(s.b,c,z,ahead,opt.want),keep:s.a,also:opt.next?[opt.next.id]:[]}, notes=flowNotes(c,z,sh,[from,opt.next]);
+  let first=Math.max(s.b,...col.filter(o=>o.a<s.b&&o.b>s.b).map(o=>o.b))+gap;
+  notes.stay.forEach(o=>{ if(flowBlocked(first,z,[o])) first=o.next; });
+  const last=Math.min(...ahead.map(a=>a-gap),...notes.move.filter(o=>o.b+FLOW_NOTE_GAP>first).map(o=>o.a-FLOW_NOTE_GAP))-z.main;
+  if(last<first) return {a:first,shift:{...sh,gap:flowClear(first,z,first-last,notes.move)}};
+  if(opt.want==null) return {a:first,shift:null};
+  const want=flowClamp(opt.want,first,last), spots=[want,first,...notes.stay.flatMap(o=>[o.a-FLOW_NOTE_GAP-z.main,o.b+FLOW_NOTE_GAP,o.next])];
+  return {a:flowNearest(spots.filter(a=>a>=first&&a<=last&&!flowBlocked(a,z,notes.stay)),want),shift:null};
+}
+// 移動の量 need を、一緒に動く書類などが、移動した先で新しい工程（位置 a）に重ならない量まで増やす
+function flowClear(a,z,need,moves){ for(let o;(o=moves.find(m=>flowBlocked(a,z,[{a:m.a+need,b:m.b+need}])));) need=a+z.main+FLOW_NOTE_GAP-o.a; return need; }
+// 以降の工程の移動を始める位置。先にあるグループ枠の中に置きたい時は、枠ごと動かさずに枠を広げるため、枠の先頭より後ろにする
+function flowEnterGroup(at,c,z,ahead,want){
+  if(want==null) return at;
+  const into=S.nodes.filter(n=>n.type==='group_box').map(flowSpan).filter(g=>g.a>=at&&want>=g.a&&want<g.b&&flowHit(c,c+z.cross,g.c,g.d)&&!ahead.some(a=>a<g.a));
+  return Math.max(at,...into.map(g=>g.a+1));
 }
 // ── 次の工程の位置 ──
 //   戻り値＝{type,lane,side（接続元の辺を固定する時だけ）,box,shift（以降の工程の移動。なければ null）}
@@ -21973,26 +22010,32 @@ function flowPlanNext(src,side,type,lane){
   if(beside&&!lane) return flowPlanBranch(src,side,type,z);
   if(beside&&lane!==flowOwnLane(src)) return flowPlanBeside(src,side,type,lane,z);
   const c=flowNextCross(src,lane,z), f=flowForward(src,c,z);
-  return {type,lane,side:beside?null:side,box:flowBox(f.a,c,z),shift:f.need?{axis:flowAxis(),at:flowSpan(src).b,gap:f.need}:null};
+  return {type,lane,side:beside?null:side,box:flowBox(f.a,c,z),shift:f.shift};
 }
 // 進む向きと反対の辺: 接続元の手前に置く（場所がなければ、接続元から先を動かす）
 function flowPlanBack(src,side,type,lane,z){
   const gap=gapAdjustEdge(flowAxis()), s=flowSpan(src), c=flowNextCross(src,lane,z), before=flowInColumn(c,z,src).map(flowSpan).filter(o=>o.a<s.a).map(o=>o.b+gap);
-  const a=s.a-gap-z.main, need=Math.max(0,Math.max(headerSize()+8,...before)-a);
-  return {type,lane,side,box:flowBox(a+need,c,z),shift:need?{axis:flowAxis(),at:s.a,gap:need}:null};
+  // 接続元と一緒に動く書類などは、さらに手前に置いて避ける。動かない書類とグループ枠の見出しは、工程と同じように、その次に置いて避ける
+  const notes=flowNotes(c,z,{at:s.a},[src]); let a=s.a-gap-z.main;
+  notes.move.sort((p,q)=>q.a-p.a).forEach(o=>{ if(flowBlocked(a,z,[o])) a=o.a-FLOW_NOTE_GAP-z.main; });
+  let to=Math.max(a,headerSize()+8,...before); notes.stay.forEach(o=>{ if(flowBlocked(to,z,[o])) to=o.next; });
+  return {type,lane,side,box:flowBox(to,c,z),shift:to>a?{axis:flowAxis(),at:s.a,gap:to-a}:null};
 }
-// 左右の辺で、ほかのレーン: 接続元と同じ高さに置く（工程があれば、その次の空き）
+// 左右の辺で、ほかのレーン: 接続元と同じ高さに置く（工程や書類があれば、その次の空き）
 function flowPlanBeside(src,side,type,lane,z){
   const s=flowSpan(src), c=flowNextCross(src,lane,z), near=LAYOUT_MIN_ROW_GAP-1, gap=gapAdjustEdge(flowAxis());
+  if(flowHit(c-8,c+z.cross+8,s.c,s.d)){ const f=flowForward(src,c,z); return {type,lane,side:null,box:flowBox(f.a,c,z),shift:f.shift}; }   // 作成先レーンに掛かる複数レーンプロセスなど: 同じ高さに置くと重なるため、次の段に置く
   let a=Math.max(headerSize()+8,(s.a+s.b)/2-z.main/2);
-  flowInColumn(c,z,src).map(flowSpan).sort((p,q)=>p.a-q.a).forEach(o=>{ if(flowHit(a-near,a+z.main+near,o.a,o.b)) a=o.b+gap; });
+  const steps=flowInColumn(c,z,src).map(flowSpan).map(o=>({...o,m:near,next:o.b+gap})), notes=flowNotes(c,z,{at:Infinity},[src]).stay.map(o=>({...o,m:FLOW_NOTE_GAP}));
+  steps.concat(notes).sort((p,q)=>p.a-q.a).forEach(o=>{ if(flowHit(a-o.m,a+z.main+o.m,o.a,o.b)) a=o.next; });
   const toPlus=S.lanes.indexOf(lane)>S.lanes.indexOf(flowOwnLane(src));
   return {type,lane,side:toPlus===(side===flowSides().plus)?side:null,box:flowBox(a,c,z),shift:null};
 }
-// 左右の辺で、レーンのない図: 接続元の横に置く（工程があれば、その外側の空き）
+// 左右の辺で、レーンのない図: 接続元の横に置く（工程や書類、横の図でのグループ枠の見出しがあれば、その外側の空き）
 function flowPlanBranch(src,side,type,z){
   const s=flowSpan(src), gap=gapAdjustEdge(flowCrossAxis()), plus=side===flowSides().plus, a=Math.max(8,(s.a+s.b)/2-z.main/2);
-  const row=flowSteps().filter(n=>n!==src).map(flowSpan).filter(o=>flowHit(a-8,a+z.main+8,o.a,o.b)).sort((p,q)=>plus?p.c-q.c:q.d-p.d);
+  const heads=isV()?[]:S.nodes.filter(n=>n.type==='group_box').map(n=>{ const g=flowSpan(n); return {...g,d:g.c+groupTitleH(n)}; });
+  const row=S.nodes.filter(n=>n!==src&&n.x!=null&&!isGroupType(n.type)).map(flowSpan).concat(heads).filter(o=>flowHit(a-8,a+z.main+8,o.a,o.b)).sort((p,q)=>plus?p.c-q.c:q.d-p.d);
   let c=plus?s.d+gap:s.c-gap-z.cross;
   row.forEach(o=>{ if(flowHit(c-8,c+z.cross+8,o.c,o.d)) c=plus?o.d+gap:o.c-gap-z.cross; });
   const need=Math.max(0,8-c);
@@ -22003,25 +22046,30 @@ function flowPlanInsert(ed,type,x,y){
   const from=S.nodes.find(n=>n.id===ed.from), to=S.nodes.find(n=>n.id===ed.to); if(!from||!to||from.x==null||to.x==null) return null;
   const z=flowSize(type), A=flowSpan(nodeRef(from,ed,'from')), B=flowSpan(nodeRef(to,ed,'to')), p=isV()?{m:y,c:x}:{m:x,c:y};
   const lane=usesLanes()?laneAt(p.c):null, row=flowHit(A.a,A.b,B.a,B.b);
+  if(row&&flowHit(A.c,A.d,B.c,B.d)) return null;   // 重なっている 2 つのシェイプの間（工程の上に置いた書類など）には、場所がない
   if(!row&&B.b<=A.a) return flowPlanOnLine(ed,type,lane,z,p,x,y);
-  if(row&&!lane) return flowPlanBetween(A,B,type,z,p);
+  if(row&&!lane) return flowPlanBetween(from,to,type,z,p);
   const mids=[flowMid(A),flowMid(B)].filter(m=>!lane||(m>=laneX(lane.id)&&m<=laneX(lane.id)+lane.w));
   if(row&&!mids.length){ const q=flowPlanSameRow(A,B,type,lane,z); if(q) return q; }
   const c=flowInLane(lane,mids.length?flowNearest(mids,p.c):laneX(lane.id)+lane.w/2,z), sn=snapMainToShapes(p.m,null);
   const f=flowForward(from,c,z,{next:to,want:(sn==null?p.m:sn)-z.main/2});
-  return {type,lane,box:flowBox(f.a,c,z),shift:f.need?{axis:flowAxis(),at:A.b,gap:f.need,also:to.id}:null};
+  return {type,lane,box:flowBox(f.a,c,z),shift:f.shift};
 }
 // 同じ段で並ぶ 2 つの工程の間のレーン
 function flowPlanSameRow(A,B,type,lane,z){
   const c=flowInLane(lane,laneX(lane.id)+lane.w/2,z), a=(Math.max(A.a,B.a)+Math.min(A.b,B.b))/2-z.main/2;
   return flowFree(a,c,z)?{type,lane,box:flowBox(a,c,z),shift:null}:null;
 }
-function flowFree(a,c,z){ return a>=headerSize()&&!flowInColumn(c,z,null).some(n=>{ const o=flowSpan(n); return flowHit(a-8,a+z.main+8,o.a,o.b); }); }
-// レーンのない図で、横に並ぶ 2 つの工程の間（場所がなければ、先の工程を横へ動かす）
-function flowPlanBetween(A,B,type,z,p){
-  const gap=gapAdjustEdge(flowCrossAxis()), lo=A.c<=B.c?A:B, hi=lo===A?B:A, first=lo.d+gap, last=hi.c-gap-z.cross, a=(Math.max(A.a,B.a)+Math.min(A.b,B.b))/2-z.main/2;
-  if(last>=first) return {type,lane:null,box:flowBox(a,flowClamp(p.c-z.cross/2,first,last),z),shift:null};
-  return {type,lane:null,box:flowBox(a,first,z),shift:{axis:flowCrossAxis(),at:lo.d,gap:first-last}};
+function flowFree(a,c,z){ return a>=headerSize()&&!flowBlocked(a,z,flowInColumn(c,z,null).map(flowSpan).concat(flowNotes(c,z,{at:Infinity},[]).stay)); }
+// レーンのない図で、横に並ぶ 2 つのシェイプの間（場所がなければ、先のシェイプを横へ動かす）
+function flowPlanBetween(from,to,type,z,p){
+  const A=flowSpan(from), B=flowSpan(to), gap=gapAdjustEdge(flowCrossAxis()), [lo,hi,far]=A.c<=B.c?[A,B,to]:[B,A,from], a=(Math.max(A.a,B.a)+Math.min(A.b,B.b))/2-z.main/2;
+  const sh={axis:flowCrossAxis(),at:lo.d,keep:lo.d,also:[far.id]}, ids=flowMovers(sh), hit=(c,o)=>flowHit(c-FLOW_NOTE_GAP,c+z.cross+FLOW_NOTE_GAP,o.c,o.d);
+  const row=S.nodes.filter(n=>n.x!=null&&n!==from&&n!==to&&!isGroupType(n.type)).map(n=>({...flowSpan(n),moves:ids.has(n.id)})).filter(o=>o.d>lo.d&&flowHit(a-FLOW_NOTE_GAP,a+z.main+FLOW_NOTE_GAP,o.a,o.b)).sort((q,r)=>q.c-r.c);
+  let first=lo.d+gap; row.filter(o=>!o.moves).forEach(o=>{ if(hit(first,o)) first=o.d+gap; });
+  const last=hi.c-gap-z.cross, want=flowClamp(p.c-z.cross/2,first,Math.max(first,last)), free=[want,first,...row.flatMap(o=>[o.c-FLOW_NOTE_GAP-z.cross,o.d+FLOW_NOTE_GAP])].filter(c=>c>=first&&c<=last&&!row.some(o=>hit(c,o)));
+  if(free.length) return {type,lane:null,box:flowBox(a,flowNearest(free,want),z),shift:null};
+  return {type,lane:null,box:flowBox(a,first,z),shift:{...sh,gap:first+z.cross+gap-Math.min(hi.c,...row.filter(o=>o.moves).map(o=>o.c))}};
 }
 // 手前の工程へ戻る線: 線の上に空きがある時だけ置く（工程の順序を変えないため、ほかの工程は動かさない）
 function flowPlanOnLine(ed,type,lane,z,p,x,y){
@@ -22032,24 +22080,27 @@ function flowPlanOnLine(ed,type,lane,z,p,x,y){
 function flowSegments(id){ return _edgeSnapSegs.filter(s=>s.id===id); }
 function flowSegDist(s,x,y){ const v=s.v?y:x; return Math.hypot((s.v?x:y)-s.c,Math.max(0,s.a-v,v-s.b)); }
 // ── 図の変更 ──
-// 以降の工程の移動。書類・データ・補足情報は、付属する工程（重なるか、最も近い工程）と一緒に動かす
+// 以降の工程の移動（動かすシェイプは flowMovers。グループ枠と手動経路は、位置で決める）
 function flowShift(sh){
-  const start=n=>sh.axis==='y'?n.y:n.x, host=new Map(layoutRecordAttachments(flowSteps()).overlays.map(v=>[v.o.id,v.t.id]));
-  const moves=new Set(flowSteps().filter(n=>start(n)>=sh.at||n.id===sh.also).map(n=>n.id));
-  remapGapAxis(sh.axis,{d:v=>v>=sh.at?sh.gap:0,dEnd:v=>v>sh.at?sh.gap:0,node:n=>moves.has(host.get(n.id)||n.id)?sh.gap:0},null);
+  const ids=flowMovers(sh);
+  remapGapAxis(sh.axis,{d:v=>v>=sh.at?sh.gap:0,dEnd:v=>v>sh.at?sh.gap:0,node:n=>ids.has(n.id)?sh.gap:0},null);
 }
 function flowPutStep(plan,text){
   if(plan.shift) flowShift(plan.shift);
   const n={id:uid(),type:plan.type,...plan.box,text:text!=null?text:getDT().palLabels[plan.type]||SD[plan.type].text,lid:(plan.lane||VIRTUAL_LANE).id};
   S.nodes.push(n); return n;
 }
-// 接続元を囲むグループ枠の端が、新しい工程に重なる時は、工程が収まる位置まで枠を広げる
+// 接続元を囲むグループ枠の端が、新しい工程に重なる時は、工程が収まる位置まで枠を広げる。
+//   広げる範囲に枠の外の工程がある時は、枠に入らないように、枠より先の工程を動かす（戻り値＝動かした量）
 function flowFitGroups(src,n){
-  const b=flowSpan(n);
+  const b=flowSpan(n), end=b.b+16; let moved=0;
   S.nodes.filter(g=>g.type==='group_box'&&groupContainedNodeIds(g).includes(src.id)).forEach(g=>{
     const s=flowSpan(g); if(b.c<s.c||b.d>s.d||b.a>=s.b||b.b+12<=s.b) return;
-    if(isV()) g.h=b.b+16-g.y; else g.w=b.b+16-g.x;
+    const held=new Set(groupContainedNodeIds(g)), out=S.nodes.filter(o=>o!==n&&o.x!=null&&!isGroupType(o.type)&&!held.has(o.id)&&(t=>t.b>s.b&&t.a<end+8&&flowHit(s.c,s.d,t.c,t.d))(flowSpan(o)));
+    if(out.length){ flowShift({axis:flowAxis(),at:s.b,gap:end-s.b,also:out.map(o=>o.id)}); moved+=end-s.b; }
+    if(isV()) g.h=end-g.y; else g.w=end-g.x;
   });
+  return moved;
 }
 const FLOW_ROUTE_KEYS=['waypoints','orthoWps','midPos','labelOff'];
 // 辺の固定（ピン）が、接続先のある向きと合わない時は外す＝線が遠回りしない
@@ -22066,12 +22117,13 @@ function flowSplitEdge(ed,n){
   flowFixPin(ed,'fromPin',from,n); flowFixPin(tail,'toPin',to,n);
   return id;
 }
-// 削除する工程（ids）の前後の接続。前の線ごとに、削除の後に残る次の工程が 1 つなら接続する。2 つ以上なら接続しない（split に数える）
+// 削除する工程（ids）の前後の接続。前の線ごとに、削除の後に残る次の工程が 1 つなら接続する。2 つ以上なら接続しない（split に数える）。
+//   書類・データ・補足情報は、次の工程がある時は数えない（工程につないだ書類があっても、前後の工程を接続する）
 function flowBridges(ids){
   const list=[]; let split=0;
   const exits=(id,seen)=>{ if(seen.has(id)) return []; seen.add(id); return S.edges.filter(q=>q.from===id&&!ids.has(q.id)).flatMap(q=>ids.has(q.to)?exits(q.to,seen):[q]); };
   S.edges.filter(q=>ids.has(q.to)&&!ids.has(q.from)&&!ids.has(q.id)).forEach(q=>{
-    const outs=exits(q.to,new Set()), goal=outs.length&&outs[0].to;
+    const all=exits(q.to,new Set()), steps=all.filter(o=>flowIsStep(S.nodes.find(n=>n.id===o.to).type)), outs=steps.length?steps:all, goal=outs.length&&outs[0].to;
     if(!outs.length) return;
     if(outs.some(o=>o.to!==goal)){ split++; return; }
     if(goal===q.from||S.edges.some(o=>o.from===q.from&&o.to===goal)||list.some(o=>o.before.from===q.from&&o.after.to===goal)) return;
@@ -22166,7 +22218,7 @@ function flowMenuOpen(src,side,pinned){
   const lane=flowDefaultLane(src,side);
   _flow={src:src.id,side,pinned,lane:lane?lane.id:null,type:FLOW_STEPS[0]};
   const el=flowMenuBuild(_flow), plan=flowPreview(); flowReveal(plan.box);
-  uiMenuOpen(el,null,0,0,true); _uiMenu.onClose=()=>{ _flow=null; flowPreviewClear(); };
+  uiMenuOpen(el,null,0,0,true); _uiMenu.onClose=()=>{ _flow=null; flowPreviewClear(); hint(modeHint()); };
   flowMarkLane(); flowMenuPlace();
   el.querySelector('button').focus({preventScroll:true});
   hint('次の工程の種類を選択（数字キー 1〜4・Enter）'+(lane?'／← → で作成先レーンを変更':'')+'／Esc で終了');
@@ -22196,22 +22248,24 @@ async function flowPick(type){
   const a={from:f.src,type}; if(f.pinned) a.side=f.side; if(f.lane) a.lane=f.lane;
   const r=await uiRun('flow.next',a); if(r.ok){ palUsed(type); flowEditName(r.result.id); }
 }
-// 名称入力。Enter で次の工程の選択欄へ進み、Esc で終了する。作成と名称入力は、1 回の「元に戻す」で戻る
+// 名称入力。Enter で次の工程の選択欄へ進み、Esc で終了する。作成と、名称入力中の変更（文字サイズ・文字揃えを含む）は、1 回の「元に戻す」で戻る
 function flowEditName(id){
   const n=S.nodes.find(q=>q.id===id), made=S.hist[S.hi], last=n.type==='terminal'; let go=false;
-  flowReveal(n); editText(id);
-  const fo=uiEl('svg-editor'), inp=fo.querySelector('textarea,input');
-  inp.addEventListener('keydown',ev=>{
-    if(ev.isComposing||ev.keyCode===229) return;
-    if(ev.key==='Escape'){ ev.preventDefault(); ev.stopImmediatePropagation(); fo._commit(); }
-    else if(ev.key==='Enter'&&!ev.shiftKey&&!ev.altKey) go=!last;
-  },true);
-  fo._onDone=()=>{
-    flowTagHide();
-    if(S.hi>0&&S.hi===S.hist.length-1&&S.hist[S.hi-1]===made){ S.hist.splice(S.hi-1,1); S.hi--; }
+  const done=()=>{
+    const i=S.hist.indexOf(made); flowTagHide();
+    if(i>=0&&i<S.hi&&S.hi===S.hist.length-1){ S.hist.splice(i,S.hi-i); S.hi=i; }
     if(go) flowMenuOpen(n,flowSides().fwd,false);
     else if(S.sel.length===1&&S.sel[0]===id){ S.sel=[]; render(); }   // 選択中のシェイプには ○＋ が出ないため、続きをすぐ作図できるように選択を外す
   };
+  const bind=fo=>{
+    fo._onDone=done; fo._onReopen=bind;   // 文字サイズを変更すると編集欄が開き直されるため、新しい編集欄にも同じ処理を付ける
+    fo.querySelector('textarea,input').addEventListener('keydown',ev=>{
+      if(ev.isComposing||ev.keyCode===229) return;
+      if(ev.key==='Escape'){ ev.preventDefault(); ev.stopImmediatePropagation(); fo._commit(); }
+      else if(ev.key==='Enter'&&!ev.shiftKey&&!ev.altKey) go=!last;
+    },true);
+  };
+  flowReveal(n); editText(id); bind(uiEl('svg-editor'));
   flowTag(last?'Enter：終了':'Enter：次の工程へ　｜　Esc：終了',n);
   hint(last?'名称を入力します。Enter で終了します':'名称を入力します。Enter で、次の工程の作成に進みます（Alt+Enter で改行、Esc で終了）');
 }
@@ -22263,7 +22317,7 @@ function flowSync(){
 // ════════════════════════════════════════════════════════════════════════════
 //  v9.2.0: 簡易書式（選択したシェイプの近くに出す書式のボタン列）
 //   ・右側の欄の「書式」と同じ処理を呼ぶ。右側の欄に「書式」を表示している間は、同じボタンが重なるため出さない
-//   ・高さ 32px と間隔 9px は、工程の標準の隙間 43px に収まる＝すぐ上のシェイプを隠さない
+//   ・高さ 32px と間隔 9px は、工程の標準の隙間 43px に収まる＝表示倍率 100% では、すぐ上のシェイプを隠さない
 // ════════════════════════════════════════════════════════════════════════════
 const QUICK_GAP=9;
 let _quick=null, _quickPhase={}, _quickHold=null;   // _quickHold＝図の上でボタンを押している間 {x,y,sel,moved}（移動・大きさの変更の途中は隠す）
@@ -22328,16 +22382,33 @@ function quickView(){
   if(ganttStickyOn()){ v.left+=ganttLeftW()*zoomLevel; v.top+=ganttBodyTop()*zoomLevel; }
   return v;
 }
-// 樹状図で選択中のノードに付く操作ボタン（＋・≡・▣）の下端。簡易書式を下に出す時に、このボタンを隠さない
-function quickOrgBottom(){ return S.diagramType==='orgchart'?Math.max(0,...[...document.querySelectorAll('#g-dividers g.ui-only')].map(b=>b.getBoundingClientRect().bottom)):0; }
-// すぐ上 → すぐ下 → 枠の内側の上端（画面より大きいグループ枠など）の順に、収まる位置へ出す
+const quickUnion=rs=>({left:Math.min(...rs.map(a=>a.left)),top:Math.min(...rs.map(a=>a.top)),right:Math.max(...rs.map(a=>a.right)),bottom:Math.max(...rs.map(a=>a.bottom))});
+// 2 つの範囲が重なる面積
+const quickCross=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
+// 選択中のシェイプに付く操作ボタンとハンドルを含む範囲（樹状図の［＋］［≡］［▣］、グループ枠の外側の切り欠きハンドル）
+function quickReach(ns,r){
+  if(S.diagramType==='orgchart') return quickUnion([r,...[...document.querySelectorAll('#g-dividers g.ui-only')].map(b=>b.getBoundingClientRect())]);
+  if(!ns.some(n=>n.type==='group_box')) return r;
+  const m=(GROUP_HANDLE_OUT+6)*zoomLevel; return {left:r.left-m,top:r.top-m,right:r.right+m,bottom:r.bottom+m};
+}
+// 開いている図種メニュー・印刷設定・検索欄の範囲（この上には簡易書式を表示しない）
+function quickPanels(){ return ['dtype-menu','print-pop','search-panel'].map(uiEl).filter(x=>x&&x.style.display!=='none').map(x=>x.getBoundingClientRect()); }
+// 表示する位置の候補を、優先する順に返す（上 → 下 → 右 → 左。どこにも収まらない大きなグループ枠などは、枠の内側の上端）
+function quickSpots(ns,r,v,k){
+  const q=quickReach(ns,r), x=flowClamp((r.left+r.right-k.width)/2,v.left+4,v.right-k.width-4), y=flowClamp((r.top+r.bottom-k.height)/2,v.top+4,v.bottom-k.height), g=QUICK_GAP;
+  const list=[[x,q.top-g-k.height],[x,q.bottom+g],[q.right+g,y],[q.left-g-k.width,y]].filter(([a,b])=>a>=v.left&&a+k.width<=v.right&&b>=v.top&&b+k.height<=v.bottom);
+  return list.length?list:[[x,Math.max(v.top,r.top+(isGroupType(ns[0].type)?groupTitleH(ns[0])*zoomLevel:0))+g]];
+}
+// ほかのシェイプを隠さない位置を選ぶ。縮小表示などで、どの位置でも隠す時は、隠すシェイプが最も少ない位置にする
 function quickPlace(ns){
-  const rs=ns.map(n=>flowClient(quickBox(n))), v=quickView(), k=_quick.getBoundingClientRect(), r={left:Math.min(...rs.map(a=>a.left)),top:Math.min(...rs.map(a=>a.top)),right:Math.max(...rs.map(a=>a.right)),bottom:Math.max(...rs.map(a=>a.bottom))};
+  const v=quickView(), k=_quick.getBoundingClientRect(), r=quickUnion(ns.map(n=>flowClient(quickBox(n))));
   if(r.bottom<=v.top||r.top>=v.bottom||(S.diagramType!=='gantt'&&(r.right<=v.left||r.left>=v.right))){ _quick.style.display='none'; return; }
-  let y=r.top-QUICK_GAP-k.height; if(y<v.top) y=Math.max(r.bottom,quickOrgBottom())+QUICK_GAP;
-  if(y+k.height>v.bottom) y=Math.max(v.top,r.top+(isGroupType(ns[0].type)?groupTitleH(ns[0])*zoomLevel:0))+QUICK_GAP;
-  const x=Math.max(v.left+4,Math.min(v.right-k.width-4,(r.left+r.right-k.width)/2));
-  _quick.style.left=Math.round(x)+'px'; _quick.style.top=Math.round(y)+'px';
+  const panels=quickPanels(), others=S.nodes.filter(n=>n.x!=null&&!isGroupType(n.type)&&!ns.includes(n)).map(flowClient), at=([x,y])=>({left:x,top:y,right:x+k.width,bottom:y+k.height});
+  const hides=p=>others.filter(o=>quickCross(at(p),o)>.4*(o.right-o.left)*(o.bottom-o.top)).length;   // 4 割までの重なりは、残りの部分を押せる
+  const spots=quickSpots(ns,r,v,k).filter(p=>!panels.some(b=>quickCross(at(p),b)));
+  if(!spots.length){ _quick.style.display='none'; return; }
+  const best=spots.map(p=>({p,n:hides(p)})).reduce((a,b)=>b.n<a.n?b:a).p;
+  _quick.style.left=Math.round(best[0])+'px'; _quick.style.top=Math.round(best[1])+'px';
 }
 
 // ════════════════════════════════════════════════════════════════════════════
