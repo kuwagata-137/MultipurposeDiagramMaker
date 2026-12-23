@@ -14,7 +14,9 @@ module.exports = function registerStepInfoGroups({ group, setup, node, link, idO
   const focused = p => J(p, () => { const a = document.activeElement, tr = a.closest('tr'); return a.dataset.f ? (tr ? tr.children[1].textContent + '/' : '') + a.dataset.f : a.tagName; });
   const field = (p, k) => click(p, '#info-pane [data-f="' + k + '"]');
   const cell = (row, k) => '#sheet tbody tr:nth-child(' + row + ') [data-f="' + k + '"]';
-  const pane = p => J(p, () => document.getElementById('info-pane').innerText);
+  // 欄は図の変化の次のフレームで描くため、2 フレーム待ってから読む（描画が止まっていても 1 秒で進む）
+  const drawn = p => J(p, () => Promise.race([new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f))), new Promise(f => setTimeout(f, 1000))]).then(() => 0));
+  const pane = async p => { await drawn(p); return J(p, () => document.getElementById('info-pane').innerText); };
 
   group('工程情報', async (p, ck) => {
     await start(p); await click(p, '#btn-fmt'); await click(p, '#dock-tabs [data-tab="info"]');
