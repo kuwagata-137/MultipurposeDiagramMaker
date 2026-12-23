@@ -402,10 +402,24 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .cmd-it.cur{background:#dbeafe}
 .cmd-it span:last-child{color:#64748b;font-size:12px;white-space:nowrap}
 /* 作図点検 */
-.ck{display:block;width:calc(100% - 16px);margin:0 8px 7px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;padding:8px;font:inherit;font-size:12px;line-height:1.55;text-align:left;color:#1e293b;cursor:pointer;overflow-wrap:anywhere}
+.ck{display:block;box-sizing:border-box;width:calc(100% - 16px);margin:0 8px 7px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;padding:8px;font:inherit;font-size:12px;line-height:1.55;text-align:left;color:#1e293b;cursor:pointer;overflow-wrap:anywhere}
 .ck:hover{border-color:#93c5fd;background:#eff6ff}
 .ck.cur{border-color:#2563eb;background:#eff6ff}
 .ck i{font-style:normal;display:inline-block;background:#fef3c7;color:#92400e;border-radius:4px;padding:0 6px;font-size:11px;margin-right:6px}
+.ck.done{background:#f8fafc;color:#475569}
+.ck .m{display:block;width:100%;border:0;background:transparent;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:3px}
+.ck .m:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
+.ck .m i{display:table;margin-bottom:3px}
+.ck i.k1{background:#fee2e2;color:#b91c1c}
+.ck i.k2{background:#ffedd5;color:#9a3412}
+.ck i.k3{background:#dbeafe;color:#1d4ed8}
+.ck .f{margin-top:5px;padding-left:7px;border-left:3px solid #2563eb;font-size:11px;line-height:1.5;color:#475569}
+.ck .b{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.ck .b button{height:25px;padding:0 9px;border:1px solid #cbd5e1;border-radius:4px;background:#fff;color:#334155;font:inherit;font-size:11.5px;line-height:1;white-space:nowrap;cursor:pointer}
+.ck .b button:hover{background:#f1f5f9}
+.ck .b button.pri{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:600}
+.ck .b button.pri:hover{background:#1d4ed8}
+#check-list .ol-h{padding-left:10px}
 #check-sum{padding:11px 12px 9px;font-size:12px;line-height:1.6}
 /* 全体縮小図 */
 #canvas-box{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}
@@ -1559,7 +1573,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <button type="button" class="sbtn" id="btn-check-ai" onclick="checkAiRun()" title="図の中身を Claude に送り、流れの抜けや用語の揺れなどの指摘を受け取ります。図は変更しません"><svg class="ic" aria-hidden="true"><use href="#i-claude"/></svg><span>Claudeで点検</span></button>
         <button type="button" class="sbtn" id="btn-check-ask" style="display:none" onclick="checkAiAsk()"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg>Claudeの指摘の修正を指示</button>
       </div>
-      <div class="pnote">［再点検］は、図の形だけを確かめます。［Claudeで点検］は、図の内容を Claude に送ります。どちらも図は変更しません。</div>
+      <div class="pnote">［再点検］は、図の形だけを確かめます。［Claudeで点検］は、図の内容を Claude に送ります。どちらも図は変更しません。［修正案を適用］は図を修正します（Ctrl+Z で元に戻せます）。</div>
     </div>
     <!-- v9.2.0: 中身を JS で作る欄（保存する写しでは空にする＝class dyn） -->
     <div class="npane dyn" data-pane="outline" id="pane-outline"></div>
@@ -3392,7 +3406,7 @@ function doSelectDiagramType(type){
   //   積み増しされないよう冪等化）。通常フローでは init() 初回のみ呼ばれ既に空なので無害。
   //   ガント初期サンプルの二重投入（同一ページでガントを選び直すと 6タスク×3フェーズが重複し、
   //   Excel出力で「結合済みセル」エラーになる既存バグ）を根本対処。
-  S.nodes=[]; S.edges=[]; S.lanes=[]; S.sel=[]; S.conn=null; S.mindReserve=[];
+  S.nodes=[]; S.edges=[]; S.lanes=[]; S.sel=[]; S.conn=null; S.mindReserve=[]; S.checkOk=[];
   S.printFitTall=null; S.printFitWide=null;   // v8.27: 印刷のページ数指定は図ごと（新しい図に「3×2ページ」を持ち越さない。用紙は従来どおり据え置き）
   exitPasteMode(); clipDocGen++;   // v8.31追補⑬: 貼り付けモードを残さない・以後のコピー元は「別の文書」（図種の相性を確かめる）
   S.diagramType=type;
@@ -3778,6 +3792,7 @@ function init(){
     S.mindLayout=st.mindLayout||'radial';
     S.mindBranch=(st.mindBranch==='straight')?'straight':'curve';   // v8.09: 枝の形（旧ファイルは曲線）
     S.mindReserve=Array.isArray(st.mindReserve)?st.mindReserve:[];   // v8.11追補: 旧ファイルには無いキー
+    S.checkOk=Array.isArray(st.checkOk)?st.checkOk.filter(k=>typeof k==='string'&&k.length<400).slice(0,500):[];   // v9.2.0: 作図点検で確認済みにした指摘
     S.gridOn=st.gridOn!==false;   // v7.00: 方眼グリッド状態を復元（旧ファイルは既定オン）
     S.printPaper=PAPER_SIZES[st.printPaper]?st.printPaper:'A4';                    // v8.22: 改ページ計算の用紙（旧ファイルは A4 縦）
     S.printOrient=(st.printOrient==='landscape')?'landscape':'portrait';
@@ -5341,7 +5356,7 @@ function addEdge(f,t,opts={}){
 // v9.0.0: AI の命令（MDM）の間は snap を止め、命令の最後に 1 回だけ積む＝AI の 1 操作が Ctrl+Z 1 回で戻る。
 //   _snapMuteFirst＝命令の中で snapAsFirst（図の丸ごと入れ替え）が呼ばれた印。履歴に積む中身は snapData に切り出し
 let _snapMute=0, _snapMuteFirst=false;
-function snapData(){ return JSON.stringify({lanes:S.lanes,nodes:S.nodes,edges:S.edges,gantt:S.gantt,mindLayout:S.mindLayout,mindReserve:S.mindReserve,style:S.style,stepNums:S.stepNums,orientation:S.orientation}); }
+function snapData(){ return JSON.stringify({lanes:S.lanes,nodes:S.nodes,edges:S.edges,gantt:S.gantt,mindLayout:S.mindLayout,mindReserve:S.mindReserve,style:S.style,stepNums:S.stepNums,orientation:S.orientation,checkOk:ckOkSaved()}); }
 function snap(){
   if(_snapMute) return;
   // v8.32（計画外の修正）: 図の向き（orientation）も持つ。従来は持たず、向きを切り替えた直後の Ctrl+Z で向きはそのまま・シェイプだけ前の向きの
@@ -5354,7 +5369,7 @@ function snap(){
 // v8.32（計画外の修正）: 図を丸ごと入れ替えた直後（図種の切り替え・新規作成・インポート）は、履歴を空にして今の状態を 1 件目にする。
 //   従来は入れ替える前の履歴が残り、Ctrl+Z で前の図の中身だけが今の図種に戻っていた（restore は図種・向きを戻さない）
 function snapAsFirst(){ if(_snapMute){ _snapMuteFirst=true; return; } S.hist=[]; S.hi=-1; snap(); }
-function restore(d){const p=JSON.parse(d);S.lanes=p.lanes;S.nodes=p.nodes;S.edges=p.edges;if(p.gantt)S.gantt=p.gantt;if(p.mindLayout)S.mindLayout=p.mindLayout;if(Array.isArray(p.mindReserve))S.mindReserve=p.mindReserve;if('style' in p&&STYLES[p.style])S.style=p.style;if('stepNums' in p)S.stepNums=!!p.stepNums;if((p.orientation==='vertical'||p.orientation==='horizontal')&&p.orientation!==S.orientation){S.orientation=p.orientation;updateOrientBtn();updateGapBtns();}ganttMigrateColLabels();S.sel=[];S.conn=null;lanePanel();render()}   // v8.32: 向きも戻す（toggleOrientation と同じくボタンを向きに合わせる）
+function restore(d){const p=JSON.parse(d);S.checkOk=p.checkOk||[];S.lanes=p.lanes;S.nodes=p.nodes;S.edges=p.edges;if(p.gantt)S.gantt=p.gantt;if(p.mindLayout)S.mindLayout=p.mindLayout;if(Array.isArray(p.mindReserve))S.mindReserve=p.mindReserve;if('style' in p&&STYLES[p.style])S.style=p.style;if('stepNums' in p)S.stepNums=!!p.stepNums;if((p.orientation==='vertical'||p.orientation==='horizontal')&&p.orientation!==S.orientation){S.orientation=p.orientation;updateOrientBtn();updateGapBtns();}ganttMigrateColLabels();S.sel=[];S.conn=null;lanePanel();render()}   // v8.32: 向きも戻す（toggleOrientation と同じくボタンを向きに合わせる）
 function undo(){if(S.hi>0){S.hi--;restore(S.hist[S.hi])}}
 function redo(){if(S.hi<S.hist.length-1){S.hi++;restore(S.hist[S.hi])}}
 
@@ -15637,7 +15652,7 @@ function curSaveName(){ return exportDiagramName()||'ダイアグラム'; }
 function docState(){
   return {diagramType:S.diagramType,orientation:S.orientation,lanes:S.lanes,nodes:S.nodes,edges:S.edges,
           diagramName:exportDiagramName(),gantt:S.gantt,mindLayout:S.mindLayout,gridOn:S.gridOn,
-          style:S.style,stepNums:S.stepNums,mindBranch:S.mindBranch,mindReserve:S.mindReserve||[],
+          style:S.style,stepNums:S.stepNums,mindBranch:S.mindBranch,mindReserve:S.mindReserve||[],checkOk:ckOkSaved(),
           printPaper:S.printPaper,printOrient:S.printOrient,printFitTall:S.printFitTall,printFitWide:S.printFitWide,
           printDate:S.printDate,printNamePt:S.printNamePt,printDatePt:S.printDatePt};   // v8.34追補: 印刷の帯の日付と文字サイズも印刷結果を変えるので指紋に   // v8.27: ページ数指定も印刷結果を変えるので指紋に   // v8.22: 用紙は印刷結果を変えるので指紋に含める（pbPreview は表示だけなので含めない）
 }
@@ -15892,7 +15907,7 @@ function buildSaveHtml(name){
   if(!S.docId) S.docId=newDocId();   // v8.09: 上書き保存で保存先ファイルを照合するための一意ID
   const safe=(name||'ダイアグラム').replace(/[\\/:*?"<>|]/g,'_');
   setTabTitleFromFilename(safe);   // v6.17追補: 保存後のタブ名称＝保存ファイル名。outerHTML化の前に反映＝保存HTMLの<title>にも同名が入る
-  const st={diagramType:S.diagramType,orientation:S.orientation,lanes:S.lanes,nodes:S.nodes,edges:S.edges,uid:S.uid,diagramName:name,gantt:S.gantt,mindLayout:S.mindLayout,gridOn:S.gridOn,style:S.style,stepNums:S.stepNums,docId:S.docId,mindBranch:S.mindBranch,mindReserve:S.mindReserve,printPaper:S.printPaper,printOrient:S.printOrient,printFitTall:S.printFitTall,printFitWide:S.printFitWide,printDate:S.printDate,printNamePt:S.printNamePt,printDatePt:S.printDatePt,appVer:APP_VER};   // v8.34追補: 印刷の帯の日付と文字サイズ   // v8.22: 改ページ計算に使う用紙   // v8.14: 保存した版番号（インポート時に旧版かどうかを判断する）   // v7.00: 方眼グリッド / v8.01: デザインテンプレート・番号バッジも保存
+  const st={diagramType:S.diagramType,orientation:S.orientation,lanes:S.lanes,nodes:S.nodes,edges:S.edges,uid:S.uid,diagramName:name,gantt:S.gantt,mindLayout:S.mindLayout,gridOn:S.gridOn,style:S.style,stepNums:S.stepNums,docId:S.docId,mindBranch:S.mindBranch,mindReserve:S.mindReserve,checkOk:ckOkSaved(),printPaper:S.printPaper,printOrient:S.printOrient,printFitTall:S.printFitTall,printFitWide:S.printFitWide,printDate:S.printDate,printNamePt:S.printNamePt,printDatePt:S.printDatePt,appVer:APP_VER};   // v8.34追補: 印刷の帯の日付と文字サイズ   // v8.22: 改ページ計算に使う用紙   // v8.14: 保存した版番号（インポート時に旧版かどうかを判断する）   // v7.00: 方眼グリッド / v8.01: デザインテンプレート・番号バッジも保存
   const SCR='<scr'+'ipt',CSCR='</scr'+'ipt>';
   const stateJson=JSON.stringify(st).replace(/</g,'\\u003c');   // v9.0.0: 「<」を全部別の書き方に＝図の文字に閉じタグやコメントの記号があってもタグにならない（読むと元の文字に戻る。ここに記号そのものを書くと、この処理が途中で切れるので書かない）
   // v8.33追補: 前の図のデータの script は DOM で外し、新しいデータは head 要素の末尾に入れる。文字の置き換えで探すと、head の先頭の
@@ -21994,8 +22009,8 @@ function brushDown(ev){
 }
 // ── 作図点検（図の形だけを決まった規則で確かめる。図は変えない）──
 let _ckHi=null;   // 点検したときの図（履歴の中身で比べる。番号は、履歴が上限の 80 件に達すると変わらない）
-function diagramCheck(){
-  const out=[], t=S.diagramType, add=(kind,id,message)=>out.push({kind,id,message}), nm=n=>uiQuote(uiNodeName(n))||('文字のない'+mdmShapeLabel(n.type));
+function shapeCheck(){
+  const out=[], t=S.diagramType, add=(kind,id,message,ids)=>out.push({kind,id,message,...(ids?{ids}:{})}), nm=n=>uiQuote(uiNodeName(n))||('文字のない'+mdmShapeLabel(n.type));
   const deg=new Map(); S.edges.forEach(e=>{ [e.from,e.to].forEach((i,k)=>{ const d=deg.get(i)||{i:0,o:0}; k?d.i++:d.o++; deg.set(i,d); }); });
   const flow=['swimlane','flowchart','bpmn','statechart'].includes(t), shapes=S.nodes.filter(n=>!isGroupType(n.type)&&!isOverlayShape(n.type)&&n.type!=='lifeline'&&n.type!=='activation');
   if(t==='gantt'){
@@ -22016,16 +22031,19 @@ function diagramCheck(){
     shapes.forEach(n=>{ if(isCrosslaneType(n.type)||n.x==null) return; const a=v?n.x:n.y, b=a+(v?n.w:n.h), i=nodeLaneIdx(n), s=i<0?0:laneX(S.lanes[i].id), e=i<0?end:s+S.lanes[i].w;
       if(a<s-1||b>e+1) add('配置',n.id,nm(n)+'がレーン'+(i<0?'の外にあります':uiQuote(S.lanes[i].name)+'からはみ出しています')); }); }
   if(t!=='sequence'&&t!=='mindmap'){ const r=shapes.filter(n=>n.x!=null).sort((a,b)=>a.y-b.y);
-    for(let i=0;i<r.length;i++) for(let j=i+1;j<r.length&&r[j].y<r[i].y+r[i].h-3;j++){ const a=r[i], b=r[j]; if(Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>3) add('重なり',b.id,nm(a)+'と'+nm(b)+'が重なっています'); } }
+    for(let i=0;i<r.length;i++) for(let j=i+1;j<r.length&&r[j].y<r[i].y+r[i].h-3;j++){ const a=r[i], b=r[j]; if(Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>3) add('重なり',b.id,nm(a)+'と'+nm(b)+'が重なっています',[a.id,b.id]); } }
   return out;
 }
-mdmDef('doc.check',{title:'作図点検',description:'図の形を点検し、指摘の一覧（kind・id・message）を返します。接続線のないシェイプ・文字のない分岐・文字のないシェイプ・レーンからのはみ出し・重なり・工程表の期間の誤り。図は変えません。',params:mdmP({}),run:()=>({findings:diagramCheck()})});
+mdmDef('doc.check',{title:'作図点検',description:'図の形を点検し、指摘の一覧（key・kind・id・ids・message・fix）を返します。接続線のないシェイプ・文字のない分岐・文字のないシェイプ・レーンからのはみ出し・重なり・工程表の期間の誤り。スイムレーン図とフローチャートでは、行き止まり・開始からたどれない工程・表記の混在も点検し、fix に修正案の説明を付けます（適用は doc.fixFindings）。確認済みの指摘は all:true の時だけ返します。図は変えません。',params:mdmP({all:_mB('true＝確認済みの指摘も返す')}),run:a=>{ const f=diagramCheck(), open=f.filter(x=>!ckOk(x)); return {findings:(a.all?f:open).map(x=>({key:x.key,kind:x.kind,id:x.id,ids:x.ids,message:x.message,fix:x.fix?x.fix.text:null,...(ckOk(x)?{confirmed:true}:{})})),confirmed:f.length-open.length}; }});
 function checkRun(){
-  _ckHi=S.hist[S.hi]; const f=diagramCheck(), box=uiEl('check-list'), cur=S.sel.length===1?S.sel[0]:null; box.textContent='';
-  uiEl('check-sum').textContent=!S.nodes.length?'図にシェイプがありません。':f.length?'指摘 '+f.length+'件。押すと該当箇所を表示します。':'指摘はありません。';
+  _ckHi=S.hist[S.hi]; const all=diagramCheck(), f=all.filter(x=>!ckOk(x)), done=all.filter(ckOk), box=uiEl('check-list'), cur=S.sel.length===1?S.sel[0]:null; box.textContent='';
+  uiEl('check-sum').textContent=!S.nodes.length?'図にシェイプがありません。':f.length?'指摘 '+f.length+' 件':'指摘はありません。';
+  _ck.list=all; if(_ck.cur&&!f.some(x=>x.key===_ck.cur)) _ck.cur='';
   const cap=(t,c)=>{ const d=document.createElement('div'); d.className=c||'ck-cap'; d.textContent=t; box.append(d); }, line=x=>{ const b=document.createElement('button'), k=document.createElement('i'); b.type='button'; b.className='ck'+(x.id===cur?' cur':''); k.textContent=x.kind; b.append(k,x.message);
     b.addEventListener('click',()=>{ box.querySelectorAll('.cur').forEach(c=>c.classList.remove('cur')); b.classList.add('cur'); if(x.id) uiShowNode(x.id); }); box.append(b); };
-  f.slice(0,200).forEach(line);
+  f.slice(0,200).forEach(x=>box.append(ckCard(x)));
+  if(done.length){ box.append(dom('button',{class:'ol-h','aria-expanded':String(_ck.open),onclick:()=>{ _ck.open=!_ck.open; checkRun(); const b=box.querySelector('.ol-h'); if(b) b.focus(); }},dom('i',{},_ck.open?'▾':'▸'),dom('b',{},'確認済み'),dom('span',{},done.length+' 件'))); if(_ck.open) done.forEach(x=>box.append(ckCard(x,true))); }
+  ckMark();
   const ai=ckAi.list; uiEl('btn-check-ai').querySelector('span').textContent=ckAi.busy?'点検を中止':'Claudeで点検'; uiEl('btn-check-ask').style.display=ai&&ai.length&&!ckAi.busy?'':'none';
   if(ckAi.busy) cap('Claude が点検しています…'); else if(ckAi.err) cap(ckAi.err,'ck-err');
   else if(ai){ cap(ai.length?'Claudeの指摘 '+ai.length+'件':'Claudeの指摘はありません'); if(ckAi.fp!==docFingerprint()) cap('点検した後に図が変更されています','ck-err'); ai.forEach(line); }
@@ -22058,6 +22076,176 @@ function miniDraw(){
 }
 function miniView(){ const m=_mini; if(!m) return; const w=uiEl('canvas-wrap'), z=zoomLevel, x=Math.min(m.W,w.scrollLeft/z), y=Math.min(m.H,w.scrollTop/z);
   m.v.setAttribute('x',x); m.v.setAttribute('y',y); m.v.setAttribute('width',Math.max(0,Math.min(m.W-x,w.clientWidth/z))); m.v.setAttribute('height',Math.max(0,Math.min(m.H-y,w.clientHeight/z))); }
+// ── v9.2.0: 作図点検の修正案と確認済み ──
+//   指摘＝{kind,id,ids,message,key,fix}。fix＝{text:説明, edges:追加する接続線, cut:外す接続線の id, labels:[{id,label}], texts:[{id,text}], moves:[{id,x,y}], gap:{at,by}}
+const _ck={cur:'',open:false,list:[],sel:''};
+const CK_CLASS={'行き止まり':'k1','到達不可':'k1','分岐':'k2','表記':'k3'};
+const CK_PAIRS=[['はい','いいえ'],['Yes','No'],['YES','NO'],['あり','なし'],['有','無'],['可','否'],['OK','NG'],['承認','差戻し'],['承認','否認'],['合格','不合格'],['一致','不一致'],['必要','不要']];
+const ckDecision=n=>['diamond','diamond_desc','gateway_xor'].includes(n.type);
+const ckOkSaved=()=>S.checkOk&&S.checkOk.length?S.checkOk:undefined;   // 確認済みがない図では、保存する中身を変えない
+const ckOk=f=>(S.checkOk||[]).includes(f.key);
+const ckName=n=>uiQuote(uiNodeName(n))||'文字のない'+mdmShapeLabel(n.type);
+function ckOpposite(label){
+  const t=String(label||'').trim(); if(!t) return 'いいえ';
+  const p=CK_PAIRS.find(x=>x.includes(t)); if(p) return p[p[0]===t?1:0];
+  return /以上$/.test(t)?t.replace(/以上$/,'未満'):/未満$/.test(t)?t.replace(/未満$/,'以上'):/以下$/.test(t)?t.replace(/以下$/,'超'):'それ以外';
+}
+// 工程のつながり。グループ枠につないだ線は、枠の中の工程とのつながりとして数える。ステップ図の部品は、並び順につながっているものとする
+function ckGraph(){
+  const steps=flowReading(S.nodes.filter(isFlowNode)), ids=new Set(steps.map(n=>n.id)), out=new Map(steps.map(n=>[n.id,new Set()])), inn=new Map(steps.map(n=>[n.id,new Set()])), linked=new Set(), flows=new Map();
+  const ends=id=>ids.has(id)?[id]:S.nodes.some(n=>n.id===id&&n.type==='group_box')?steps.filter(n=>(flowGroupOf(n)||{}).id===id).map(n=>n.id):[], join=(a,b)=>{ if(a!==b){ out.get(a).add(b); inn.get(b).add(a); } };
+  S.edges.forEach(x=>{ const a=ends(x.from), b=ends(x.to); [...a,...b].forEach(i=>linked.add(i)); a.forEach(i=>b.forEach(j=>join(i,j))); });
+  steps.forEach(n=>{ if(!n.flowId) return; if(flows.has(n.flowId)) join(flows.get(n.flowId),n.id); flows.set(n.flowId,n.id); });
+  const walk=(from,near)=>{ const seen=new Set(from), q=[...from]; while(q.length) near(q.pop()).forEach(i=>{ if(!seen.has(i)){ seen.add(i); q.push(i); } }); return seen; };
+  return {steps,out,inn,linked:steps.filter(n=>linked.has(n.id)),reach:id=>walk([].concat(id),i=>out.get(i)),part:id=>walk([id],i=>[...out.get(i),...inn.get(i)])};
+}
+// 独立した手順（1 つのグループ枠の中だけでつながり、枠の中の工程がすべてつながっている流れ）に含まれる工程の id
+function ckOwnFlows(g){
+  const box=new Map(g.linked.map(n=>[n.id,(flowGroupOf(n)||{}).id])), size=new Map(), own=new Set(), seen=new Set(); box.forEach(b=>size.set(b,(size.get(b)||0)+1));
+  g.linked.forEach(n=>{ if(seen.has(n.id)) return; const p=[...g.part(n.id)], b=box.get(n.id); p.forEach(i=>seen.add(i)); if(b&&p.length===size.get(b)&&p.every(i=>box.get(i)===b)) p.forEach(i=>own.add(i)); });
+  return own;
+}
+// 行き止まり（dead）と、開始からたどれない工程（lost。続きの工程は先頭だけを数える）。
+// 開始/終了のシェイプが先頭・末尾の 4 分の 1 に満たない図は、最初の工程・最後の工程とつながっている範囲を正しい流れとみなす
+function ckBreaks(g){
+  const own=ckOwnFlows(g), first=g.linked.filter(n=>!g.inn.get(n.id).size), last=g.linked.filter(n=>!g.out.get(n.id).size);
+  const accept=(list,edge)=>{ const ends=list.filter(n=>FLOW_ENDS.has(n.type)), p=ends.length&&ends.length*4>=list.length?null:list.length?g.part(edge.id):new Set(); return list.filter(n=>own.has(n.id)||(p?p.has(n.id)||ends.includes(n):ends.includes(n))); };
+  const starts=accept(first,first[0]), goals=accept(last,last.at(-1));
+  const seen=g.reach(starts.map(n=>n.id)), rest=starts.length?g.linked.filter(n=>!seen.has(n.id)):[], left=new Set(rest.map(n=>n.id)), lost=[];
+  const heads=[...rest.filter(n=>![...g.inn.get(n.id)].some(i=>left.has(i))),...rest]; heads.forEach(n=>{ if(!left.has(n.id)) return; lost.push(n); g.reach(n.id).forEach(i=>left.delete(i)); });
+  return {dead:last.filter(n=>!goals.includes(n)),lost};
+}
+const ckJoin=(a,b,label)=>({text:ckName(a)+'から'+ckName(b)+'へ接続線を追加',edges:[{from:a.id,to:b.id,label:label||''}]});
+function ckBetween(a,n,b,line){ return {text:ckName(a)+'と'+ckName(b)+'の間に接続',edges:[{from:a.id,to:n.id,label:line.label||''},{from:n.id,to:b.id}],cut:[line.id]}; }
+function ckFixDead(g,d,lost){
+  const at=n=>g.steps.indexOf(n), i=at(d), later=[...lost.filter(n=>at(n)>i),...lost.filter(n=>at(n)<i),...g.steps.slice(i+1).filter(n=>!(FLOW_ENDS.has(n.type)&&g.out.get(n.id).size))];
+  const to=later.find(n=>!g.reach(n.id).has(d.id)); return to?ckJoin(d,to):null;   // 前の工程へ戻る線は提案しない
+}
+function ckFixLost(g,u,dead){
+  const at=n=>g.steps.indexOf(n), i=at(u), after=g.reach(u.id), from=dead.filter(n=>!after.has(n.id)).sort((a,b)=>Math.abs(at(a)-i)-Math.abs(at(b)-i))[0]; if(from) return ckJoin(from,u);
+  for(const p of g.steps.slice(0,i).reverse()){ const line=after.has(p.id)?null:S.edges.find(x=>x.from===p.id&&after.has(x.to)&&x.to!==u.id); if(line) return {text:ckName(p)+'の次に接続',edges:[{from:p.id,to:u.id,label:line.label||''}],cut:[line.id]}; }
+  return null;
+}
+function ckFixAlone(g,n){
+  const i=g.steps.indexOf(n); if(i<0) return null;
+  for(const p of g.steps.slice(0,i).reverse()){
+    const lines=S.edges.filter(x=>x.from===p.id), to=lines.length===1&&g.steps.find(s=>s.id===lines[0].to);
+    if(to&&g.steps.indexOf(to)>i) return ckBetween(p,n,to,lines[0]); if(!lines.length&&g.inn.get(p.id).size) return ckJoin(p,n);
+  }
+  return null;
+}
+function ckFixBranch(g,f,lost){
+  const line=S.edges.find(x=>x.id===f.id), n=S.nodes.find(x=>x.id===(line?line.from:f.id)), outs=S.edges.filter(x=>x.from===n.id);
+  if(line){ if(outs.length!==2) return null; const o=outs.find(x=>x!==line), named=String(o.label||'').trim(), labels=named?[{id:line.id,label:ckOpposite(named)}]:outs.map((x,i)=>({id:x.id,label:CK_PAIRS[0][i]})); return {text:'接続線に'+labels.map(x=>'「'+x.label+'」').join('と')+'を入力',labels}; }
+  const next=outs[0].to, after=g.out.get(next)?[...g.out.get(next)]:[], pick=[...lost.filter(u=>!g.reach(u.id).has(n.id)).map(u=>u.id),...after].find(i=>i!==n.id&&i!==next), to=g.steps.find(s=>s.id===pick); if(!to) return null;
+  const now=String(outs[0].label||'').trim(), x=ckJoin(n,to,ckOpposite(now)); x.text+='（「'+x.edges[0].label+'」）'; if(!now) x.labels=[{id:outs[0].id,label:'はい'}]; return x;
+}
+function ckFixPlace(n){   // レーンからはみ出したシェイプを、近いレーンの中へ戻す
+  const v=isV(), len=v?n.w:n.h, mid=(v?n.x:n.y)+len/2, i=nodeLaneIdx(n), gaps=S.lanes.map(l=>{ const a=laneX(l.id); return mid<a?a-mid:Math.max(0,mid-a-l.w); }), l=S.lanes[i<0?gaps.indexOf(Math.min(...gaps)):i], a=laneX(l.id);
+  const to=len>=l.w?a+(l.w-len)/2:Math.max(a+4,Math.min(a+l.w-len-4,v?n.x:n.y)); return {text:'レーン'+uiQuote(l.name)+'の中へ移動',moves:[{id:n.id,x:v?to:n.x,y:v?n.y:to,lid:l.id}]};
+}
+function ckFixOverlap(ids){
+  const v=isV(), at=n=>v?n.y:n.x, end=n=>at(n)+(v?n.h:n.w), [a,b]=ids.map(i=>S.nodes.find(n=>n.id===i)).sort((p,q)=>at(p)-at(q)); if(!(at(b)>at(a))) return null;
+  return {text:ckName(b)+'と以降の工程を移動',gap:{at:at(b),by:Math.round(end(a)+gapAdjustEdge(v?'y':'x')-at(b)),id:b.id}};
+}
+// ── 表記の点検 ──
+const ckFlat=t=>String(t||'').replace(/\s+/g,'');
+const ckMost=(list,key,tie)=>{ const m=new Map(); list.forEach(x=>m.set(key(x),(m.get(key(x))||0)+1)); const top=Math.max(...m.values()), k=[...m.keys()].filter(q=>m.get(q)===top); return k.length>1&&tie?tie(k):k[0]; };
+const ckPicks=ns=>ns.slice(0,2).map(n=>uiQuote(n.text)).join('')+(ns.length>2?'など '+ns.length+' 件':'');
+function ckWordFinding(ns,message,texts,text){ return {kind:'表記',id:ns[0].id,ids:ns.map(n=>n.id),message,fix:texts&&texts.length?{text,texts}:null}; }
+function ckNoun(names){   // 「申請内容の登録」と「支払登録」のように、「の」の有無がそろっていない名称
+  const withNo=/の(\s*)([\u4e00-\u9fff]{2})\s*$/, plain=/[\u4e00-\u9fff\u30a1-\u30fcA-Za-z0-9](\s*)([\u4e00-\u9fff]{2})\s*$/, by=new Map(), add=(k,t,n)=>{ if(!by.has(k)) by.set(k,{no:[],flat:[]}); by.get(k)[t].push(n); };
+  names.forEach(n=>{ const a=n.text.match(withNo), b=!a&&n.text.match(plain); if(a) add(a[2],'no',n); else if(b) add(b[2],'flat',n); });
+  const all=[...by.values()].filter(x=>x.no.length&&x.flat.length), no=names.filter(n=>withNo.test(n.text)).length, flat=names.filter(n=>!withNo.test(n.text)&&plain.test(n.text)).length;
+  return [...by].filter(([,x])=>all.includes(x)).map(([k,x])=>{
+    const keepNo=x.no.length!==x.flat.length?x.no.length>x.flat.length:no>flat, fix=keepNo?x.flat.map(n=>({id:n.id,text:n.text.replace(/(\s*)([\u4e00-\u9fff]{2})(\s*)$/,'の$1$2$3')})):x.no.map(n=>({id:n.id,text:n.text.replace(withNo,'$1$2')}));
+    return ckWordFinding([...x.no,...x.flat],ckPicks([x.no[0],x.flat[0]])+'で、「の'+k+'」と「'+k+'」が混在しています',fix,'「'+(keepNo?'の':'')+k+'」に統一');
+  });
+}
+function ckSuru(names){   // 「見積書を作成する」と「支払登録」のように、文末がそろっていない名称
+  const verb=/^([\s\S]+)を(\s*)([\u4e00-\u9fff]{2,})する\s*$/, noun=/[\u4e00-\u9fff]{2}\s*$/, a=names.filter(n=>verb.test(n.text)), b=names.filter(n=>noun.test(n.text)); if(!a.length||!b.length) return [];
+  return [ckWordFinding([...a,...b],ckPicks([a[0],b[0]])+'で、文末の「する」の有無が混在しています',b.length>=a.length?a.map(n=>({id:n.id,text:n.text.replace(verb,'$1の$2$3')})):null,'「する」のない名称に統一')];
+}
+function ckVariants(names){   // 全角と半角、長音記号の有無
+  const out=[], groups=(list,norm)=>{ const m=new Map(); list.forEach(x=>{ const k=norm(x.t); if(!m.has(k)) m.set(k,[]); m.get(k).push(x); }); return [...m.values()].filter(g=>new Set(g.map(x=>x.t)).size>1); };
+  groups(names.map(n=>({n,t:ckFlat(n.text)})),t=>t.normalize('NFKC').toLowerCase()).forEach(g=>{ const best=ckMost(g,x=>x.t), src=g.find(x=>x.t===best).n.text, ns=g.map(x=>x.n), off=g.filter(x=>x.t!==best);
+    out.push(ckWordFinding(ns,uiQuote(best)+'と'+uiQuote(off[0].t)+'が混在しています',off.map(x=>({id:x.n.id,text:src})),uiQuote(best)+'に統一')); });
+  const words=names.flatMap(n=>[...new Set(n.text.match(/[\u30a1-\u30f6ー]{3,}/g)||[])].map(t=>({n,t})));
+  groups(words,t=>t.replace(/ー$/,'')).forEach(g=>{ const best=ckMost(g,x=>x.t,k=>k.find(t=>t.endsWith('ー'))), off=g.filter(x=>x.t!==best);
+    out.push(ckWordFinding([...new Set(g.map(x=>x.n))],uiQuote(best)+'と'+uiQuote(off[0].t)+'が混在しています',off.map(x=>({id:x.n.id,text:x.n.text.replace(new RegExp(x.t+'(?![\\u30a1-\\u30f6ー])','g'),best)})),uiQuote(best)+'に統一')); });
+  return out;
+}
+function ckWords(){
+  const named=S.nodes.filter(n=>typeof n.text==='string'&&n.text.trim()&&(isFlowNode(n)||isOverlayShape(n.type))), steps=named.filter(n=>isFlowNode(n)&&!FLOW_ENDS.has(n.type)&&!ckDecision(n));
+  return [...ckNoun(steps),...ckSuru(steps),...ckVariants(named)];
+}
+// ── 点検の全体 ──
+function diagramCheck(){
+  const base=shapeCheck(), done=x=>Object.assign(x,{ids:x.ids||[x.id]},{key:x.kind+'|'+(x.kind==='表記'?x.message:(x.ids||[x.id]).join())});
+  if(!isFlowDiagram()) return base.map(done);
+  const g=ckGraph(), {dead,lost}=ckBreaks(g), fix={'未接続':f=>ckFixAlone(g,S.nodes.find(n=>n.id===f.id)),'分岐':f=>ckFixBranch(g,f,lost),'配置':f=>ckFixPlace(S.nodes.find(n=>n.id===f.id)),'重なり':f=>ckFixOverlap(f.ids)};
+  return [...dead.map(n=>({kind:'行き止まり',id:n.id,message:ckName(n)+'の後に続く工程がありません',fix:ckFixDead(g,n,lost)})),
+    ...lost.map(n=>({kind:'到達不可',id:n.id,message:ckName(n)+'に、開始からたどれません',fix:ckFixLost(g,n,dead)})),
+    ...base.map(f=>Object.assign(f,{fix:fix[f.kind]?fix[f.kind](f):null})),...ckWords()].map(done);
+}
+function ckApply(x){
+  (x.labels||[]).forEach(l=>{ const d=S.edges.find(q=>q.id===l.id); if(d) d.label=l.label; });
+  if(x.cut) S.edges=S.edges.filter(q=>!x.cut.includes(q.id));
+  const made=(x.edges||[]).map(l=>{ const id=addEdge(l.from,l.to,{noSnap:true}), d=S.edges.find(q=>q.id===id); if(d&&l.label) d.label=l.label; return id; }).filter(Boolean);
+  (x.texts||[]).forEach(t=>{ const n=S.nodes.find(q=>q.id===t.id); if(n) n.text=t.text; });
+  (x.moves||[]).forEach(m=>{ const n=S.nodes.find(q=>q.id===m.id); if(n){ n.x=m.x; n.y=m.y; n.lid=m.lid; } });
+  if(x.gap) insertGap(isV()?'y':'x',x.gap.at,x.gap.by);
+  S.sel=[...made,...(x.labels||[]).map(l=>l.id),...(x.texts||[]).map(t=>t.id),...(x.moves||[]).map(m=>m.id),...(x.gap?[x.gap.id]:[])];
+}
+function ckRunFix(f){ ckApply(f.fix); _ck.cur=''; snap(); render(); checkRun(); hint('修正案を適用しました（Ctrl+Z で元に戻せます）'); ckFocus(); }
+function ckConfirm(f,on){
+  const has=k=>k.split('|')[1]&&(k.startsWith('表記|')||k.split('|')[1].split(',').every(i=>S.nodes.some(n=>n.id===i)||S.edges.some(q=>q.id===i)));
+  S.checkOk=(S.checkOk||[]).filter(k=>k!==f.key&&has(k)); if(on) S.checkOk.push(f.key);
+}
+function ckRunConfirm(f,on){ ckConfirm(f,on); _ck.cur=''; snap(); checkRun(); uiAfterRender(); hint(on?'指摘を確認済みにしました（［確認済み］から戻せます）':'確認済みを取り消しました'); ckFocus(); }
+function ckFocus(){ const b=document.querySelector('#check-list .ck .m'); if(b) b.focus({preventScroll:true}); }
+function ckCard(f,done){
+  const cur=_ck.cur===f.key, btn=(t,c,run)=>dom('button',{class:c,onclick:ev=>{ ev.stopPropagation(); run(); }},t);
+  return dom('div',{class:'ck'+(cur?' cur':'')+(done?' done':''),dataset:{key:f.key},onclick:()=>ckShow(f)},dom('button',{class:'m','aria-pressed':String(cur)},dom('i',{class:CK_CLASS[f.kind]||''},f.kind),f.message),
+    cur&&f.fix&&!done?dom('div',{class:'f'},'修正案: '+f.fix.text):null,
+    dom('div',{class:'b'},done?btn('確認済みを取消','',()=>ckRunConfirm(f,false)):[f.fix?btn('修正案を適用','pri',()=>ckRunFix(f)):null,btn('確認済み','',()=>ckRunConfirm(f,true))]));
+}
+function ckShow(f){   // 該当箇所を囲み、修正案を予告する
+  _ck.cur=f.key; const ids=f.ids.filter(i=>S.nodes.some(n=>n.id===i)||S.edges.some(x=>x.id===i)); if(!ids.length) return;
+  uiShowNode(ids[0]); if(ids.length>1){ S.sel=ids; render(); }
+  const extra=(f.fix&&f.fix.edges||[]).flatMap(x=>[x.from,x.to]), ns=[...ids,...extra].map(i=>S.nodes.find(n=>n.id===i)).filter(n=>n&&n.x!=null), w=uiEl('canvas-wrap');
+  if(ns.length>1){ const x=Math.min(...ns.map(n=>n.x)), y=Math.min(...ns.map(n=>n.y)), r={x,y,w:Math.max(...ns.map(n=>n.x+n.w))-x,h:Math.max(...ns.map(n=>n.y+n.h))-y}, hd=usesLanes()?headerSize():0; if((r.w+60)*zoomLevel<w.clientWidth&&(r.h+hd+90)*zoomLevel<w.clientHeight) centerOnRect(r); }
+  _ck.sel=S.sel.join(); checkRun(); const b=[...document.querySelectorAll('#check-list .ck')].find(x=>x.dataset.key===f.key); if(b){ b.scrollIntoView({block:'nearest'}); b.querySelector('.m').focus({preventScroll:true}); }
+}
+function ckMark(){
+  const f=paneShown('check')&&_ck.cur&&_ck.list.find(x=>x.key===_ck.cur); if(!f){ markSet('check',null); return; }
+  const near=new Set((f.fix&&f.fix.edges||[]).flatMap(x=>[x.from,x.to])), box=(i,kind)=>{ const x=S.edges.find(q=>q.id===i), rect=x&&_edgeRect(x); return x?{rect:rect||{x:0,y:0,w:0,h:0},color:'#dc2626',tag:kind,pad:4}:{id:i,color:'#dc2626',tag:kind}; };
+  const boxes=f.ids.map(i=>box(i,f.kind)); _ck.list.filter(x=>x!==f&&!ckOk(x)&&(x.kind==='行き止まり'||x.kind==='到達不可')&&near.has(x.id)&&!f.ids.includes(x.id)).forEach(x=>boxes.push(box(x.id,x.kind)));
+  markSet('check',{boxes,draw:(g,k)=>{ if(f.fix) ckPreview(g,k,f.fix); }});
+}
+const CK_BLUE='#2563eb';
+function ckMidTag(g,p,text,k){ const at=p.getPointAtLength(p.getTotalLength()/2); markTag(g,at.x-(textW(text,11)+14)*k/2,at.y+9*k,text,CK_BLUE,k); }
+function ckRoute(a,b){   // 追加する接続線の予告。出る辺と入る辺は、実際に引く時と同じ決まり（先の段なら進む向きから出て、横から入る）
+  const sd=flowSides(), A=flowSpan(a), B=flowSpan(b), plus=flowMid(B)>flowMid(A), ahead=B.a>=A.b, level=Math.abs(flowMid(B)-flowMid(A))<(isV()?b.w:b.h)/2;
+  const from=ahead?sd.fwd:plus?sd.plus:sd.minus, to=ahead?(level?sd.back:plus?sd.minus:sd.plus):B.b<=A.a?from:plus?sd.minus:sd.plus, pt=(n,s)=>s==='top'?[n.x+n.w/2,n.y]:s==='bottom'?[n.x+n.w/2,n.y+n.h]:s==='left'?[n.x,n.y+n.h/2]:[n.x+n.w,n.y+n.h/2];
+  return wpPath(orthoRoute(...pt(a,from),...pt(b,to),from,to,a.id,b.id),18);
+}
+function ckPreview(g,k,x){
+  const dash={fill:'none',stroke:CK_BLUE,'stroke-width':2.5*k,'stroke-dasharray':[7*k,5*k].join()}, node=i=>S.nodes.find(n=>n.id===i);
+  (x.cut||[]).forEach(i=>{ const p=markEdgePath(i,'#dc2626',2.5*k,[2*k,5*k].join()); if(p) g.append(p); });
+  (x.edges||[]).forEach(l=>{ const p=e('path',{...dash,d:ckRoute(node(l.from),node(l.to)),'marker-end':ocArrow(CK_BLUE)}); g.append(p); ckMidTag(g,p,'修正案'+(l.label?': '+l.label:''),k); });
+  (x.labels||[]).forEach(l=>{ const p=markEdgePath(l.id,CK_BLUE,2.5*k,dash['stroke-dasharray']); if(p){ g.append(p); ckMidTag(g,p,(x.edges?'':'修正案: ')+l.label,k); } });
+  (x.texts||[]).forEach(t=>{ const n=node(t.id); if(n) markTag(g,n.x-6*k,n.y+n.h+28*k,'修正案: '+ckFlat(t.text),CK_BLUE,k); });
+  const ghost=(n,dx,dy)=>markBox(g,{rect:{x:n.x+dx,y:n.y+dy,w:n.w,h:n.h},color:CK_BLUE,dash:true,pad:0,tag:'修正案'},k);
+  (x.moves||[]).forEach(m=>{ const n=node(m.id); if(n) ghost(n,m.x-n.x,m.y-n.y); }); if(x.gap){ const n=node(x.gap.id); if(n) ghost(n,isV()?0:x.gap.by,isV()?x.gap.by:0); }
+}
+// 欄を閉じた時・ほかのシェイプを選択した時は、図の上の表示を消す
+uiFollowers.push(()=>{ if(!_ck.cur) return; if(paneShown('check')&&_ck.sel===S.sel.join()) return; _ck.cur=''; markSet('check',null); if(paneShown('check')) checkRun(); quickSync(); });
+function ckPick(keys){ const all=diagramCheck(); return keys.map(k=>{ const f=all.find(x=>x.key===k); if(!f) throw mdmErr('指摘が見つかりません: '+k+'（doc.check の key を指定してください）'); return f; }); }
+mdmDef('doc.fixFindings',{title:'作図点検の修正案を適用',description:'doc.check の指摘のうち、fix（修正案）がある指摘を key で指定して修正します。1 件ずつ点検し直しながら順に適用し、先の修正で解消した指摘は飛ばします。',mutates:true,params:mdmP({keys:_mA('指摘の key の一覧',{type:'string'})},['keys']),
+  run:a=>{ const fs=ckPick(a.keys); fs.forEach(f=>{ if(!f.fix) throw mdmErr('修正案がない指摘です: '+f.message); }); const applied=[]; fs.forEach(f=>{ const now=diagramCheck().find(x=>x.key===f.key); if(!now||!now.fix) return; ckApply(now.fix); applied.push(now.fix.text); }); S.sel=[]; return {applied,left:diagramCheck().filter(x=>!ckOk(x)).length}; }});
+mdmDef('doc.confirmFindings',{title:'作図点検の指摘を確認済みにする',description:'問題がない指摘を確認済みにして、点検の一覧から外します（confirmed:false で取り消す）。',mutates:true,params:mdmP({keys:_mA('指摘の key の一覧',{type:'string'}),confirmed:_mB('false＝確認済みを取り消す')},['keys']),
+  run:a=>{ ckPick(a.keys).forEach(f=>ckConfirm(f,a.confirmed!==false)); return {confirmed:(S.checkOk||[]).length}; }});
 // ── v9.2.0: 表示倍率 ──
 // 倍率を変えても、画面の中央に見えている場所を保つ。at を渡すと、その範囲を中央にする
 function zoomKeepCenter(z,at){
@@ -22645,7 +22833,7 @@ function quickNodes(){ return S.sel.map(i=>S.nodes.find(n=>n.id===i)).filter(n=>
 const QUICK_NO_FILL=['group_box','org_group','final','mind_note'], QUICK_NO_LINE=['initial','final','mind_note'];
 const quickSized=n=>S.diagramType!=='gantt'&&n.type!=='lifeline'&&(n.type==='org_node'||!(n.sections&&n.sections.length));
 function quickOk(){
-  if(ui.dock==='fmt'||S.mode==='connect'||activePal||pasteMode||gapState||brush||hoverConn||_flow) return false;
+  if(ui.dock==='fmt'||S.mode==='connect'||activePal||pasteMode||gapState||brush||hoverConn||_flow||marks.has('check')) return false;
   if(svgEditorActive()||uiModalOpen()) return false;
   return !_quickHold||(!_quickHold.moved&&_quickHold.sel===S.sel.join());
 }
