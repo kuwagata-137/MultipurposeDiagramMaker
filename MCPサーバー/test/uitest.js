@@ -227,6 +227,7 @@ group('キー操作・窓・点検の更新', async (p, ck) => {
 });
 
 require('./uitest-parts/flow')({ group, setup, node, link, idOf, click, key, st, J, sleep });
+require('./uitest-parts/quick-format')({ group, setup, node, link, idOf, key, st, J, sleep });
 
 (async () => {
   const t0 = Date.now(), run = groups.filter((g, i) => !ONLY || String(i + 1) === ONLY || g.name.includes(ONLY)); let pass = 0, ng = 0;

@@ -316,6 +316,19 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .uimenu.flow-menu .flow-lanes button:focus-visible{outline:2px solid #60a5fa}
 .flow-tag{position:fixed;z-index:290;display:flex;gap:14px;background:#0f172a;color:#f8fafc;font-size:12px;line-height:16px;border-radius:7px;padding:6px 11px;box-shadow:0 6px 16px rgba(15,23,42,.28);white-space:nowrap;pointer-events:none}
 .flow-tag button{pointer-events:auto;border:0;background:none;padding:0;font:inherit;font-weight:700;color:#7dd3fc;cursor:pointer}
+/* v9.2.0: 簡易書式（選択したシェイプの近くに出す書式のボタン列） */
+.quick-fmt{position:fixed;z-index:280;display:flex;align-items:center;gap:1px;height:32px;box-sizing:border-box;padding:0 3px;background:#fff;border:1px solid #94a3b8;border-radius:7px;box-shadow:0 5px 16px rgba(15,23,42,.22);font-size:12px;color:#1e293b;user-select:none}
+.quick-fmt button{display:inline-flex;align-items:center;gap:4px;height:26px;margin:0;padding:0 6px;border:0;border-radius:4px;background:none;font:inherit;color:inherit;white-space:nowrap;cursor:pointer}
+.quick-fmt button:hover,.quick-fmt button.open,.quick-fmt button.on{background:#dbeafe}
+.quick-fmt button.on{color:#1d4ed8;font-weight:600}
+.quick-fmt button:focus-visible{outline:2px solid #60a5fa}
+.quick-fmt button i{font-style:normal;font-size:9px;color:#475569}
+.quick-fmt .qc{display:flex;flex-direction:column;align-items:center;gap:1px}
+.quick-fmt .qb{width:18px;height:4px;border:.5px solid rgba(0,0,0,.25);box-sizing:border-box}
+.quick-fmt .ic{width:16px;height:16px;color:#475569}
+.quick-fmt .qn{max-width:132px;overflow:hidden;text-overflow:ellipsis}
+.quick-fmt .qt{padding:0 7px;color:#475569;white-space:nowrap}
+.quick-fmt .qs{width:1px;height:18px;margin:0 3px;background:#cbd5e1}
 /* 縦メニュー */
 #side-nav{width:64px;background:#0f172a;color:#cbd5e1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;flex:none;overflow-y:auto;scrollbar-width:none}
 .nv{width:58px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;font-size:11px;line-height:1.15;cursor:pointer;flex:none}
@@ -7456,7 +7469,7 @@ function renderGantt(){
   _gwBand=null; _gwDY=0; _gwBands=null;   // v8.08: 段の状態と段一覧キャッシュを先に戻す（ganttBodyTop が段見出しを見込むため）
   _ganttLayout=ganttRowSlots();   // v4.04: 可変行高レイアウトを毎フレーム再構築（以降の各描画が参照）
   _ganttColW=ganttComputeColW();  // v5.02: 実効列幅（週/月で完了日までが短いとき画面いっぱいに拡大）を先に確定
-  calcGanttPositions();
+  calcGanttPositions(); _quickPhase={};
   calcCanvasSize();
   const svg=document.getElementById('diagram-svg');
   svg.setAttribute('width',SVG_W); svg.setAttribute('height',SVG_H);
@@ -7957,6 +7970,7 @@ function renderGanttPhaseBars(){
     const grp=e('g',{class:'g-hit'}); grp.style.cursor='pointer';   // v8.32: g-hit＝押すと選択になる（クリック配置の待ち中も置かれない）＝ganttPlaceableTarget
     // 左の縦ブラケットと同じ形状を横向きに（上にスパイン本体＋左右端が下へ脚＝下のタスクを包む）
     const yTop=slot.top+2, bodyH=15, depth=Math.min(slot.height-3,25), cap=Math.min(11,Math.max(5,w*0.22));
+    if(!_quickPhase[p.id]) _quickPhase[p.id]={x,y:yTop,w,h:depth};   // v9.2.0: 簡易書式の位置（フェーズは座標を持たない。折り返し表示は最初の段）
     // v8.08追補②: 段をまたぐ側は「脚」を出さず矢羽根にする（切らない側は従来と同じ形）。
     const chv=Math.min(GANTT_CHEV_W,w/2);
     const dL=cutL?`M${x+chv},${yTop} L${x},${yTop+bodyH/2} L${x+chv},${yTop+bodyH}`:`M${x},${yTop} L${x},${yTop+depth} L${x+cap},${yTop+bodyH}`;
@@ -12771,12 +12785,12 @@ const OC_ICON={
   grad:'<svg width="16" height="14" viewBox="0 0 16 14"><defs><linearGradient id="oc-ic-g" x1="0" x2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#4472C4"/></linearGradient></defs><rect x="1.5" y="1.5" width="13" height="11" fill="url(#oc-ic-g)" stroke="#777"/></svg>',
   auto:'<span style="width:14px;height:14px;background:#000;border:1px solid #777;display:block"></span>'
 };
-function ocClose(){ if(_laneChoiceRemoveClose){_laneChoiceRemoveClose();_laneChoiceRemoveClose=null;} document.getElementById('lane-choice')?.remove(); document.querySelectorAll('.osplit.open').forEach(b=>b.classList.remove('open')); }
+function ocClose(){ if(_laneChoiceRemoveClose){_laneChoiceRemoveClose();_laneChoiceRemoveClose=null;} document.getElementById('lane-choice')?.remove(); document.querySelectorAll('.osplit.open,.oslist.open').forEach(b=>b.classList.remove('open')); }
 function ocEl(tag,cls,html){ const x=document.createElement(tag); if(cls) x.className=cls; if(html!=null) x.innerHTML=html; return x; }
 // 色の一覧を開く。cfg={cur, presets:[{fill,stroke,text,name}], presetTitle, presetCols, onPreset(p), noGrid, onPick(hex),
 //   top:[項目], items:[項目], side, z}。項目＝{icon,label,key,on(),sub(箱)}（sub があれば右に開く一覧）
 function ocOpen(anchor,cfg){
-  { const sp0=anchor.closest&&anchor.closest('.osplit'); if(sp0&&sp0.classList.contains('open')){ ocClose(); return null; } }   // 開いている▾をもう一度押すと閉じる
+  { const sp0=anchor.closest&&anchor.closest('.osplit,.oslist'); if(sp0&&sp0.classList.contains('open')){ ocClose(); return null; } }   // 開いている▾をもう一度押すと閉じる（.oslist＝簡易書式のボタン）
   ocClose();
   const dlg=ocEl('div','ocp'); dlg.id='lane-choice'; if(cfg.z) dlg.style.zIndex=cfg.z; if(cfg.width) dlg.style.width=cfg.width+'px';
   dlg.addEventListener('mousedown',ev=>ev.preventDefault());   // 文字の編集欄のフォーカスを奪わない
@@ -12821,7 +12835,7 @@ function ocOpen(anchor,cfg){
   if(!cfg.side&&y+b.height>window.innerHeight-4&&r.top-b.height-1>=4) y=r.top-b.height-1;   // 下に入らなければボタンの上へ
   x=Math.min(Math.max(4,x),Math.max(4,window.innerWidth-b.width-4)); y=Math.min(Math.max(4,y),Math.max(4,window.innerHeight-b.height-4));
   dlg.style.left=x+'px'; dlg.style.top=y+'px';
-  const sp=anchor.closest&&anchor.closest('.osplit'); if(sp) sp.classList.add('open');
+  const sp=anchor.closest&&anchor.closest('.osplit,.oslist'); if(sp) sp.classList.add('open');
   _laneChoiceRemoveClose=bindOutsideClose(dlg,ocClose,{ignore:sp||anchor});
   return dlg;
 }
@@ -21443,10 +21457,10 @@ function uiInit(){
     const up=()=>{ g.removeEventListener('pointermove',mv); g.removeEventListener('pointerup',up); g.removeEventListener('pointercancel',up); afterPaneToggle(); uiSave(); };
     g.addEventListener('pointermove',mv); g.addEventListener('pointerup',up); g.addEventListener('pointercancel',up); });
   const w=uiEl('canvas-wrap');
-  w.addEventListener('scroll',()=>{ miniView(); flowTagPlace(); },{passive:true});
+  w.addEventListener('scroll',()=>{ miniView(); flowTagPlace(); quickSync(); },{passive:true});
   if(window.ResizeObserver) new ResizeObserver(uiAfterRender).observe(w);
   w.addEventListener('mousedown',brushDown,true);
-  miniInit();
+  miniInit(); quickInit(w);
   if(ui.dock==='claude'){ cl.open=true; clBuild(); clRender(); }
   uiSyncType(); uiSyncSide(); uiSyncDock(); uiSelNow();
 }
@@ -21525,7 +21539,7 @@ document.addEventListener('keydown',ev=>{
   if(flowKey(ev)){ ev.preventDefault(); ev.stopPropagation(); return; }   // v9.2.0: 連続作図の選択欄
   // ボタンにキーで移っているときの Enter・Space は、そのボタンを押す操作（マインドマップのトピック追加などに渡さない）。メニューの中の Tab も同じ
   const el=document.activeElement, inMenu=_uiMenu&&_uiMenu.el.contains(el);
-  if((ev.key==='Enter'||ev.key===' ')&&el&&el.matches('button')&&(inMenu||(el.matches(':focus-visible')&&el.closest('#app-title-bar,#side-nav,#sidebar,#dock,#print-pop')))){ ev.stopPropagation(); return; }
+  if((ev.key==='Enter'||ev.key===' ')&&el&&el.matches('button')&&(inMenu||(el.matches(':focus-visible')&&el.closest('#app-title-bar,#side-nav,#sidebar,#dock,#print-pop,.quick-fmt')))){ ev.stopPropagation(); return; }
   if(ev.key==='Tab'&&inMenu){ ev.stopPropagation(); return; }
   if(_uiMenu){
     if(ev.key==='Escape'){ ev.preventDefault(); ev.stopPropagation(); uiMenuClose(); return; }
@@ -21612,7 +21626,7 @@ async function fmtGeom(k,v){
 }
 // ── 描画の後の追従（1 フレームに 1 回）──
 let _uiRaf=0;
-function uiAfterRender(){ if(!_uiRaf) _uiRaf=requestAnimationFrame(()=>{ _uiRaf=0; flowSync(); uiSelNow(); miniDraw(); if(ui.side&&ui.pane==='check'&&_ckHi!==S.hist[S.hi]) checkRun(); if(ui.dock==='claude'&&_clHi!==S.hist[S.hi]){ _clHi=S.hist[S.hi]; if(clSyncOff()&&!cl.busy) clRender(); } }); }
+function uiAfterRender(){ if(!_uiRaf) _uiRaf=requestAnimationFrame(()=>{ _uiRaf=0; flowSync(); quickSync(); uiSelNow(); miniDraw(); if(ui.side&&ui.pane==='check'&&_ckHi!==S.hist[S.hi]) checkRun(); if(ui.dock==='claude'&&_clHi!==S.hist[S.hi]){ _clHi=S.hist[S.hi]; if(clSyncOff()&&!cl.busy) clRender(); } }); }
 let _clHi=null;
 function uiSelNow(force){
   if(ui.dock!=='fmt') return;
@@ -22164,6 +22178,84 @@ async function uiDelete(){
 function flowSync(){
   if(_flow){ if(_uiMenu&&S.nodes.some(n=>n.id===_flow.src)) flowPreview(); else uiMenuClose(); }
   flowTagPlace();
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  v9.2.0: 簡易書式（選択したシェイプの近くに出す書式のボタン列）
+//   ・右側の欄の「書式」と同じ処理を呼ぶ。右側の欄に「書式」を表示している間は、同じボタンが重なるため出さない
+//   ・高さ 32px と間隔 9px は、工程の標準の隙間 43px に収まる＝すぐ上のシェイプを隠さない
+// ════════════════════════════════════════════════════════════════════════════
+const QUICK_GAP=9;
+let _quick=null, _quickPhase={}, _quickHold=null;   // _quickHold＝図の上でボタンを押している間 {x,y,sel,moved}（移動・大きさの変更の途中は隠す）
+function quickInit(w){
+  w.addEventListener('mousedown',ev=>{ _quickHold={x:ev.clientX,y:ev.clientY,sel:S.sel.join(),moved:false}; },true);
+  window.addEventListener('mousemove',ev=>{ const h=_quickHold; if(!h||h.moved) return; if(!ev.buttons){ quickRelease(); return; } if(Math.hypot(ev.clientX-h.x,ev.clientY-h.y)>=3){ h.moved=true; quickSync(); } },true);
+  window.addEventListener('mouseup',quickRelease,true); window.addEventListener('blur',quickRelease);
+  // パレット・書式コピー・右側の欄など、図を描き直さない操作の後にも、出すかどうかを合わせる
+  ['click','keyup'].forEach(t=>document.addEventListener(t,()=>{ if(S.sel.length) requestAnimationFrame(quickSync); },true));
+}
+function quickRelease(){ if(!_quickHold) return; _quickHold=null; requestAnimationFrame(quickSync); }
+const quickBox=n=>n.x!=null?n:_quickPhase[n.id];
+function quickNodes(){ return S.sel.map(i=>S.nodes.find(n=>n.id===i)).filter(n=>n&&quickBox(n)); }
+// 指定しても図の見た目が変わらないシェイプでは、そのボタンを出さない（文字サイズ＝工程表・ライフライン・エンティティ・クラス）
+const QUICK_NO_FILL=['group_box','org_group','final','mind_note'], QUICK_NO_LINE=['initial','final','mind_note'];
+const quickSized=n=>S.diagramType!=='gantt'&&n.type!=='lifeline'&&(n.type==='org_node'||!(n.sections&&n.sections.length));
+function quickOk(){
+  if(ui.dock==='fmt'||S.mode==='connect'||activePal||pasteMode||gapState||brush||hoverConn||_flow) return false;
+  if(svgEditorActive()||uiModalOpen()) return false;
+  return !_quickHold||(!_quickHold.moved&&_quickHold.sel===S.sel.join());
+}
+function quickSync(){
+  const ns=quickOk()?quickNodes():[];
+  if(!ns.length){ if(_quick) _quick.style.display='none'; return; }
+  if(!_quick) _quick=quickBuild();
+  _quick.style.display=''; quickState(ns); quickPlace(ns);
+}
+function quickBuild(){
+  const el=document.createElement('div'); el.className='quick-fmt ui-dyn'; el.setAttribute('role','toolbar'); el.setAttribute('aria-label','簡易書式');
+  el.addEventListener('mousedown',ev=>ev.preventDefault()); el.addEventListener('contextmenu',ev=>ev.preventDefault());
+  const sep=()=>{ const s=document.createElement('span'); s.className='qs'; el.append(s); };
+  const btn=(key,title,html,run,list)=>{
+    const b=document.createElement('button'); b.type='button'; b.dataset.q=key; b.title=title; b.setAttribute('aria-label',title); b.innerHTML=html+(list?'<i>▾</i>':'');
+    if(list){ b.setAttribute('aria-haspopup','true'); if(list==='color') b.classList.add('oslist'); } b.addEventListener('click',run); el.append(b);
+  };
+  const color=k=>'<span class="qc">'+OC_ICON[k]+'<span class="qb"></span></span>';
+  const t=document.createElement('span'); t.className='qt'; el.append(t);
+  btn('type','種類変更','<span class="qi"></span><span class="qn"></span>',ev=>{ const b=ev.currentTarget; if(_uiMenu&&_uiMenu.btn===b) uiMenuClose(); else uiTypeMenu(b); },'menu'); sep();
+  btn('fill','図形の塗りつぶし',color('fill'),ocFillMenu,'color'); btn('line','図形の枠線',color('line'),ocLineMenu,'color'); btn('font','フォントの色',color('font'),ocFontMenu,'color');
+  btn('size','文字サイズ','<span class="qn"></span>',showFontSizeMenu,'menu'); btn('dash','点線','点線',()=>toggleDashed()); sep();
+  btn('brush','書式コピー',uiIcon('brush'),()=>brushStart()); btn('dup','複製（Ctrl+D）',uiIcon('dup'),()=>uiDuplicate()); btn('del','削除（Delete）',uiIcon('trash'),()=>uiDelete());
+  document.body.append(el); return el;
+}
+// ボタンの表示と現在の値を、選択中のシェイプに合わせる（使えない機能のボタンは出さない）
+function quickState(ns){
+  const q=k=>_quick.querySelector('[data-q="'+k+'"]'), show=(k,on)=>{ q(k).style.display=on?'':'none'; }, one=ns.length===1?ns[0]:null, n=ns[0], d=SD[n.type]||SD.rect;
+  const types=!!uiTypes(one).length, count=_quick.querySelector('.qt'); count.style.display=types?'none':''; count.textContent=one?mdmShapeLabel(one.type):ns.length+'個を選択中';
+  show('type',types);
+  if(types&&_quick.dataset.type!==n.type){ const svg=document.querySelector('#ps-'+n.type+' svg'), i=q('type').querySelector('.qi'); i.textContent=''; if(svg) i.append(svg.cloneNode(true)); q('type').querySelector('.qn').textContent=mdmShapeLabel(n.type); }
+  _quick.dataset.type=types?n.type:'';
+  const bar=(k,c)=>{ q(k).querySelector('.qb').style.background=c||'transparent'; };
+  bar('fill',n.fillNone?'':ocHex(n.color)||d.fill); bar('line',n.strokeNone?'':ocHex(n.stroke)||d.stroke); bar('font',ocHex(n.textColor)||'#1e293b');
+  show('fill',ns.some(a=>!QUICK_NO_FILL.includes(a.type))); show('line',ns.some(a=>!QUICK_NO_LINE.includes(a.type)));
+  show('font',!ns.every(ocPair)); show('size',ns.some(quickSized)); q('size').querySelector('.qn').textContent=currentFontSize()??'–';
+  const ds=dashTargets(); show('dash',ds.length>0); q('dash').classList.toggle('on',ds.length>0&&ds.every(t=>t.dashed));
+  show('brush',!!one); show('dup',uiCanDup());
+}
+// 図が見えている範囲（固定表示の見出しと、下端の操作の案内を除く）
+function quickView(){
+  const w=uiEl('canvas-wrap'), r=w.getBoundingClientRect(), v={left:r.left,top:r.top,right:r.left+w.clientWidth,bottom:r.top+w.clientHeight-38};
+  if(usesLanes()) v[isV()?'top':'left']+=headerSize()*zoomLevel;
+  if(ganttStickyOn()){ v.left+=ganttLeftW()*zoomLevel; v.top+=ganttBodyTop()*zoomLevel; }
+  return v;
+}
+// すぐ上 → すぐ下 → 枠の内側の上端（画面より大きいグループ枠など）の順に、収まる位置へ出す
+function quickPlace(ns){
+  const rs=ns.map(n=>flowClient(quickBox(n))), v=quickView(), k=_quick.getBoundingClientRect(), r={left:Math.min(...rs.map(a=>a.left)),top:Math.min(...rs.map(a=>a.top)),right:Math.max(...rs.map(a=>a.right)),bottom:Math.max(...rs.map(a=>a.bottom))};
+  if(r.bottom<=v.top||r.top>=v.bottom||(S.diagramType!=='gantt'&&(r.right<=v.left||r.left>=v.right))){ _quick.style.display='none'; return; }
+  let y=r.top-QUICK_GAP-k.height; if(y<v.top) y=r.bottom+QUICK_GAP;
+  if(y+k.height>v.bottom) y=Math.max(v.top,r.top+(isGroupType(ns[0].type)?groupTitleH(ns[0])*zoomLevel:0))+QUICK_GAP;
+  const x=Math.max(v.left+4,Math.min(v.right-k.width-4,(r.left+r.right-k.width)/2));
+  _quick.style.left=Math.round(x)+'px'; _quick.style.top=Math.round(y)+'px';
 }
 
 // ════════════════════════════════════════════════════════════════════════════
