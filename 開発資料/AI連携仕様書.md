@@ -49,7 +49,7 @@ AI（Claude など）がアプリのすべての機能を使えるようにす�
   未保存の変更（`isDirty()`）があると `force:true` が無い限り断る＝AI がユーザーに確かめてから付ける。
 - シェイプの重ねドロップ置換（`replaceTargetAt`）は命令の配置中は働かない（`_mdmPlacing`）。
 
-### 2.2 命令の一覧（@@N）
+### 2.2 命令の一覧（75）
 
 | 命令 | 内容 | 変更 | 引数 |
 |---|---|---|---|
@@ -65,6 +65,7 @@ AI（Claude など）がアプリのすべての機能を使えるようにす�
 | `doc.check` | 作図点検（指摘の一覧。図は変えない。v9.1.0）。指摘には `key`・`ids`・修正案 `fix` が付く。`all` で確認済みの指摘も返す（v9.2.0） |  | all |
 | `doc.fixFindings` | 作図点検の修正案を適用（`doc.check` の `key` で指定。v9.2.0） | ○ | keys |
 | `doc.confirmFindings` | 指摘を確認済みにして、点検の一覧から外す（v9.2.0） | ○ | keys,confirmed |
+| `doc.compare` | 新旧比較。比較元の図と今の図の違い（追加・変更・削除。変更には、項目ごとの変更前と変更後が付く）を返す。図種が同じ図だけ（v9.2.0） |  | html,state（どちらか一方） |
 | `doc.set` | 名称・向き・デザイン・番号・方眼・印刷の用紙／向き／ページ数・マインドマップの配置 | ○ | name,orientation,style,stepNums,grid,printPaper,printOrient,printFitTall,printFitWide,mindLayout,mindBranch |
 | `ops.apply` | シェイプ・線・レーンの一括操作（2.3） | ○ | ops |
 | `edit.undo` / `edit.redo` | 元に戻す／やり直す | ○ |  |
