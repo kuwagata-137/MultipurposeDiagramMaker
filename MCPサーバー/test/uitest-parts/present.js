@@ -42,4 +42,11 @@ module.exports = function registerPresentGroups({ group, setup, node, link, clic
     await p.setViewport({ width: 700, height: 520 }); await sleep(700); ck('小さい画面でも、工程が説明札と操作バーに隠れない', await clear(p)); await key(p, 'Escape'); await p.setViewport({ width: 1280, height: 800 });
     await setup(p, 'swimlane', [{ op: 'node.add', type: 'crosslane', text: '共同確認', fromLane: '申請部署', toLane: '総務課' }], ['申請部署', '総務課']); await start(p); ck('複数レーンの工程は、担当するレーンを並べる', (await card(p)).startsWith('工程 1 / 1　申請部署・総務課'), await card(p)); await key(p, 'Escape');
   }, [1280, 800]);
+
+  group('発表表示: 編集用の印', async (p, ck) => {
+    await sheet(p, true); await J(p, async () => { await MDM.run('ops.apply', { ops: [{ op: 'node.add', type: 'group_box', text: '審査', x: 230, y: 150, w: 200, h: 200 }] }); render(); }); const shown = () => J(p, () => [...document.querySelectorAll('#g-nodes .ui-only')].filter(x => getComputedStyle(x).display !== 'none').length);
+    const a = await shown(); await start(p); const b = await shown(); await key(p, 'Escape'); await sleep(300); ck('グループ枠の一括選択ボタンなどを、発表中だけ隠す', a > 0 && b === 0 && await shown() === a, [a, b, await shown()]);
+    await sheet(p, true); await start(p); await key(p, 'ArrowRight'); const names = await J(p, async () => { const id = _show.ids[_show.i]; const done = MDM.run('ops.apply', { ops: [{ op: 'node.delete', id }] }); window.dispatchEvent(new Event('resize')); await done; await new Promise(f => setTimeout(f, 200)); return { on: showOn(), left: _show.ids.includes(id), total: _show.ids.length }; });
+    ck('説明中の工程の削除と、画面の大きさの変更が重なっても、発表表示を続ける', names.on && !names.left && names.total === 5, names); await key(p, 'Escape'); await sleep(200);
+  }, [1280, 800]);
 };

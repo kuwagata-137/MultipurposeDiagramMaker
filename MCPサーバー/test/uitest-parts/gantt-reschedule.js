@@ -90,4 +90,14 @@ module.exports = function registerRescheduleGroups({ group, setup, idOf, click, 
     await make(p, CHAIN, []); ck('依存関係がない工程表には、赤線を出さない', await lines() === '' && await J(p, () => !document.getElementById('gantt-key')));
     await setup(p, 'flowchart'); await sleep(60); ck('ほかの図種には出さない', await count(p, '#g-mark *') === 0 && await J(p, () => !document.getElementById('gantt-key')));
   });
+
+  group('日程自動調整 時刻のある日程と、直後の編集', async (p, ck) => {
+    await make(p, [['A', '2026-12-01T09:00', '2026-12-03T12:00'], ['B', '2026-12-03T13:00', '2026-12-05T17:00'], ['M', '2026-12-05T18:00']], [['A', 'B'], ['B', 'M']], { scale: 'hour', endDate: '2026-12-12' }); await J(p, () => ganttSetScale('day')); await sleep(80); await J(p, async () => { await MDM.run('gantt.reschedule'); }); const d = await dates(p);
+    ck('日の目盛りで日程を調整しても、時刻を残す', /T13:00〜.*T17:00$/.test(d.B) && /T18:00$/.test(d.M), d);
+    await make(p, CHAIN, FS); await J(p, () => { S.sel = [S.nodes[1].id]; render(); }); const before = await dates(p); for (let i = 0; i < 3; i++) await key(p, 'ArrowRight'); const moved = await dates(p);
+    await J(p, async () => { await MDM.run('ops.apply', { ops: [{ op: 'node.update', id: S.nodes[0].id, text: '調査（改）' }] }); }); await sleep(800); ck('矢印キーで移動した直後にほかの編集をしても、確認の窓を開く', !!await dlg(p)); await press(p, '移動'); await sleep(150); const after = await dates(p); ck('後続タスクを移動する', after['製作'] !== moved['製作'], after);
+    await key(p, 'z', 'Control'); await sleep(120); const back = await dates(p); ck('Ctrl+Z 1 回で後続タスクだけが戻り、間に行った編集は残る', back['調査（改）'] === before['調査'] && back['設計'] === moved['設計'] && back['製作'] === moved['製作'], back);
+    await make(p, CHAIN, [['調査', '設計', 'SS'], ...FS.slice(1)]); await J(p, () => { ui.ganttCrit = true; render(); }); await sleep(120); const g = await J(p, () => { const m = document.getElementById('g-mark'), t = [...m.querySelectorAll('text')].find(x => x.textContent.includes('SS')), l = [...m.querySelectorAll('path,line,polyline')]; return { has: !!t, on: !!t && l.some(x => x.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING) }; });
+    ck('依存関係の種類の文字を、クリティカルパスの線より前面に表示する', !g.has || g.on, g);
+  });
 };

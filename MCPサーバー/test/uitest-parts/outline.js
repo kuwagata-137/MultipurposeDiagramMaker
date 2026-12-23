@@ -69,4 +69,20 @@ module.exports = function registerOutlineGroups({ group, setup, node, link, clic
     const r = await J(p, async () => { await MDM.run('doc.new', { type: 'flowchart', name: 'x', force: true }); const a = await MDM.run('view.fit', { to: 'selection' }); await MDM.run('ops.apply', { ops: [{ op: 'node.add', ref: 'a', type: 'rect', text: '受付', x: 900, y: 700 }] }); const b = await MDM.run('view.fit', { to: 'selection', ids: [S.nodes[0].id] }); const c = await MDM.run('view.fit', { to: 'width' }); return [a.ok, b.ok && b.result.zoom, c.ok]; });
     ck('AI 連携の命令 view.fit でも、範囲を指定できる', JSON.stringify(r) === '[false,2,true]', r);
   });
+
+  group('段階移動の帯: 短い段階と、図の上の表示の重なり', async (p, ck) => {
+    // 1 つの画面に段階が 2 つ以上入る図
+    const short = (v, len) => { const ops = []; for (let i = 0; i < 6; i++) { ops.push(node('n' + i, 'rect', '工程' + (i + 1), v ? 120 : 100 + i * (len + 20), v ? 110 + i * (len + 20) : 160)); if (i) ops.push(link('n' + (i - 1), 'n' + i)); } for (let g = 0; g < 6; g++) ops.push(node('g' + g, 'group_box', '段階' + (g + 1), v ? 60 : 60 + g * (len + 20), v ? 60 + g * (len + 20) : 60, v ? { w: 400, h: len } : { w: len, h: 300 })); return ops; };
+    for (const [type, v, len] of [['flowchart', true, 180], ['swimlane', false, 300]]) {
+      await setup(p, type, [], type === 'swimlane' ? ['申請部署', '総務課'] : undefined); await J(p, async (v, ops) => { if (isV() !== v) toggleOrientation(); await MDM.run('ops.apply', { ops }); S.sel = []; render(); const w = document.getElementById('canvas-wrap'); w.scrollTop = w.scrollLeft = 0; uiPane('outline', true); }, v, short(v, len)); await sleep(250);
+      const name = v ? '縦' : '横', seen = [await bar(p)]; for (let i = 0; i < 5; i++) { await J(p, () => document.querySelector('#stage-bar [data-k="next"]').click()); await sleep(180); seen.push(await bar(p)); }
+      ck(name + ': 図の先頭では「段階1」、［次の段階］を押すたびに 1 つ先の段階になる', seen.every((t, i) => t.includes('段階' + (i + 1))), seen);
+      const down = []; for (let i = 0; i < 5; i++) { await J(p, () => document.querySelector('#stage-bar [data-k="prev"]').click()); await sleep(180); down.push(await bar(p)); } ck(name + ': ［前の段階］でも、1 つずつ戻る', down.every((t, i) => t.includes('段階' + (5 - i))), down);
+    }
+    for (const [w, h] of [[1280, 720], [1440, 860]]) for (const v of [true, false]) {
+      await p.setViewport({ width: w, height: h }); await stages(p, 'swimlane', v ? 'v' : 'h'); await J(p, () => { uiPane('outline', true); ui.dock = 'info'; uiSyncDock(); hint('案内の文の試験です。案内の文の試験です。'); }); await sleep(300);
+      const hit = await J(p, () => { const r = ['stage-bar', 'mini', 'hint'].map(i => [i, document.getElementById(i)]).filter(x => getComputedStyle(x[1]).display !== 'none').map(x => [x[0], x[1].getBoundingClientRect()]); return r.flatMap(([a, x], i) => r.slice(i + 1).filter(([, y]) => x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom).map(([b]) => a + '×' + b)); });
+      ck(w + 'x' + h + (v ? ' 縦' : ' 横') + ': 段階移動の帯・全体縮小図・案内が重ならない', !hit.length, hit);
+    }
+  }, [1280, 800]);
 };

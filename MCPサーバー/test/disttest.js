@@ -89,6 +89,12 @@ function fakeClaude(mode, perm) {
     check('開いている間は、図を操作できない・二重に開かない', wait); await shot(w, 'd06_wait');
     if (wait) await btn(w, '#pick-wait button', 'キャンセル');
     check('アプリ側のキャンセル＝選択画面を閉じる', await w.evaluate(() => window.__killed === 1 && !document.getElementById('pick-wait') && !document.getElementById('fs-modal')));
+    // 経路 2 件の図。経路ごとの画像は、1 件ずつ順番に保存する
+    await w.evaluate(async () => { await MDM.run('doc.new', { type: 'flowchart', name: '経路の図', force: true }); const N = (ref, type, text, x, y) => ({ op: 'node.add', ref, type, text, x, y }), L = (from, to, label) => ({ op: 'edge.add', from: '@' + from, to: '@' + to, label });
+      await MDM.run('ops.apply', { ops: [N('s', 'terminal', '開始', 300, 40), N('d', 'diamond', '判定', 270, 140), N('x', 'rect', '処理A', 120, 260), N('y', 'rect', '処理B', 480, 260), N('g', 'terminal', '終了', 300, 380), L('s', 'd'), L('d', 'x', 'はい'), L('d', 'y', 'いいえ'), L('x', 'g'), L('y', 'g')] }); uiPane('route', true); }); await sleep(200);
+    const saveRoutes = async v => { const n = await w.evaluate(v => { window.__pick = v; routeSave(); return window.__ps.length; }, v); await sleep(1500); return w.evaluate(n => ({ asked: window.__ps.length - n, wait: document.querySelectorAll('#pick-wait').length, hint: document.getElementById('hint').textContent }), n); };
+    const r1 = await saveRoutes('wait'); check('経路ごとの画像の保存では、選択画面を 1 つずつ開く', r1.asked === 1 && r1.wait === 1, r1); if (r1.wait) await btn(w, '#pick-wait button', 'キャンセル'); await sleep(300);
+    const r2 = await saveRoutes('CANCEL'); check('1 件目を取りやめると、残りの画像の保存も中止する', r2.asked === 1 && !r2.wait && /中止しました（2 件のうち 0 件/.test(r2.hint), r2);
     await pick('x', 'saveAsWithPicker');
     check('Windows の選択画面を開けないときは、ページの中の画面と理由を出す', await w.evaluate(() => !!document.getElementById('fs-modal') && /Windows の選択画面を開けなかった/.test(document.getElementById('fs-modal').textContent)));
     await w.close();

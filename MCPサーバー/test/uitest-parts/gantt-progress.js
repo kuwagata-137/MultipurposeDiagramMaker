@@ -65,7 +65,7 @@ module.exports = function registerProgressGroups({ group, setup, click, key, J, 
     const edge = await J(p, () => [...document.querySelectorAll('#g-mark .gm-late')].map(g => { const n = S.nodes.find(x => x.id === g.dataset.id), r = g.querySelector('rect'), x = +r.getAttribute('x'), e = x + +r.getAttribute('width'); return { name: n.text, inside: x >= ganttLeftW() && e <= ganttRightEdge(), clear: e <= n.x || x >= n.x + n.w }; }));
     ck('右端のタスクの遅れの札は、時間軸の中に収め、ひし形と短いバーを隠さない', edge.length === 3 && edge.every(x => x.inside && (x.clear || x.name === '据付')), edge);
     await make(p, DEMO, { header: { show: true, collapsed: false } }); await open(p, '2026-12-23');
-    ck('見出しを開いても、線と札の位置が時間軸ヘッダーに合う', await J(p, () => +document.querySelector('#g-mark line.gm-now').getAttribute('y1') === ganttBodyTop() && +document.querySelector('#g-gantt-top g.gm-now rect').getAttribute('y') >= ganttBodyTop() - GANTT_HEADER_H - 12));
+    ck('見出しを開いても、線と札の位置が時間軸ヘッダーに合う', await J(p, () => +document.querySelector('#g-mark line.gm-now').getAttribute('y1') === ganttBodyTop() && +document.querySelector('#g-gantt-top g.gm-now rect').getAttribute('y') >= ganttBodyTop() - GANTT_HEADER_H - 15.5));
     await make(p, DEMO, { wrap: 'month' }); await open(p, '2026-12-23'); const w = await J(p, () => ({ on: ganttWrapOn(), tags: document.querySelectorAll('g.gm-now').length, late: [...document.querySelectorAll('#g-mark .gm-late')].map(g => g.textContent).join() }));
     ck('折り返し表示: 札は 1 段だけに、遅れの札は 1 タスクに 1 枚だけ出す', w.on && w.tags === 1 && w.late === '7 日遅れ,12 日遅れ', w);
     const o = await J(p, () => { let foot = 0; ganttEachBand(() => { foot = foot || ganttStripBottom(); });
@@ -102,4 +102,13 @@ module.exports = function registerProgressGroups({ group, setup, click, key, J, 
     const er = await J(p, async () => [await MDM.run('gantt.progress', { date: '12/23' }), await MDM.run('gantt.setPlan', { ids: ['ない'] })].map(x => x.ok)); ck('誤った引数は、エラーを返す', !er[0] && !er[1], er);
     await make(p, [['<img src=x onerror="window.__x=1">', '2026-12-01', '2026-12-05', 0]]); await open(p, '2026-12-23'); ck('タスクの名称を、HTML として表示しない', await J(p, () => !window.__x && !document.querySelector('#pane-progress img')) && (await rows(p, 'late')).includes('<img'), await rows(p, 'late'));
   });
+
+  group('進捗確認 貼り付けと、今日の札の位置', async (p, ck) => {
+    await make(p, DEMO); const n = await J(p, () => S.nodes.length); await J(p, () => { S.sel = [S.nodes[1].id]; render(); }); await key(p, 'c', 'Control'); await key(p, 'v', 'Control'); await sleep(150); await p.mouse.click(900, 600); await sleep(200);
+    const c = await J(p, () => S.nodes.slice(-1).map(x => [x.text, !!x.plan])[0]); ck('貼り付けたタスクに、元のタスクの当初計画を引き継がない', await J(p, () => S.nodes.length) === n + 1 && !c[1] && await J(p, () => !!S.nodes[1].plan), c);
+    for (const w of [1280, 1440]) for (const day of ['2026-12-01', '2026-12-10', '2026-12-16', '2026-12-31', '2027-01-04']) { await p.setViewport({ width: w, height: 800 }); await make(p, DEMO, { header: { collapsed: false } }); await open(p, day); await sleep(80);
+      const hit = await J(p, () => { const t = document.querySelector('g.gm-now g.gm-tag'); if (!t) return ['札なし']; const r = t.getBoundingClientRect(); const l = document.querySelector('line.gm-now').getBoundingClientRect(), far = Math.max(r.left - l.right, l.left - r.right) > 1 ? ['線から離れている'] : []; return far.concat([...document.querySelectorAll('#btn-gh-hide,#g-gantt-top text[font-size="13"]')].map(x => [x.id || x.textContent, x.getBoundingClientRect()]).filter(([, b]) => b.width && b.left < r.right - 1 && b.right > r.left + 1 && b.top < r.bottom - 1 && b.bottom > r.top + 1).map(x => x[0])); });
+      ck(w + 'px・' + day + ': 札が線に接し、年月の文字と［見出しを隠す］に重ならない', !hit.length, hit); }
+    await J(p, () => { uiPane('progress', true); }); const g = await J(p, () => [...document.querySelectorAll('#gantt-tools label.gchk')].map(l => { const i = l.querySelector('input').getBoundingClientRect(), r = l.getBoundingClientRect(); return [i.width, i.left - r.left, Math.abs((i.top + i.bottom) / 2 - (r.top + r.bottom) / 2)].map(Math.round); })); ck('チェック欄の四角を、文字の左に並べる', g.length > 0 && g.every(x => !x[0] || (x[0] < 24 && x[1] < 12 && x[2] < 5)), g);
+  }, [1280, 800]);
 };

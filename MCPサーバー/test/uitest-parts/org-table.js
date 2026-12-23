@@ -132,4 +132,14 @@ module.exports = function registerOrgTableGroups({ group, click, key, J, sleep }
     const w = await J(p, async () => { const x = document.activeElement, a = performance.now(); x.dispatchEvent(new Event('change', { bubbles: true })); while (_sheetHi !== S.hist[S.hi] || !S.nodes.some(n => n.sections && n.sections[0].text.endsWith('ああ'))) await new Promise(r => setTimeout(r, 5)); return Math.round(performance.now() - a); }); ck('確定から図と表の更新まで 1 秒以内', w < 1000, w);
     const m = await J(p, async () => { const r = orgRows(), a = performance.now(); await uiRun('org.setTable', { rows: [{ id: r.find(x => x.name === '社員60').id, boss: r.find(x => x.name === '社員3').id }] }); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return Math.round(performance.now() - a); }); ck('上司の変更と再配置も 1 秒以内', m < 1000, m);
   });
+
+  group('一覧編集: 同名の上司と、式とみなされる文字', async (p, ck) => {
+    const paste = async text => { await J(p, t => { orgPasteOpen(t); }, text); await sleep(150); };
+    await load(p, '役職,氏名,上司\n社長,青木,\n課長,井上,青木\n課長,上田,青木\n主任,鈴木,井上'); await open(p); await paste('氏名\t役職\t上司\n鈴木\t係長\t課長\n'); ck('同じ役職の上司が 2 人いる時は、変更しないことを確認の表に表示する', await J(p, () => /複数いるため/.test(document.getElementById('org-paste-modal').innerText)));
+    await button(p, '反映'); await sleep(150); ck('上司を変えずに、ほかの項目だけを反映する', await row(p, '鈴木') === '鈴木/係長/井上//1' || (await row(p, '鈴木')).startsWith('鈴木/係長/井上/'), await row(p, '鈴木'));
+    await load(p, '役職,氏名,上司\n社長,青木,\n主任,鈴木,青木'); await open(p); await J(p, async () => { const n = orgRows().find(r => r.name === '鈴木'); await MDM.run('org.setTable', { rows: [{ id: n.id, title: '＝1+1' }] }); });
+    const csv = await J(p, async () => (await (await mdmCapture(() => orgCsvOut())).blob.text())).catch(e => String(e)); ck('全角の「＝」で始まる値も、CSV では文字として出力する', /'＝1\+1/.test(csv), csv.slice(0, 200));
+    await load(p, CSV); await open(p); const hit = await J(p, () => { const g = [...document.querySelectorAll('#g-mark g,#g-mark rect')].filter(x => x.tagName === 'rect' && +x.getAttribute('height') < 30).map(x => x.getBoundingClientRect()), n = [...document.querySelectorAll('#g-nodes [data-nid]')].map(x => x.getBoundingClientRect()); return [g.length, g.filter(b => n.filter(r => r.left < b.right - 1 && r.right > b.left + 1 && r.top < b.bottom - 1 && r.bottom > b.top + 1).length > 1).length]; });
+    ck('人数の札が、隣のノードに重ならない', hit[0] > 0 && hit[1] === 0, hit);
+  });
 };

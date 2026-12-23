@@ -61,4 +61,11 @@ module.exports = function registerRouteGroups({ group, setup, node, link, click,
     await setup(p, 'flowchart', [node('g', 'group_box', '準備', 60, 40, { w: 260, h: 230 }), node('a', 'rect', '調査', 110, 90), node('b', 'rect', '設計', 110, 190), node('c', 'terminal', '開始', 400, 90), node('d', 'terminal', '終了', 400, 300), link('a', 'b'), link('c', 'g'), link('g', 'd')]);
     const g = await J(p, () => MDM.run('flow.routes', {})); ck('グループ枠につないだ接続線は、枠の中の最初と最後の工程につながるものとする', g.ok && g.result.routes.length === 1 && g.result.routes[0].steps.join() === '開始,調査,設計,終了', g);
   }, [1280, 800]);
+
+  group('経路確認: 欄の切り替えと発表表示', async (p, ck) => {
+    await setup(p, 'flowchart', ANSWER); const png = await J(p, async () => { const a = await MDM.run('export.png', { route: 1 }), b = await MDM.run('export.png', { route: 1 }); return a.ok && a.result.base64 === b.result.base64; }); ck('経路の画像は、1 回目から矢印の先端まで出力する（2 回目と同じ画像）', png);
+    await open(p); await card(p, 0); const on = (await mark(p)).no; await J(p, () => uiPane('outline', true)); await sleep(120); const off = (await mark(p)).no; await click(p, '#side-nav .nv[data-pane="route"]'); await sleep(150);
+    const back = await mark(p), cur = await J(p, () => document.querySelectorAll('#pane-route .rt.cur').length); ck('ほかの欄から戻ると、一覧の選択と図の強調が一致する', on === 6 && off === 0 && (cur === 1 ? back.no === 6 : back.no === 0), [on, off, back.no, cur]);
+    if (!cur) await card(p, 0); await J(p, () => showStart()); await sleep(300); ck('発表表示の間は、経路の強調を表示しない', (await mark(p)).no === 0 && await J(p, () => showOn())); await key(p, 'Escape'); await sleep(300); ck('発表表示を終えると、経路の強調が戻る', (await mark(p)).no === 6, (await mark(p)).no);
+  }, [1280, 800]);
 };
