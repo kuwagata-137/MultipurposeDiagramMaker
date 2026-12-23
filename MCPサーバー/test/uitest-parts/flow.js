@@ -97,7 +97,8 @@ module.exports = function registerFlowGroups({ group, setup, node, link, idOf, c
     await start(p, 'swimlane', 'vertical', chain(true)); const n0 = await st(p); const h = await drag(p, 'rect', await edgeMid(p, '受付', '登録'), true), n1 = await st(p);
     ck('Alt を押しながら離すと、挿入せずに配置する', h === '' && n1.n === n0.n + 1 && n1.e === n0.e, [h, n1]); await key(p, 'z', 'Control');
     const pal = await palette(p, 'sys_input'), e1 = await edgeMid(p, '開始', '受付'); await p.mouse.click(pal[0], pal[1]); await p.mouse.move(e1[0] - 10, e1[1] - 10); await p.mouse.move(e1[0], e1[1], { steps: 3 }); await p.mouse.click(e1[0], e1[1]); await sleep(120);
-    ck('パレットで選んでから接続線を押しても、途中に挿入する', await linked(p, '開始', 'システム入力') === 1 && await linked(p, 'システム入力', '受付') === 1); await key(p, 'Escape');
+    ck('パレットで選んでから接続線を押しても、途中に挿入する', await linked(p, '開始', 'システム入力') === 1 && await linked(p, 'システム入力', '受付') === 1);
+    await click(p, '.flow-tag button'); ck('クリックで挿入した後も、案内札の［元に戻す］で戻る', await linked(p, '開始', '受付') === 1 && (await st(p)).n === n0.n); await key(p, 'Escape');
     // ○＋ に重ならない位置を押す
     const e2 = await edgeMid(p, '登録', '完了'); await p.mouse.click(e2[0] + 5, e2[1]); await sleep(280); ck('配置を終えた後は、接続線を選択できる', await J(p, () => S.sel.length === 1 && S.edges.some(q => q.id === S.sel[0])));
     // 書類・終了は接続線に重ねても挿入しない。文字と色は前の線に残る
@@ -122,5 +123,31 @@ module.exports = function registerFlowGroups({ group, setup, node, link, idOf, c
     await setup(p, 'er', [node('a', 'entity', '顧客', 100, 100), node('b', 'entity', '受注', 400, 100), node('c', 'entity', '出荷', 700, 100), link('a', 'b'), link('b', 'c')]); await J(p, () => { S.sel = [S.nodes[1].id]; render(); }); await key(p, 'Delete'); ck('ほかの図種の削除は、これまでどおり', (await st(p)).e === 0 && (await st(p)).n === 2);
     // 保存ファイルに、選択欄・予告・案内札が入らない
     await start(p, 'swimlane', 'vertical', chain(true)); await plus(p, '受付', 'bottom'); ck('保存ファイルに、選択欄と予告が入らない', await J(p, () => { const h = buildSaveHtml('試験').html; return !h.includes('class="uimenu ui-dyn flow-menu') && !/class="flow-pv/.test(h); })); await key(p, 'Escape');
+  });
+
+  // ── AI 連携の命令 ──
+  group('工程の命令', async (p, ck) => {
+    const cmd = (name, args) => J(p, async (n, a) => { const r = await MDM.run(n, a); await new Promise(f => requestAnimationFrame(f)); return r; }, name, args);
+    for (const [o, name] of ORIENT) for (const type of ['swimlane', 'flowchart']) {
+      const v = o === 'vertical', k = v ? 'y' : 'x', t = name + '・' + type + ': ';
+      await start(p, type, o, chain(v)); const s0 = await st(p), b0 = await box(p, '完了');
+      let r = await cmd('flow.next', { from: await idOf(p, '登録'), type: 'sys_input', text: '通知', label: '翌日' }), s = await st(p);
+      ck(t + 'flow.next で、工程と接続線を作成し、履歴は 1 段', r.ok && s.n === s0.n + 1 && s.e === s0.e + 1 && s.hi === s0.hi + 1 && await linked(p, '登録', '通知') === 1, [r, s]);
+      ck(t + '場所を空けて配置し、移動量を返す', (await box(p, '完了'))[k] - b0[k] === r.result.moved && r.result.moved > 0 && (await overlaps(p)).length === 0, [r.result, await overlaps(p)]);
+      ck(t + '接続線の文字を付ける', await J(p, id => S.edges.find(q => q.id === id).label, r.result.edge) === '翌日');
+      await key(p, 'z', 'Control'); ck(t + '元に戻す 1 回で、命令の前に戻る', (await st(p)).n === s0.n && (await box(p, '完了'))[k] === b0[k]);
+      const edge = await J(p, () => S.edges[1].id); r = await cmd('flow.insert', { edge, type: 'rect', text: '確認' }); s = await st(p);
+      ck(t + 'flow.insert で、途中に挿入する', r.ok && r.result.edges[0] === edge && s.hi === s0.hi + 1 && await linked(p, '受付', '確認') === 1 && await linked(p, '確認', '登録') === 1 && await linked(p, '受付', '登録') === 0 && (await overlaps(p)).length === 0, r);
+      r = await cmd('flow.remove', { ids: [await idOf(p, '確認')] }); ck(t + 'flow.remove で、削除して前後を接続する', r.ok && r.result.connected.length === 1 && await linked(p, '受付', '登録') === 1 && (await st(p)).n === s0.n, r);
+    }
+    await start(p, 'swimlane', 'vertical', chain(true)); const s0 = await st(p), id = await idOf(p, '受付');
+    let r = await cmd('flow.next', { from: id, type: 'rect', text: '決裁', side: 'right' }); ck('side を指定すると、その辺の先（隣のレーン）に作成する', r.ok && (await box(p, '決裁')).lane === (await box(p, '受付')).lane + 1, r); await key(p, 'z', 'Control');
+    const bad = [['flow.next', { from: 'x', type: 'rect' }], ['flow.next', { from: id, type: 'gantt_task' }], ['flow.insert', { edge: 'x', type: 'rect' }], ['flow.remove', { ids: ['x'] }]];
+    for (const [n, a] of bad) { r = await cmd(n, a); ck(n + ' は、誤った指定（' + JSON.stringify(a).replace(id, '受付') + '）を断り、図を変えない', !r.ok && !!r.error && JSON.stringify(await st(p)) === JSON.stringify(Object.assign({}, s0)), [r, await st(p), s0]); }
+    await setup(p, 'er', [node('a', 'entity', '顧客', 200, 100)]); r = await cmd('flow.next', { from: await J(p, () => S.nodes[0].id), type: 'rect' }); ck('対象外の図種では断る', !r.ok && (await st(p)).n === 1, r);
+    // 日本語の変換を確定する Enter では、名称入力を終えない
+    await start(p, 'swimlane', 'vertical', [node('a', 'terminal', '開始', 110, 80)]); await plus(p, '開始', 'bottom'); await key(p, '1'); await p.keyboard.type('申請');
+    const before = await st(p); await J(p, () => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229, isComposing: true, bubbles: true, cancelable: true })); }); await sleep(80);
+    ck('変換を確定する Enter では、次の工程へ進まない', !await menu(p) && await J(p, () => svgEditorActive()) && (await st(p)).n === before.n); await key(p, 'Enter'); ck('続く Enter で、次の工程の選択欄を表示する', await menu(p) && !!await idOf(p, '申請'));
   });
 };
