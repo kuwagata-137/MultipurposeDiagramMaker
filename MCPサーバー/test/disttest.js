@@ -95,6 +95,10 @@ function fakeClaude(mode, perm) {
     const saveRoutes = async v => { const n = await w.evaluate(v => { window.__pick = v; routeSave(); return window.__ps.length; }, v); await sleep(1500); return w.evaluate(n => ({ asked: window.__ps.length - n, wait: document.querySelectorAll('#pick-wait').length, hint: document.getElementById('hint').textContent }), n); };
     const r1 = await saveRoutes('wait'); check('経路ごとの画像の保存では、選択画面を 1 つずつ開く', r1.asked === 1 && r1.wait === 1, r1); if (r1.wait) await btn(w, '#pick-wait button', 'キャンセル'); await sleep(300);
     const r2 = await saveRoutes('CANCEL'); check('1 件目を取りやめると、残りの画像の保存も中止する', r2.asked === 1 && !r2.wait && /中止しました（2 件のうち 0 件/.test(r2.hint), r2);
+    // 業務手順書: 印刷用のページを開けなかった時は、入力した文章を保存済みとして扱わない
+    const leave = async ok => { await w.evaluate(async ok => { const sh = host.desktop.shell, o = sh.openPath; if (!ok) sh.openPath = async () => { throw new Error('x'); }; openManual(); mn.text.set('t', '追記'); mn.hand.add('t'); await manualPrintNow(); window.__say = mn.foot.textContent; manualLeave(); sh.openPath = o; }, ok); await sleep(150);
+      const r = await w.evaluate(() => ({ asked: !!document.getElementById('manual-leave-modal'), say: window.__say })); await w.evaluate(() => { const q = document.querySelector('#manual-leave-modal [data-b="閉じる"]'); if (q) q.click(); if (mn) mn.dlg.close(); }); await sleep(100); return r; };
+    const m1 = await leave(false), m2 = await leave(true); check('業務手順書の印刷に失敗した時は、閉じる前に確かめる', m1.asked && /作れませんでした/.test(m1.say) && !m2.asked && /ブラウザで開きました/.test(m2.say), [m1, m2]);
     await pick('x', 'saveAsWithPicker');
     check('Windows の選択画面を開けないときは、ページの中の画面と理由を出す', await w.evaluate(() => !!document.getElementById('fs-modal') && /Windows の選択画面を開けなかった/.test(document.getElementById('fs-modal').textContent)));
     await w.close();

@@ -23106,9 +23106,9 @@ function zipStore(files,mime){
 // 印刷。印刷用のページに、見本と同じ中身を書く
 const MANUAL_PRINT_CSS='@page{size:A4 portrait;margin:20mm}body{margin:0;font-family:"Yu Gothic","游ゴシック","Meiryo",sans-serif;font-size:9.5pt;line-height:1.5;color:#1e293b;-webkit-print-color-adjust:exact;print-color-adjust:exact}h1{margin:0 0 4mm;font-size:16pt;text-align:center;overflow-wrap:anywhere}.dt{text-align:right;margin:0 0 3mm}.fig{display:block;max-width:170mm;max-height:200mm;margin:0 auto 6mm}table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}tr{break-inside:avoid}th,td{border:.75pt solid #94a3b8;padding:1.6mm 2mm;text-align:left;vertical-align:middle;overflow-wrap:anywhere}th{background:#e2e8f0}td.no{text-align:right}td b{display:block;font-size:10.5pt}.mn-t{white-space:pre-wrap;color:#475569;font-size:9pt}mark{background:#fde68a;color:inherit}';
 async function manualPrint(m,fig){
-  if(HOST==='claude'&&!_pdfCapture) return hostPrint(()=>manualPrint(m,fig),m.title);
-  const win=_pdfCapture?mdmPdfWin():window.open('','_blank'); if(!win) return 'ポップアップがブロックされました。印刷にはこのサイトのポップアップを許可してください';
-  win.document.open(); win.document.write('<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>'+ghEsc(m.title)+'</title><style>'+MANUAL_PRINT_CSS+'</style></head><body>'+manualPaper(m,fig).outerHTML+'<scr'+'ipt>'+PRINT_SCRIPT+'</scr'+'ipt></body></html>'); win.document.close();
+  if(HOST==='claude'&&!_pdfCapture){ const ok=await hostPrint(()=>manualPrint(m,fig),m.title); return {ok,msg:uiEl('hint').textContent}; }   // Claude版の結果は、窓に隠れるヒント帯に出る
+  const win=_pdfCapture?mdmPdfWin():window.open('','_blank'); if(!win) return {ok:false,msg:'ポップアップがブロックされました。印刷にはこのサイトのポップアップを許可してください'};
+  win.document.open(); win.document.write('<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>'+ghEsc(m.title)+'</title><style>'+MANUAL_PRINT_CSS+'</style></head><body>'+manualPaper(m,fig).outerHTML+'<scr'+'ipt>'+PRINT_SCRIPT+'</scr'+'ipt></body></html>'); win.document.close(); return {ok:true,msg:''};
 }
 
 // 窓「業務手順書作成」
@@ -23155,15 +23155,15 @@ function manualRefill(x,k){
 const manualSay=t=>{ if(mn){ mn.msg=t; manualFoot(); } };
 async function manualSave(){
   if(mn.saving) return false; manualDraw(); const my=mn, m=mn.m, fig=mn.figure?mn.fig:null, hand=manualHand(); mn.saving=true; manualSay('Word 文書を作成しています…');
-  try{ const b=await manualDocx(m,fig); let msg='「'+manualFile(m)+'」を保存しました';
-    if(HOST==='claude'){ await hostDownload(b,manualFile(m)); msg=uiEl('hint').textContent; } else dl(b,manualFile(m));   // Claude版の結果は、窓に隠れるヒント帯に出る
-    if(!/中止|失敗/.test(msg)) my.saved=hand; if(mn===my) manualSay(msg); }
+  try{ const b=await manualDocx(m,fig); let ok=true, msg='「'+manualFile(m)+'」を保存しました';
+    if(HOST==='claude'){ ok=await hostDownload(b,manualFile(m)); msg=uiEl('hint').textContent; } else dl(b,manualFile(m));
+    if(ok) my.saved=hand; if(mn===my) manualSay(msg); }
   catch(e){ console.error(e); if(mn===my) manualSay(''); toast('Word 文書を作成できませんでした','ng',saveErrText(e)); }
   my.saving=false; return false;
 }
 async function manualPrintNow(){
-  manualDraw(); const my=mn, hand=manualHand(), ng=await manualPrint(mn.m,mn.figure?mn.fig:null); if(mn!==my) return false;
-  const msg=ng||(HOST==='claude'?uiEl('hint').textContent:''); if(!ng&&!/中止|失敗/.test(msg)) mn.saved=hand; manualSay(msg); return false;
+  manualDraw(); const my=mn, hand=manualHand(), r=await manualPrint(mn.m,mn.figure?mn.fig:null); if(mn!==my) return false;
+  if(r.ok) mn.saved=hand; manualSay(r.msg); return false;
 }
 // 入力した文章のうち、Word で保存も印刷もしていないものがある時は、閉じる前に確かめる
 const manualHand=()=>JSON.stringify([...mn.hand].map(k=>[k,mn.text.get(k)]));
@@ -25356,16 +25356,16 @@ async function hostOpenDoc(){
   }catch(e){ hint('読み込めませんでした: '+hostErr(e)); }
 }
 // 印刷: 枠の中では印刷の窓を開けないので、印刷用の HTML を作ってブラウザで開く（開くと印刷の画面が出る作り）
-async function hostPrint(make,name){   // make＝印刷用のページを書く処理（指定がなければ図の印刷）
+async function hostPrint(make,name){   // make＝印刷用のページを書く処理（指定がなければ図の印刷）。戻り値＝ページを開けたか
   let html='';
   _pdfCapture={html:''}; try{ await (make||expPDF)(); html=_pdfCapture.html; } finally{ _pdfCapture=null; }
-  if(!html) return;
+  if(!html) return false;
   const nm=(name||exportDiagramName()||'図').replace(/[\\/:*?"<>|]/g,'_')+'_印刷用.html';
   try{
     const fs=await hostFs();
-    if(fs){ const i=await host.desktop.os.info(), p=fsJoin(i.tmpdir,nm); await fs.writeFile(p,html,'utf8'); await host.desktop.shell.openPath(p); hint('印刷用のページをブラウザで開きました。印刷の画面で送信先に「PDFに保存」かプリンターを選んでください'); return; }
-    await hostDownloadOnly(new Blob([html],{type:'text/html;charset=utf-8'}),nm); hint('保存した「'+nm+'」をブラウザで開くと、印刷の画面が出ます（「PDFに保存」も選べます）');
-  }catch(e){ if(e&&e.code==='declined'){ hint('印刷を中止しました'); return; } toast('印刷用のページを作れませんでした','ng',hostErr(e)); }
+    if(fs){ const i=await host.desktop.os.info(), p=fsJoin(i.tmpdir,nm); await fs.writeFile(p,html,'utf8'); await host.desktop.shell.openPath(p); hint('印刷用のページをブラウザで開きました。印刷の画面で送信先に「PDFに保存」かプリンターを選んでください'); return true; }
+    await hostDownloadOnly(new Blob([html],{type:'text/html;charset=utf-8'}),nm); hint('保存した「'+nm+'」をブラウザで開くと、印刷の画面が出ます（「PDFに保存」も選べます）'); return true;
+  }catch(e){ if(e&&e.code==='declined'){ hint('印刷を中止しました'); return false; } toast('印刷用のページを作れませんでした','ng',hostErr(e)); hint('印刷用のページを作れませんでした: '+hostErr(e)); return false; }
 }
 
 // ── ファイルを選ぶ画面（インストールした窓で使う）──
