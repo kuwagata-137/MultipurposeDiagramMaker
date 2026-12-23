@@ -73,6 +73,7 @@ AI（Claude など）がアプリのすべての機能を使えるようにす�
 | `edit.group` / `edit.ungroup` | グループ化／解除 | ○ | ids |
 | `edit.setDashed` | 点線・実線 | ○ | ids,dashed |
 | `edit.setColor` | 色 | ○ | ids,fill,stroke |
+| `edit.setFormat` | 書式（塗り・枠線・文字の色、透過性、塗りなし・枠線なし、太さ、グラデーション） | ○ | ids,reset,fill,fillAlpha,noFill,stroke,lineAlpha,noLine,weight,font,gradient |
 | `edit.setFontSize` | 文字の大きさ（説明有は名称・説明欄の別も） | ○ | ids,size,field |
 | `edit.setTextAlign` | 文字の揃え | ○ | ids,align,field |
 | `edit.colorTheme` | 配色テーマ | ○ | theme |
@@ -94,6 +95,7 @@ AI（Claude など）がアプリのすべての機能を使えるようにす�
 | `org.table` / `org.setTable` | 樹状図の一覧の取得／反映（氏名・役職・上司・部門。v9.2.0） | 反映だけ ○ | rows,remove |
 | `gantt.set` | 工程表の期間・目盛り・折り返し・休日・列幅・見出し欄・凡例 | ○ | startDate,endDate,scale,wrap,holidays,colWidth,header,legend |
 | `gantt.addColumn` / `gantt.setCell` | 情報欄の列を足す／書く | ○ | r3Label,r4Label,width／task,col,row,value,label |
+| `gantt.addRow` / `gantt.deleteRow` | 情報欄の行の追加・削除（全部のタスクが対象。最後の 1 行は削除できない） | ○ | ／row |
 | `gantt.reschedule` | 後続タスクの日程調整（`dryRun` で移動の予定だけを返す。v9.2.0） | ○ | ids,dryRun |
 | `gantt.progress` | 進捗確認（基準日の予定と実績・遅れているタスク・2 週間以内に開始するタスク。v9.2.0） |  | date |
 | `gantt.setPlan` | 当初計画の設定・削除（v9.2.0） | ○ | ids,clear |
