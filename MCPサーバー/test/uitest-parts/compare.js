@@ -111,4 +111,42 @@ module.exports = function registerCompareGroups({ group, setup, node, link, key,
     await click(p, '.kp-cmp'); await p.waitForSelector('.cmp-row'); await frame(p); ck('［この図と比較］で、保管した図を比較元にする', (await list(p)).join() === SIX.join() && await J(p, () => paneShown('compare') && !_fv && /^\d+月\d+日 \d+:\d\d の図$/.test(document.querySelector('.cmp-src span').textContent)) && await now(p) === b, await list(p));
     await click(p, '.cmp-src'); ck('比較元のメニューに、ファイルとバックアップを表示する', await J(p, () => [...document.querySelectorAll('.uimenu.ui-dyn button')].map(x => x.innerText.trim()).join() === 'ファイルを選択,バックアップから選択')); await click(p, '.uimenu.ui-dyn button:nth-of-type(2)'); await sleep(100); ck('［バックアップから選択］で、自動バックアップの欄を開く', await J(p, () => paneShown('backup')));
   });
+
+  // 印の位置を比べるための読み取り。印は、シェイプの外側に 6px（図の倍率で割った長さ）離れた枠
+  const boxes = (p, color, root = '#g-mark') => J(p, (color, root) => [...document.querySelector(root).querySelectorAll('rect[stroke="' + color + '"]')].map(r => ['x', 'y', 'width', 'height'].map(k => +r.getAttribute(k))), color, root);
+  const around = (b, r) => !!b && b[0] <= r.x && b[1] <= r.y && b[0] + b[2] >= r.x + r.w && b[1] + b[3] >= r.y + r.h && b[2] - r.w < 40 && b[3] - r.h < 40;
+
+  group('新旧比較: 表示の変化への追従', async (p, ck) => {
+    const task = (ref, text, startDate, endDate, more) => ({ op: 'node.add', ref, type: 'gantt_task', text, props: { startDate, endDate, ...more } });
+    const bar = () => J(p, () => { const n = S.nodes.find(n => n.text === '設計'); return { x: n.x, y: n.y, w: n.w, h: n.h }; });
+    await setup(p, 'gantt'); await run(p, 'gantt.set', { scale: 'day', startDate: '2026-12-01', endDate: '2027-01-31', header: { show: true, collapsed: false, title: '試験工事' } });
+    await ops(p, [task('a', '調査', '2026-12-01', '2026-12-04', { desc: '現状を確認' }), task('b', '設計', '2026-12-07', '2026-12-11', { desc: '画面' }), task('c', '製作', '2026-12-14', '2026-12-18', { desc: '部材' })]);
+    const a = await state(p); await edit(p, () => { S.nodes.find(n => n.text === '設計').endDate = '2026-12-15'; }); await open(p); await start(p, a);
+    const fit = async () => { await frame(p); await frame(p); return around((await boxes(p, '#ea580c'))[0], await bar()); };
+    ck('工程表の変更の枠は、バーを囲む', await fit()); const y = (await bar()).y;
+    await J(p, () => { S.gantt.header.collapsed = true; render(); }); ck('見出しを隠しても、枠がバーに付いて動く', await fit() && (await bar()).y < y, [await boxes(p, '#ea580c'), await bar()]);
+    const x = (await bar()).w; await J(p, () => ganttZoom(1)); ck('列幅を変えても、枠がバーに付いて動く', await fit() && (await bar()).w > x, [await boxes(p, '#ea580c'), await bar()]);
+    await run(p, 'gantt.set', { scale: 'month', endDate: '2027-05-31' }); const v = p.viewport(); await p.setViewport({ width: v.width + 500, height: v.height }); await sleep(250); ck('画面の幅を変えても、枠がバーに付いて動く', await fit(), [await boxes(p, '#ea580c'), await bar()]);
+    await J(p, () => cmpSide(true)); await frame(p);
+    const off = await J(p, () => _fv.panes.map((q, i) => { const at = (i ? cmp.res.B : cmp.res.A).nodes.find(n => n.name === '設計').at[0]; return [...q.p.svg.querySelectorAll('path,rect,polygon')].map(r => r.getBBox()).some(r => Math.abs(r.x - at.x) < 1.5 && Math.abs(r.width - at.w) < 1.5 && r.y >= at.top && r.y + r.height <= at.bottom); }));
+    ck('画面の幅を変えた後に並べて表示しても、左右の枠が写しのバーと合う', off.join() === 'true,true', off); await key(p, 'Escape'); await p.setViewport(v); await sleep(200);
+    await start(p, await state(p)); await edit(p, () => { S.gantt.cols[0].r3Label = '作業内容'; }); const r = await rows(p);
+    ck('情報欄の項目名だけの変更は、タスクの変更に数えず、1 件で表示する', r.length === 1 && r[0] === '変更 作業内容｜項目名:概要>作業内容', r); await J(p, () => cmpGo(cmp.res.rows[0])); ck('項目名の変更の行を押しても、図と選択は変わらない', await J(p, () => S.sel.length === 0));
+    await edit(p, () => { S.nodes.find(n => n.text === '製作').desc = '部品'; }); const q = await rows(p); ck('項目名と本文を両方変えた時は、本文を変えたタスクだけを加える', q.length === 2 && q.some(t => t === '変更 製作｜作業内容:部材>部品'), q);
+  });
+
+  group('新旧比較: 接続位置とマインドマップ', async (p, ck) => {
+    await setup(p, 'swimlane', [N('a', 'rect', '受付', 0, 120), N('b', 'rect', '対応', 1, 320), link('a', 'b', '依頼')], ['営業', '総務']);
+    await edit(p, () => { const e = S.edges[0]; e.fromPin = { side: 'right', frac: .25 }; e.toPin = { side: 'right', frac: .75 }; }); const a = await state(p); a.appVer = await J(p, () => APP_VER);
+    await edit(p, () => { S.edges[0].label = '至急依頼'; }); await open(p); await start(p, a); const d = await J(p, () => _edgeD[S.edges[0].id]); await J(p, () => cmpSide(true)); await frame(p);
+    ck('並べて表示の左右の図でも、手で決めた接続位置を保つ', (await J(p, d => _fv.panes.map(q => [...q.p.svg.querySelectorAll('path')].some(x => !q.f.over.contains(x) && x.getAttribute('d') === d)).join(), d)) === 'true,true', d); await key(p, 'Escape');
+    await run(p, 'import.text', { format: 'outline-mindmap', text: '論点\n\t費用\n\t\t初期費用\n\t\t運用費用\n\t日程\n\t\t着手\n\t体制', force: true }); await sleep(80); const m = await state(p);
+    await edit(p, () => { const n = t => S.nodes.find(n => n.text === t); n('運用費用').text = '保守費用'; n('初期費用').text = '初期投資費用'; n('着手').text = '着手日'; });
+    await J(p, () => mindAddChild(S.nodes.find(n => n.text === '日程').id)); await J(p, () => { closeSvgEditor(); S.nodes.at(-1).text = '期限'; S.sel = []; snap(); mindFocusId = S.nodes.at(-1).id; render(); }); await frame(p); const dim = () => J(p, () => [mindFocusId === S.nodes.find(n => n.text === '期限').id, document.querySelectorAll('.mind-dim').length].join()); const f = await dim();
+    await start(p, m); ck('比較を始めても、集中表示を解除しない', await dim() === f && f.startsWith('true,') && f !== 'true,0', [f, await dim()]); await J(p, () => { mindFocusId = null; render(); });
+    ck('マインドマップの変更は、ノードごとに枠を付ける', (await rows(p)).length === 4 && (await boxes(p, '#ea580c')).length === 3, await rows(p));
+    await J(p, () => mindToggleCollapse(S.nodes.find(n => n.text === '費用').id)); await frame(p); await frame(p); const b = await boxes(p, '#ea580c'), host = await J(p, () => { const n = S.nodes.find(n => n.text === '費用'); return { x: n.x, y: n.y, w: n.w, h: n.h }; });
+    ck('折りたたんだ枝の中の変更は、表示されている上位ノードに、枠を 1 つだけ付ける', (await rows(p)).length === 4 && b.length === 2 && b.filter(q => around(q, host)).length === 1, [b, host]);
+    await J(p, () => { cmpGo(cmp.res.rows.find(r => r.name === '保守費用')); }); await frame(p); ck('隠れたノードの行を押すと、上位ノードへ移動する', (await boxes(p, '#ea580c')).some(q => around(q, host)) && await J(p, () => cmp.cur && cmp.res.rows.find(r => r.key === cmp.cur).name === '保守費用'));
+  });
 };

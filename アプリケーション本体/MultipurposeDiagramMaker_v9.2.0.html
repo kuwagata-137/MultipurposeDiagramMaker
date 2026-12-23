@@ -17830,6 +17830,7 @@ function sanitizeDoc(st){
       const v=o[k]; if(v==null) continue;
       const obj=typeof v==='object';
       if(k==='info'&&(!obj||Array.isArray(v))){ delete o[k]; continue; }   // v9.2.0: 工程情報は {min,count,system,docs,note} の形だけ
+      if(SAN_KEYS.has(k)&&typeof v==='string'&&v in Object.prototype){ if(k==='type') o[k]='rect'; else delete o[k]; continue; }   // constructor など。SD[種類] が関数を返し、大きさが決まらず、経路の探索が終わらなくなる
       if(SAN_KEYS.has(k)){ if(obj) delete o[k]; else if(typeof v==='string'&&v.search(SAN_BAD)>=0) o[k]=v.replace(SAN_BAD,''); }
       else if(SAN_COLORS.has(k)){ if(typeof v!=='string'||(v!==''&&!SAN_COLOR_OK.test(v.trim()))) delete o[k]; }   // url(…) は開いたことを外へ知らせられるので通さない
       else if(SAN_TEXTS.has(k)){ if(obj) delete o[k]; else if(typeof v!=='string') o[k]=String(v); }
@@ -17854,6 +17855,7 @@ function sanitizeDoc(st){
   if(st.diagramType!=null&&!(typeof st.diagramType==='string'&&Object.prototype.hasOwnProperty.call(DIAGRAM_TYPES,st.diagramType))) st.diagramType='swimlane';
   if(st.orientation!=null&&st.orientation!=='horizontal') st.orientation='vertical';
   if(st.mindLayout!=null&&st.mindLayout!=='tree') st.mindLayout='radial';
+  for(const [k,known] of [['style',STYLES],['printPaper',PAPER_SIZES]]) if(st[k]!=null&&!(typeof st[k]==='string'&&Object.hasOwn(known,st[k]))) delete st[k];   // 既定（標準・A4）になる
   if(st.uid!=null&&!Number.isSafeInteger(st.uid)) st.uid=Number.isSafeInteger(+st.uid)&&typeof st.uid==='string'?+st.uid:null;
   if(st.docId!=null&&!(typeof st.docId==='string'&&/^[\w-]{1,80}$/.test(st.docId))) st.docId=null;
   if(st.diagramName!=null&&typeof st.diagramName!=='string') st.diagramName='';
@@ -20533,8 +20535,8 @@ mdmDef('doc.set',{title:'図の設定を変える',description:'図の名称・�
     printDate:_mB('印刷のタイトル欄に日付を出す'),printNamePt:{type:['number','null'],description:'印刷の図の名称の文字サイズ pt 6〜72（null で自動）'},printDatePt:{type:['number','null'],description:'印刷の日付の文字サイズ pt 6〜72（null で自動）'},
     mindLayout:_mS('マインドマップの配置',['radial','tree']),mindBranch:_mS('マインドマップの枝の形',['curve','straight'])}),
   run:a=>{
-    if(a.style!=null&&!STYLES[a.style]) throw mdmErr('知らないデザインです: '+a.style+'（'+Object.keys(STYLES).join(', ')+'）');
-    if(a.printPaper!=null&&!PAPER_SIZES[a.printPaper]) throw mdmErr('知らない用紙です: '+a.printPaper);
+    if(a.style!=null&&!Object.hasOwn(STYLES,a.style)) throw mdmErr('知らないデザインです: '+a.style+'（'+Object.keys(STYLES).join(', ')+'）');
+    if(a.printPaper!=null&&!Object.hasOwn(PAPER_SIZES,a.printPaper)) throw mdmErr('知らない用紙です: '+a.printPaper);
     if((a.mindLayout!=null||a.mindBranch!=null)) mdmNeed('mindmap');
     if(a.orientation!=null&&a.orientation!==S.orientation){
       if(S.diagramType==='gantt'||S.diagramType==='mindmap') throw mdmErr('この図種は向きを変えられません');
@@ -23208,11 +23210,12 @@ async function manualAsk(){
 //   別の状態の図を、今の図を変えずに描く: 今の状態を控える → 別の状態を入れて描く → 写しを取る → 戻して描き直す。1 回の同期処理なので画面には表示されない
 function stateDraw(st,fn){
   if(svgEditorActive()) closeSvgEditor();
-  const live={...S}, name=S_diagramName, ni=uiEl('diagram-name'), shown=ni.value, w=uiEl('canvas-wrap'), x=w.scrollLeft, y=w.scrollTop, z=zoomLevel;
+  const live={...S}, name=S_diagramName, ni=uiEl('diagram-name'), shown=ni.value, w=uiEl('canvas-wrap'), x=w.scrollLeft, y=w.scrollTop, z=zoomLevel, focus=mindFocusId;
+  mindFocusId=null;   // 集中表示の対象が別の状態の図にないと、描画の中で解除される
   try{ stateInto(st); render(); return fn(); }
   finally{
     Object.keys(S).forEach(k=>{ if(!(k in live)) delete S[k]; });
-    Object.assign(S,live); S_diagramName=name; ni.value=shown; zoomLevel=z; render(); w.scrollLeft=x; w.scrollTop=y;
+    Object.assign(S,live); S_diagramName=name; mindFocusId=focus; ni.value=shown; zoomLevel=z; render(); w.scrollLeft=x; w.scrollTop=y;
   }
 }
 // 保存する項目（docState）をそのまま入れ、古い版の形を今の形に合わせる（importState と同じ順序）
@@ -24417,8 +24420,10 @@ function cmpRead(){
   const ns=type==='gantt'?ganttNodesSorted().concat(S.nodes.filter(n=>n.type==='gantt_summary')):S.nodes.filter(n=>n.x!=null).sort((a,b)=>v?a.y-b.y||a.x-b.x:a.x-b.x||a.y-b.y);
   const up=new Map(); if(type==='mindmap'||type==='orgchart') S.edges.forEach(x=>{ if(by.has(x.from)) up.set(x.to,(up.get(x.to)||[]).concat(x.from)); });
   const name=n=>n.type==='activation'?'活性区間（'+(cmpLine(uiNodeName(findLifelineFor(n)||{}))||'名称なし')+'）':cmpLine(uiNodeName(n))||mdmShapeLabel(n.type)+'（名称なし）';
-  const nodes=ns.map((n,i)=>{ const ls=cmpLanesOf(n); return {id:n.id,n,type:n.type,name:name(n),key:cmpKey(uiNodeName(n)),noun:keepNoun(n,type),lanes:ls,lane:ls.map(id=>lanes.find(l=>l.id===id).name).join('〜'),rank:i/(ns.length||1),at:at.get(n.id)||[],up:up.get(n.id)||[],facts:cmpFacts(n,ls,up.get(n.id)||[],by,name)}; });
-  return {type,v,lanes,nodes,by:new Map(nodes.map(x=>[x.id,x])),edges:cmpEdges(type,by)};
+  const hid=type==='mindmap'?mindHiddenSet():new Set(), host=(id,i)=>{ const p=(up.get(id)||[])[0]; return !p||i>200?null:hid.has(p)?host(p,i+1):{id:p,at:(at.get(p)||[])[0]}; };   // 非表示のノードは、表示されている最も近い上位ノードに印を付ける
+  const nodes=ns.map((n,i)=>{ const ls=cmpLanesOf(n); return {id:n.id,n,host:hid.has(n.id)?host(n.id,0):null,type:n.type,name:name(n),key:cmpKey(uiNodeName(n)),noun:keepNoun(n,type),lanes:ls,lane:ls.map(id=>lanes.find(l=>l.id===id).name).join('〜'),rank:i/(ns.length||1),at:at.get(n.id)||[],up:up.get(n.id)||[],facts:cmpFacts(n,ls,up.get(n.id)||[],by,name)}; });
+  const cells=type==='gantt'?ganttColList().flatMap(c=>ganttInfoRowIds().map(r=>({id:c.id+'/'+r,key:cmpLine(ganttColLabel(c.id,r)),at:[]}))):[];
+  return {type,v,lanes,nodes,cells,by:new Map(nodes.map(x=>[x.id,x])),edges:cmpEdges(type,by)};
 }
 function cmpLanesOf(n){
   if(!usesLanes()||n.x==null||isGroupType(n.type)) return [];
@@ -24459,7 +24464,7 @@ function cmpGanttFacts(n,by,name,put,plan){
   if(n.type==='gantt_summary') return;
   if(n.type==='gantt_milestone') put('日付',cmpDate(n.date)); else{ put('開始日',cmpDate(n.startDate)); put('終了日',cmpDate(n.endDate)); put('進捗',(n.progress||0)+'%'); }
   const ph=by.get(n.phaseId); put('フェーズ',ph?name(ph):'',{ref:ph?[ph.id]:[],of:'node'});
-  ganttColList().forEach(c=>ganttInfoRowIds().forEach(r=>put(cmpLine(ganttColLabel(c.id,r))||'情報欄',c.id==='c0'&&r==='r3'?n.desc:c.id==='c0'&&r==='r4'?n.assignee:((n.cells&&n.cells[c.id]||{})[r]||{}).v)));
+  ganttColList().forEach(c=>ganttInfoRowIds().forEach(r=>put(cmpLine(ganttColLabel(c.id,r))||'情報欄',c.id==='c0'&&r==='r3'?n.desc:c.id==='c0'&&r==='r4'?n.assignee:((n.cells&&n.cells[c.id]||{})[r]||{}).v,{cell:c.id+'/'+r})));
   put('当初計画',plan.start||plan.end?cmpDate(plan.start)+'〜'+cmpDate(plan.end):'');
 }
 function cmpEdges(type,by){
@@ -24489,7 +24494,7 @@ function cmpAssign(as,bs,m,score){
 const cmpFamily=t=>isGroupType(t)?'group':isOverlayShape(t)?'over':/^gantt_(task|milestone)$/.test(t)?'row':/^(gantt_summary|lifeline|activation)$/.test(t)?t:'flow';
 //   同じ図の新旧なら、シェイプの id が同じものは同じシェイプ。別々に作った図では id が偶然に一致するので、id の同じシェイプの半数以上で名称が一致する時だけ、同じ図とみなす
 function cmpMatch(A,B){
-  const lane={a:new Map(),b:new Map()}, node={a:new Map(),b:new Map()}, both=A.nodes.filter(a=>a.key&&B.by.has(a.id)), kin=both.length>0&&both.filter(a=>a.key===B.by.get(a.id).key).length*2>=both.length;
+  const lane={a:new Map(),b:new Map()}, node={a:new Map(),b:new Map()}, cell={a:new Map(),b:new Map()}, both=A.nodes.filter(a=>a.key&&B.by.has(a.id)), kin=both.length>0&&both.filter(a=>a.key===B.by.get(a.id).key).length*2>=both.length;
   if(kin) cmpAssign(A.lanes,B.lanes,lane,(a,b)=>a.id===b.id?1:0);
   cmpAssign(A.lanes,B.lanes,lane,(a,b)=>a.key&&a.key===b.key?1:0); cmpAssign(A.lanes,B.lanes,lane,(a,b)=>{ const s=cmpAlike(a.key,b.key); return s>=.5?s:0; });
   const at=(a,b)=>(a.type===b.type?3:0)+(a.lanes.length&&a.lanes.every((l,i)=>lane.a.get(l)===b.lanes[i])?3:0)-Math.abs(a.rank-b.rank)*2, fam=(a,b)=>cmpFamily(a.type)===cmpFamily(b.type);
@@ -24498,18 +24503,20 @@ function cmpMatch(A,B){
   cmpAssign(A.nodes,B.nodes,node,(a,b)=>{ if(!a.key||!b.key||!fam(a,b)) return 0; const s=cmpAlike(a.key,b.key); return s>=(kin?.8:a.lanes.length&&at(a,b)>1?.4:.5)?s*10+at(a,b):0; });
   const own=x=>x.facts.find(f=>f.k==='ライフライン');   // 文字のないシェイプ（書類・活性区間・点など）は、種類・担当・順番で決める
   cmpAssign(A.nodes,B.nodes,node,(a,b)=>{ if(a.key||b.key||a.type!==b.type) return 0; const p=own(a), q=own(b); if(p&&q&&node.a.get(p.ref[0])!==q.ref[0]) return 0; const s=at(a,b)-(a.lanes.length?5:2); return s>0?s:0; });
-  return {lane,node};
+  cmpAssign(A.cells,B.cells,cell,(a,b)=>(a.key===b.key?2:0)+(a.id===b.id?1:0));   // 工程表の情報欄。項目名が同じ欄 → 位置（列と行の id）が同じ欄の順に決める
+  return {lane,node,cell};
 }
 // ── 違いの一覧 ──
 //   行: {key, kind:add／chg／del, what:シェイプ・接続線・レーン, name, lane, id, baseId, details:[{item,before,after}], a:比較元の側, b:表示中の側}
 function cmpDiff(A,B){
   const m=cmpMatch(A,B), rows=[], row=(kind,what,name,a,b,details)=>rows.push({key:what+(b?'b'+b.id:'a'+a.id),kind,what,name,lane:(b||a).lane||'',id:b?b.id:null,baseId:a?a.id:null,details:details||[],a,b});
   B.nodes.forEach(b=>{ if(!m.node.b.has(b.id)) row('add',b.noun,b.name,null,b); });
-  B.nodes.forEach(b=>{ const a=A.by.get(m.node.b.get(b.id)), d=a&&cmpFactDiff(a.facts,b.facts,cmpToken(A,m)); if(d&&d.length) row('chg',b.noun,b.name,a,b,d); });
+  B.nodes.forEach(b=>{ const a=A.by.get(m.node.b.get(b.id)), d=a&&cmpFactDiff(cmpCells(a.facts,b.facts,m),b.facts,cmpToken(A,m)); if(d&&d.length) row('chg',b.noun,b.name,a,b,d); });
   A.nodes.forEach(a=>{ if(!m.node.a.has(a.id)) row('del',a.noun,a.name,a,null); });
   cmpEdgeDiff(A,B,m,row);
   B.lanes.forEach(b=>{ const a=A.lanes.find(l=>l.id===m.lane.b.get(b.id)); if(!a) row('add','レーン',b.name,null,b); else if(a.name!==b.name) row('chg','レーン',b.name,a,b,[{item:'名称',before:a.name,after:b.name}]); });
   A.lanes.forEach(a=>{ if(!m.lane.a.has(a.id)) row('del','レーン',a.name,a,null); });
+  B.cells.forEach(b=>{ const a=A.cells.find(x=>x.id===m.cell.b.get(b.id)); if(a&&a.key!==b.key) row('chg','情報欄',b.key||a.key,a,b,[{item:'項目名',before:a.key,after:b.key}]); });
   return {A,B,m,rows,ghosts:cmpGhosts(A,B,m,rows.filter(r=>r.kind==='del'&&r.a.at))};
 }
 // 比較元の id を、対応する表示中の図の id に直す。上位ノードが削除された時は、その上のノードに付け替わったものとみなす
@@ -24517,6 +24524,8 @@ function cmpToken(A,m){
   const climb=(id,n)=>m.node.a.get(id)||(n<50&&A.by.get(id)&&A.by.get(id).up.length?climb(A.by.get(id).up[0],n+1):'-'+id);
   return f=>f.ref.map(id=>f.of==='lane'?m.lane.a.get(id)||'-'+id:f.of==='up'?climb(id,0):m.node.a.get(id)||'-'+id).sort().join();
 }
+// 情報欄の項目名を変えた時は、比較元の項目名を今の項目名に読み替える（読み替えないと、本文のある全タスクが変更になる）
+const cmpCells=(fa,fb,m)=>fa.map(f=>{ const b=f.cell&&fb.find(x=>x.cell===m.cell.a.get(f.cell)); return b?{...f,k:b.k}:f; });
 function cmpFactDiff(fa,fb,tok){
   const out=[], bare=t=>(t||'').replace(/\s/g,'');
   [...new Set(fb.concat(fa).map(f=>f.k))].forEach(k=>{
@@ -24595,8 +24604,15 @@ function cmpRowDraw(g,k,r,side){
   const c=CMP_KIND[r.kind], x=r[side], on=r.key===cmp.cur, w=on?4:2.5, fill=on?c.color+'22':'none', dash=r.kind==='del';
   if(r.what==='レーン'){ cmpLaneDraw(g,k,r,side,c,w); return; }
   if(r.what==='接続線'){ cmpEdgeDraw(g,k,r,side,c,on); return; }
-  if(x){ const live=side==='b'&&S.diagramType!=='gantt'&&!_fv&&markNode(x.id); (live?[live]:x.at).forEach((q,i)=>{ const gem=x.type==='gantt_milestone'&&q.bar; markBox(g,{rect:q,color:c.color,dash,w,tag:i||gem?'':c.name,fill:dash?'#dc262618':fill},k); if(gem&&!i) markTag(g,q.x+q.w+9*k,q.y+q.h/2+9*k,c.name,c.color,k); }); return; }   // マイルストーンは名称が上にあるので、札を右に置く
+  if(x){
+    if(x.host&&!cmpHostTop(r,side)) return; const live=side==='b'&&S.diagramType!=='gantt'&&!_fv&&markNode((x.host||x).id);
+    (live?[live]:x.host?[x.host.at]:x.at).forEach((q,i)=>{ const gem=x.type==='gantt_milestone'&&q.bar; markBox(g,{rect:q,color:c.color,dash,w,tag:i||gem?'':c.name,fill:dash?'#dc262618':fill},k); if(gem&&!i) markTag(g,q.x+q.w+9*k,q.y+q.h/2+9*k,c.name,c.color,k); }); return; }   // マイルストーンは名称が上にあるので、札を右に置く
   const q=side==='b'&&cmp.res.ghosts.get(r.a.id); if(q) cmpGhostDraw(g,k,r,q,w);
+}
+// 折りたたんだ枝の中の変更点は、同じ上位ノードに重なるので、1 つだけ描く（選択中 → 上位ノード自身の変更 → 先頭の順）
+function cmpHostTop(r,side){
+  const to=o=>o[side]&&(o[side].host||o[side]).id, rs=cmp.res.rows.filter(o=>o.what!=='接続線'&&to(o)===to(r));
+  return (rs.find(o=>o.key===cmp.cur)||rs.find(o=>!o[side].host)||rs[0])===r;
 }
 // 削除した物の名称（取り消し線）。線の上でも読めるように、文字の周りを白くする
 function cmpStrike(g,x,y,text,anchor,size,halo){ [...(halo?[{fill:'#ffffff',stroke:'#ffffff','stroke-width':4,'stroke-linejoin':'round'}]:[]),{fill:'#b91c1c','text-decoration':'line-through'}].forEach(a=>{ const o=e('text',{x,y,'font-size':size,'text-anchor':anchor,'font-family':TEXT_FONT,...a}); o.textContent=text; g.appendChild(o); }); }
@@ -24651,13 +24667,15 @@ function cmpStart(name,st){
   hint(cmp.res.rows.length?'変更点 '+cmp.res.rows.length+' 件。一覧から選択すると、図の該当箇所を表示します':'変更点はありません');
 }
 async function cmpFromKeep(r){ try{ cmpStart(keepWhen(r.at).full+' の図',await keepState(r)); }catch(x){ toast('比較を開始できませんでした','ng',(x&&x.message)||String(x)); } }
+// 工程表の位置は、画面の幅・目盛り・見出しの開閉でも変わる（どれも履歴に残らない）。変わった時は、比べ直して印の位置を合わせる
+const cmpView=()=>S.diagramType==='gantt'?[ganttColW(),ganttBodyTop(),ganttLeftW(),SVG_W,SVG_H].join():'';
 function cmpRun(){
-  cmp.seen=S.hist[S.hi]; cmp.gen=clipDocGen; const b=cmp.base; cmp.why=b&&b.snap.type!==S.diagramType?'表示中の図の図種が、比較元と違うため、比較できません。':'';
+  cmp.seen=S.hist[S.hi]; cmp.gen=clipDocGen; cmp.view=cmpView(); const b=cmp.base; cmp.why=b&&b.snap.type!==S.diagramType?'表示中の図の図種が、比較元と違うため、比較できません。':'';
   cmp.res=b&&!cmp.why?cmpDiff(b.snap,cmpRead()):null; if(cmp.res&&!cmp.res.rows.some(r=>r.key===cmp.cur)) cmp.cur=null; cmpMarks(); cmpDraw();
 }
 uiFollowers.push(()=>{
   const on=paneShown('compare'); if(on!==cmp.open){ cmp.open=on; cmp.seen=null; if(!on) cmpMarks(); }
-  if(on&&!_fv&&!S.drag&&(cmp.seen===null||cmp.seen!==S.hist[S.hi]||cmp.gen!==clipDocGen)) cmpRun();
+  if(on&&!_fv&&!S.drag&&(cmp.seen===null||cmp.seen!==S.hist[S.hi]||cmp.gen!==clipDocGen||cmp.view!==cmpView())) cmpRun();
 });
 // ── 欄の表示 ──
 function cmpDraw(){
@@ -24674,7 +24692,7 @@ function cmpDraw(){
 }
 const cmpText=d=>d.item+': '+(d.before||'（なし）')+' → '+(d.after||'（なし）');
 function cmpRowDom(r){
-  const sub=r.kind==='chg'?r.details.map(cmpText):r.details.map(d=>d.item+': '+(d.after||d.before)), c=CMP_KIND[r.kind], full=[r.what==='レーン'?'レーン「'+r.name+'」':r.name,...sub];
+  const sub=r.kind==='chg'?r.details.map(cmpText):r.details.map(d=>d.item+': '+(d.after||d.before)), c=CMP_KIND[r.kind], full=[/^(レーン|情報欄)$/.test(r.what)?r.what+'「'+r.name+'」':r.name,...sub];
   return dom('button',{class:'cmp-row'+(r.key===cmp.cur?' cur':''),'data-k':r.key,title:full.join('\n'),onclick:()=>cmpGo(r)},dom('i',{class:'cmp-tag '+r.kind},c.name),dom('span',{},dom('b',{},full[0]),...sub.slice(0,4).map(t=>dom('small',{},cmpCut(t,70))),sub.length>4?dom('small',{},'ほか '+(sub.length-4)+' 件'):null));
 }
 // 該当箇所へ移動する。シェイプは選択しない（選択すると、簡易書式が札に重なる）
@@ -24682,14 +24700,15 @@ function cmpGo(r){
   cmp.cur=r.key; const R=cmp.res, side=_fv&&r.kind==='del'?'a':'b', X=side==='a'?R.A:R.B, x=r[side], at=id=>X.by.get(id)&&X.by.get(id).at[0], live=id=>side==='a'?id:R.m.node.a.get(id); let q=null;
   if(r.what==='レーン') q=x&&(X.v?{x:x.x,y:0,w:x.w,h:200}:{x:0,y:x.x,w:200,h:x.w});
   else if(r.what==='接続線'){ const o=x||r.a, f=at(x?o.from:live(o.from)), t=at(x?o.to:live(o.to)); if(f&&t){ const l=Math.min(f.x,t.x), u=Math.min(f.y,t.y); q={x:l,y:o.y!=null?o.y-60:u,w:Math.max(f.x+f.w,t.x+t.w)-l,h:o.y!=null?120:Math.max(f.y+f.h,t.y+t.h)-u}; } else q=f||t; }
-  else q=x?x.at[0]:R.ghosts.get(r.a.id);
+  else q=x?(x.host?x.host.at:x.at[0]):R.ghosts.get(r.a.id);
   if(q&&!_fv) centerOnRect(q); if(q&&_fv){ const s=_fv.panes[0].scroll, z=_fv.z; s.scrollLeft=(q.x+q.w/2)*z-s.clientWidth/2; s.scrollTop=(q.y+q.h/2)*z-s.clientHeight/2; }
   if(_fv) _fv.panes.forEach((p,i)=>cmpOver(p.f.over,i?'b':'a')); cmpMarks(); cmpDraw();
 }
 // ── 並べて表示 ──（左に比較元、右に表示中の図。どちらも写しで、倍率と位置が連動する）
 function cmpOver(g,side){ g.textContent=''; const k=1/Math.max(.85,Math.min(_fv?_fv.z:1,1.5)); cmp.res.rows.forEach(r=>{ if(r[side]) cmpRowDraw(g,k,r,side); }); return g; }
 function cmpSide(on){
-  if(!on||cmp.side){ if(!on) figClose(); return; } const a=statePicture(structuredClone(cmp.base.st)), b=statePicture(structuredClone(docState())), w=(uiEl('canvas-box').clientWidth-3)/2, over=[e('g',{}),e('g',{})], R=cmp.res;
+  if(!on||cmp.side){ if(!on) figClose(); return; } Object.assign(cmp.base,cmpBase(cmp.base.st)); cmpRun(); if(!cmp.res) return;   // 比較を始めた後に画面の幅が変わっていると、比較元の位置が写しと合わない
+  const a=statePicture(structuredClone(cmp.base.st)), b=statePicture(Object.assign(structuredClone(docState()),{appVer:APP_VER})), w=(uiEl('canvas-box').clientWidth-3)/2, over=[e('g',{}),e('g',{})], R=cmp.res;
   // 余白の広い図（マインドマップなど）は、シェイプのある範囲から表示する
   const at=[...R.A.nodes,...R.B.nodes].flatMap(n=>n.at), free=!usesLanes()&&S.diagramType!=='gantt'&&at.length, l=free?Math.max(0,Math.min(...at.map(q=>q.x))-40):0, t=free?Math.max(0,Math.min(...at.map(q=>q.y))-50):0, r=free?Math.max(...at.map(q=>q.x+q.w))+40:Math.max(a.W,b.W), z=Math.max(.4,Math.min(1,zoomLevel,w/(r-l))); cmp.side=true;
   figOpen({pane:'compare',label:'新旧比較',note:'並べて表示している間は編集できません（［重ねて表示］を押すと編集できます）',z,x:l*z,y:t*z,onZoom:()=>over.forEach((g,i)=>cmpOver(g,i?'b':'a')),
