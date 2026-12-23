@@ -22549,10 +22549,6 @@ mdmDef('flow.routes',{title:'経路確認',description:'フローチャートの
 //   編集用の画面を隠し、工程を 1 つずつ大きく表示する。図のデータは変えない。終了した時に、元の倍率・表示位置・選択に戻す
 const SHOW_DOTS=24; let _show=null;
 const showOn=()=>!!_show;
-function showStepLanes(n){
-  if(!usesLanes()) return ''; const a=isCrosslaneType(n.type)?S.lanes.findIndex(l=>l.id===n.fromLid):-1, b=a<0?-1:S.lanes.findIndex(l=>l.id===n.toLid);
-  const ls=a>=0&&b>=0?S.lanes.slice(Math.min(a,b),Math.max(a,b)+1):[S.lanes[nodeLaneIdx(n)]]; return ls.filter(Boolean).map(l=>String(l.name||'').replace(/\s+/g,' ')).filter(Boolean).join('・');
-}
 // 補足説明: 説明有のシェイプの説明欄、工程情報の備考、その工程の近くにある補足情報（枠どうしの間隔がいちばん狭い工程のもの。離れた補足情報は含めない）
 const SHOW_NEAR=120, boxGap=(a,b)=>Math.hypot(Math.max(0,a.x-b.x-b.w,b.x-a.x-a.w),Math.max(0,a.y-b.y-b.h,b.y-a.y-a.h));
 function showNotes(n){
@@ -22577,7 +22573,7 @@ function showFit(){   // 文字を読める大きさのうち、レーン全体�
   const w=uiEl('canvas-wrap'), b=usesLanes()?{w:SVG_W,h:SVG_H}:contentBBox(), z=isV()?w.clientWidth/(b.w+(usesLanes()?0:80)):w.clientHeight/(b.h+(usesLanes()?0:80)); zoomLevel=Math.max(1,Math.min(1.6,z)); applyZoom();
 }
 function showDraw(move){   // move＝工程の移動（動きを付ける）。開始時と画面の大きさが変わった時は、すぐに位置を合わせる
-  const s=_show, id=s.ids[s.i], n=markNode(id), notes=showNotes(n), lane=showStepLanes(n), last=s.i===s.ids.length-1, bar=uiEl('show-bar'), had=bar.contains(document.activeElement)&&document.activeElement.dataset.k;
+  const s=_show, id=s.ids[s.i], n=markNode(id), notes=showNotes(n), lane=laneText(stepLanes(n)), last=s.i===s.ids.length-1, bar=uiEl('show-bar'), had=bar.contains(document.activeElement)&&document.activeElement.dataset.k;
   markSet('show',{boxes:[{id,color:'rgba(59,130,246,.35)',w:9,pad:12},{id,color:'#2563eb',w:4,pad:7}],draw:g=>markCopy(g,id)});
   uiEl('show-card').replaceChildren(dom('div',{class:'no'},'工程 '+(s.i+1)+' / '+s.ids.length+(lane?'　'+lane:'')),dom('h2',{},stepName(n)),...notes.map(t=>dom('p',{},t)));
   const dots=s.ids.length>SHOW_DOTS?dom('span',{class:'gauge'},dom('i',{style:'width:'+((s.i+1)/s.ids.length*100)+'%'})):dom('span',{class:'dots'},s.ids.map((x,i)=>dom('button',{class:i===s.i?'on':i<s.i?'past':'',tabIndex:-1,title:(i+1)+' '+stepName(markNode(x)),'aria-label':(i+1)+' 番目の工程',onclick:()=>showGo(i)})));
