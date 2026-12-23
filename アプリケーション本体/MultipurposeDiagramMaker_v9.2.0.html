@@ -19201,7 +19201,6 @@ function placeHint(){
   const m=document.getElementById('mini'), W=r.width-(m&&m.style.display!=='none'?m.offsetWidth+30:0);   // v9.1.0: 全体縮小図に重ねない
   const b=document.getElementById('stage-bar'); h.style.bottom=(window.innerHeight-r.bottom+12+(b&&b.style.display!=='none'?46:0))+'px';   // v9.2.0: 図の下の欄・段階移動の帯に重ねない
   h.style.left=(r.left+W/2)+'px'; h.style.maxWidth=Math.max(80,W-24)+'px';
-  const s=document.getElementById('sheet'), sh=s?s.offsetHeight:0; h.style.bottom=(sh?sh+10:12)+'px';   // v9.2.0: 図の下の欄に重ねない
 }
 (function(){ const w=document.getElementById('canvas-wrap'); if(!w) return;
   if(window.ResizeObserver) new ResizeObserver(placeHint).observe(w); else window.addEventListener('resize',placeHint);

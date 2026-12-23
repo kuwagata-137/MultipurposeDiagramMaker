@@ -25,7 +25,8 @@ const link = (from, to, label) => Object.assign({ op: 'edge.add', from: '@' + fr
 const idOf = (p, text) => J(p, t => { const n = S.nodes.find(x => x.text === t); return n && n.id; }, text);
 const mid = (p, sel) => J(p, s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
 const at = async (p, text) => mid(p, '#g-nodes [data-nid="' + await idOf(p, text) + '"]');
-const click = async (p, sel) => { const c = await mid(p, sel); if (!c) throw new Error('見つかりません: ' + sel); await p.mouse.click(c[0], c[1]); await sleep(60); };
+const click = async (p, sel) => { let c = await mid(p, sel); for (let i = 0; !c && i < 20; i++) { await sleep(50); c = await mid(p, sel); }   // 描画を待つ（最長 1 秒）
+  if (!c) throw new Error('見つかりません: ' + sel); await p.mouse.click(c[0], c[1]); await sleep(60); };
 const nodeClick = async (p, text, o) => { const c = await at(p, text); await p.mouse.click(c[0], c[1], o); await sleep(280); };
 const key = async (p, k, ...mods) => { for (const m of mods) await p.keyboard.down(m); await p.keyboard.press(k); for (const m of mods.reverse()) await p.keyboard.up(m); await sleep(80); };
 const menuClick = async (p, text) => { const c = await J(p, t => { const b = [...document.querySelectorAll('.uimenu button')].find(x => x.offsetParent && x.querySelector('span').textContent === t); if (!b) return null; const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, b.disabled]; }, text); if (!c) return 'なし'; if (c[2]) return '無効'; await p.mouse.click(c[0], c[1]); await sleep(160); return true; };
@@ -71,7 +72,7 @@ for (const half of [TYPES.slice(0, 5), TYPES.slice(5)]) group('図種と幅（' 
     }
     ck(t + ': 幅1280・1440・1920pxで上部が1段52pxに収まり、名称が欠けない', bad.length === 0, bad);
     await p.setViewport({ width: 1440, height: 860 }); await sleep(60);
-    const panes = await J(p, async () => { const out = []; for (const b of document.querySelectorAll('#side-nav .nv')) { if (b.style.display === 'none') continue; uiPane(b.dataset.pane, true); const pane = document.querySelector('.npane[data-pane="' + b.dataset.pane + '"]'); const sc = document.getElementById('sidebar-scroll'); if (!pane.offsetHeight || !pane.innerText.trim() || sc.scrollWidth > sc.clientWidth + 1) out.push([b.dataset.pane, pane.offsetHeight, sc.scrollWidth - sc.clientWidth]); } uiPane('shape', true); return out; });
+    const panes = await J(p, async () => { const out = []; for (const b of document.querySelectorAll('#side-nav .nv')) { if (b.style.display === 'none') continue; uiPane(b.dataset.pane, true); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const pane = document.querySelector('.npane[data-pane="' + b.dataset.pane + '"]'); const sc = document.getElementById('sidebar-scroll'); if (!pane.offsetHeight || !pane.innerText.trim() || sc.scrollWidth > sc.clientWidth + 1) out.push([b.dataset.pane, pane.offsetHeight, sc.scrollWidth - sc.clientWidth]); } uiPane('shape', true); return out; });
     ck(t + ': 左側の欄がすべて表示され、横にはみ出さない', panes.length === 0, panes);
     if (SHOT) await p.screenshot({ path: path.join(SHOT, 'type_' + t + '.png') });
   }
