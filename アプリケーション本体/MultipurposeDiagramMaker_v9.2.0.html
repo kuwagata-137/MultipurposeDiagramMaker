@@ -275,8 +275,9 @@ body{font-family:'Segoe UI','Helvetica Neue',sans-serif;background:#e2e8f0;displ
 #dtype-label{font-size:11px;line-height:14px;color:#cbd5e1;background:transparent;border:0;border-radius:4px;padding:2px 5px;cursor:pointer;white-space:nowrap;flex:none}
 #dtype-label::after{content:' ▾';color:#94a3b8}
 #dtype-label:hover{background:#334155;color:#fff}
-#save-state{visibility:hidden;padding-right:4px;font-size:11px;font-weight:700;line-height:14px;color:#fde68a;white-space:nowrap}
+#save-state{flex:none;visibility:hidden;padding-right:4px;font-size:11px;font-weight:700;line-height:14px;color:#fde68a;white-space:nowrap}
 #ab-doc.dirty #save-state{visibility:visible}
+@media (max-width:860px){#ab-doc{min-width:168px}#dtype-label{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}}   /* 幅の狭い画面でも、「● 未保存」を欄の中に収める */
 #app-title-bar #diagram-name{field-sizing:content;min-width:0;height:22px;padding:0 4px;border:1px solid transparent;border-radius:4px;font-family:inherit;font-size:14px;font-weight:700;color:#fff;background:transparent;text-overflow:ellipsis;outline:none}
 #app-title-bar #diagram-name::placeholder{font-weight:400;color:#64748b}
 #app-title-bar #diagram-name:hover{border-color:#64748b}

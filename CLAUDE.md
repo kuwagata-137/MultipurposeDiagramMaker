@@ -41,7 +41,8 @@ MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.
     工程を削除すると前後を接続する（次の工程が 1 つのときだけ）。**位置の計算（`flowPlanNext`・`flowPlanInsert`）は、画面の予告表示と
     命令 `flow.next`・`flow.insert`・`flow.remove` で共用**
   - **簡易書式**（`quick…`・`.quick-fmt`）: 選択したシェイプの上に、種類変更・色・文字サイズ・点線・書式コピー・複製・削除。右側の欄に［書式］を
-    表示している間は出さない。樹状図の［＋］［≡］［▣］を隠さない（`quickOrgBottom`）
+    表示している間は出さない。樹状図の［＋］［≡］［▣］・グループ枠の切り欠きハンドル（`quickReach`）・
+    隣のシェイプ・開いているメニュー（`quickPlace`・`quickPanels`）を隠さない
   - **作図領域拡大・保存状態表示**: パレットの縮小表示（使用頻度上位・すべて。`ui.palName`・`ui.palGantt`・`ui.use`）、見出しバーは図種と図の名称の
     2 段と「● 未保存」（`saveStateSync`）
   - **不具合 2 件**: 拡大・縮小の後に全体縮小図の枠が古いまま／マインドマップの取り込み後に中心トピックが画面の外（`mindCenterRoot`）
