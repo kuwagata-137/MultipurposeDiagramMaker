@@ -2366,7 +2366,7 @@ const DIAGRAM_TYPES={
 };
 
 // ── シェイプデフォルト ──
-const SD={
+const SD={__proto__:null,   // 元からある関数（constructor など）を、種類として返さない
   rect:     {w:120,h:37, text:'プロセス',   fill:'#dbeafe',stroke:'#3b82f6'},
   sys_input:{w:120,h:37, text:'システム入力', fill:'#e0e7ff',stroke:'#6366f1'},   // v8.15: システム入力（長方形＋両端の二重線）。色は旧運用でシステム入力に使っていたデータの藍を引き継ぐ
   sys_input_desc:{w:140,h:65, text:'システム入力', fill:'#e0e7ff',stroke:'#6366f1'},   // v8.15: システム入力(説明有)＝note と同じタイトル＋備考欄に二重線
@@ -17830,8 +17830,11 @@ function sanitizeDoc(st){
       const v=o[k]; if(v==null) continue;
       const obj=typeof v==='object';
       if(k==='info'&&(!obj||Array.isArray(v))){ delete o[k]; continue; }   // v9.2.0: 工程情報は {min,count,system,docs,note} の形だけ
-      if(SAN_KEYS.has(k)&&typeof v==='string'&&v in Object.prototype){ if(k==='type') o[k]='rect'; else delete o[k]; continue; }   // constructor など。SD[種類] が関数を返し、大きさが決まらず、経路の探索が終わらなくなる
-      if(SAN_KEYS.has(k)){ if(obj) delete o[k]; else if(typeof v==='string'&&v.search(SAN_BAD)>=0) o[k]=v.replace(SAN_BAD,''); }
+      if(SAN_KEYS.has(k)){
+        if(obj){ delete o[k]; continue; } if(typeof v!=='string') continue;
+        const s=v.replace(SAN_BAD,'');   // 使えない文字を取り除いた後の値で調べる（<constructor も constructor になる）
+        if(!(s in Object.prototype)) o[k]=s; else if(k==='type') o[k]='rect'; else delete o[k];   // constructor など。表から引くと関数が返り、大きさが決まらず、経路の探索が終わらなくなる
+      }
       else if(SAN_COLORS.has(k)){ if(typeof v!=='string'||(v!==''&&!SAN_COLOR_OK.test(v.trim()))) delete o[k]; }   // url(…) は開いたことを外へ知らせられるので通さない
       else if(SAN_TEXTS.has(k)){ if(obj) delete o[k]; else if(typeof v!=='string') o[k]=String(v); }
       else if(SAN_NUMS.has(k)&&!(k==='cols'&&Array.isArray(v))){
