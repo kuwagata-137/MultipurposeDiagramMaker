@@ -586,6 +586,8 @@ body.show #canvas-box{--sheet-h:0px!important}
 .fv-mini svg{display:block}
 /* 自動バックアップの欄（v9.2.0） */
 .kp-list{padding:2px 12px 0}
+.kp-list :is(button,input){scroll-margin-bottom:145px}
+#pane-backup .empty{font-size:12px;line-height:1.6}
 .kp-day{font-size:12px;font-weight:600;color:#475569;padding:9px 0 6px}
 .kp-row{display:block;width:100%;margin:0 0 5px;padding:7px 8px;border:1px solid #e2e8f0;border-radius:6px;background:#f8fafc;font:inherit;font-size:12px;line-height:1.5;text-align:left;color:#1e293b;cursor:pointer}
 .kp-row:hover{border-color:#93c5fd;background:#eff6ff}
@@ -600,7 +602,10 @@ body.show #canvas-box{--sheet-h:0px!important}
 .kp-pick{margin-bottom:8px}
 .kp-pick .fin{height:28px}
 .kp-err{color:#b91c1c}
-.kp-sw{display:flex;align-items:center;gap:8px;padding:10px 12px 14px;font-size:12px;color:#1e293b;cursor:pointer}
+.kp-sw{display:flex;align-items:center;gap:8px;padding:8px 12px 6px;font-size:12px;color:#1e293b;cursor:pointer}
+.kp-foot{position:sticky;bottom:0;margin-top:8px;padding:2px 0 12px;border-top:1px solid #e2e8f0;background:#fff}
+.kp-note{padding-top:0}
+.kp-del{padding:0 12px}
 .swt{appearance:none;flex:none;position:relative;width:32px;height:18px;margin:0;border-radius:9px;background:#94a3b8;cursor:pointer;transition:background .12s}
 .swt::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .12s}
 .swt:checked{background:#2563eb}
@@ -20826,7 +20831,7 @@ const MDM_COVERAGE={
     uiMenu:'メニューを開くだけ（中の項目がそれぞれの命令）',checkAiRun:'人が Claude に点検を頼む操作（図の形の点検は doc.check）',checkAiAsk:'点検の指摘を添付資料として用意するだけ',openCommand:'機能検索を開く（AI は mdm_list_commands と doc.get で探す）',miniToggle:'全体縮小図の表示・非表示＝画面の見え方だけ',
     openPrintSet:'印刷設定の窓を開くだけ（値は doc.set）',showStart:'会議で図を見せるための画面表示だけ（工程の順番は flow.steps）',closePrintSet:'印刷設定の窓を閉じる',selectAll:'人の選択（AI は ids で指定する）',
     showNewModal:'開始画面の表示（作成は doc.new、読み込みは doc.load・doc.importHtml）',hideNewModal:'開始画面の終了（同上）',
-    keepShow:'保管した図の表示（保管先は、このブラウザの中だけ）',keepRestore:'保管した図に戻す（同上。AI は doc.load で図を置き換える）',keepExport:'保管した図の別名保存（同上）',keepMemo:'保管した図のメモ（同上）',
+    keepShow:'保管した図の表示（保管先は、このブラウザの中だけ）',keepRestore:'保管した図に戻す（同上。AI は doc.load で図を置き換える）',keepExport:'保管した図の別名保存（同上）',keepMemo:'保管した図のメモ（同上）',keepClear:'保管した図の全件削除（同上）',
     toggleDTypeMenu:'図種メニューを開くだけ（図種は doc.new）',togglePageBreakPrev:'改ページ位置の画面表示だけ（印刷の中身は export.pdf）',
     renderPageBreaks:'改ページ位置の再描画（倍率欄の入力に追従するだけ）',mindToggleFocus:'画面の絞り込み表示（データは変わらない）',
     openSearch:'検索欄を開く（AI は doc.get で探す）',closeSearch:'検索欄を閉じる',searchUpdate:'検索欄の入力に追従するだけ',searchNav:'検索結果へ画面を送るだけ（AI は view.focus）',
@@ -23363,6 +23368,7 @@ function keepQueue(fn){ _keepQ=_keepQ.then(fn).then(()=>{ keepNow.err=''; },x=>{
 const keepId=()=>'k'+newDocId();
 function keepCapture(kind,what){ return {kind,what:what||'',at:Date.now(),body:docFingerprint(),uid:S.uid,docId:S.docId||null,type:S.diagramType,name:exportDiagramName()||'',gen:clipDocGen,fresh:keepNow.fresh===clipDocGen,empty:!S.nodes.length,path:HOST==='claude'?host.path:'',thumb:figThumb()}; }
 function keepNewDoc(){ keepNow.fresh=clipDocGen; keepNow.resume=null; if(startShown()) startRelease(); }   // 白紙から作った図。S.docId は前の図のまま残るので、docId で探さない
+// スイッチがオフの間は、保存・開いた時・復元・別名で保存も含めて、図を一切保管しない（判定は keepPut と keepFork）。保管済みの図の表示と復元はできる
 function keepSaved(what){ try{ const c=keepCapture('save',what); keepQueue(()=>keepPut(c)); }catch(_){} }
 function keepAuto(what){ const c=keepCapture('auto',what); return keepQueue(()=>keepPut(c)); }
 async function keepIdentify(c){
@@ -23379,7 +23385,7 @@ async function keepIdentify(c){
 }
 async function keepFind(docId,type){ const ds=await keepTx('readonly',s=>keepAsk(s('docs').index('docId').getAll(docId))); return ds.filter(d=>d.type===type).sort((a,b)=>b.at-a.at)[0]||null; }
 async function keepPut(c){
-  await keepIdentify(c); const k=keepNow, same=c.body===k.last;
+  await keepIdentify(c); if(!ui.keepAuto) return; const k=keepNow, same=c.body===k.last;
   if(same&&c.kind!=='save'&&!c.open) return;
   const thumb=await c.thumb, doc={id:k.id,docId:k.saved,parent:k.parent,at:c.at,name:c.name,type:c.type,path:c.path,thumb,item:k.item};
   await keepTx('readwrite',async s=>{
@@ -23418,6 +23424,8 @@ function keepTick(){
   return keepAuto('');
 }
 setInterval(keepTick,KEEP_EVERY); uiFollowers.push(keepWatch);
+// ほかのタブでスイッチを切り替えた時は、このタブにも反映する（反映しないと、このタブが保管を続け、uiSave で設定も戻してしまう）
+window.addEventListener('storage',ev=>{ if(ev.key!==UI_KEY) return; let o=null; try{ o=JSON.parse(ev.newValue); }catch(_){} if(!o||typeof o.keepAuto!=='boolean'||o.keepAuto===ui.keepAuto) return; ui.keepAuto=o.keepAuto; keepDraw(); });
 let _keepOpen=false; uiFollowers.push(()=>{ const on=paneShown('backup'); if(on&&!_keepOpen) keepDraw(); _keepOpen=on; });
 // 前回の保管との違いを、1 行の文にする
 const KEEP_NOUN={gantt_milestone:'マイルストーン',gantt_summary:'フェーズ'};
@@ -23439,9 +23447,26 @@ function keepDraw(){
   redrawKeeping(box,()=>{
     box.textContent=''; let day='';
     if(k.err) box.append(dom('div',{class:'pnote kp-err'},k.err));
-    else if(!k.rows.length) box.append(dom('div',{class:'empty'},'保管した図はありません。図を保存した時と、5 分ごとに、図の状態をこのパソコンのブラウザに保管します。'));
+    else if(!k.rows.length) box.append(dom('div',{class:'empty'},'この図のバックアップはありません。'));
     const list=dom('div',{class:'kp-list'}); k.rows.forEach(r=>{ const w=keepWhen(r.at); if(w.day!==day){ day=w.day; list.append(dom('div',{class:'kp-day'},day)); } list.append(keepRow(r,w)); }); box.append(list);
-    box.append(dom('label',{class:'kp-sw'},dom('input',{type:'checkbox',class:'swt',role:'switch',checked:ui.keepAuto,'data-k':'auto',onchange:ev=>{ ui.keepAuto=ev.target.checked; uiSave(); }}),'5 分ごとに自動保管'));
+    box.append(dom('div',{class:'kp-foot'},dom('label',{class:'kp-sw'},dom('input',{type:'checkbox',class:'swt',role:'switch',checked:ui.keepAuto,'data-k':'auto',onchange:ev=>{ ui.keepAuto=ev.target.checked; uiSave(); keepDraw(); }}),'自動バックアップ'),
+      dom('div',{class:'pnote kp-note'},ui.keepAuto?'図を開いた時、保存した時、5 分ごとに、図の状態をこのパソコンのブラウザに保管します。':'オフの間は、図を保管しません。開始画面の「最近使用した図」も更新しません。'),
+      dom('div',{class:'kp-del'},dom('button',{class:'fb','data-k':'clear',onclick:keepClear},'保管した図をすべて削除'))));
+  });
+}
+// 保管した図（ほかの図の分も含む）と、開始画面の「最近使用した図」を、すべて削除する。保存したファイルと上書き保存先の記録は変えない
+async function keepClear(){
+  let n; try{ await _keepQ; n=await keepTx('readonly',s=>keepAsk(s('items').count())); }catch(_){ hint('このブラウザでは、保管した図を確認できません'); return; }
+  if(!n){ hint('保管した図はありません'); return; }
+  dlgOpen({id:'keep-clear',title:'保管した図をすべて削除',w:440,focus:1,body:dom('div',{},dom('div',{},'保管した図 '+n+' 件を、ほかの図の分も含めて、すべて削除します。削除した図は、元に戻せません。'),dom('div',{style:'margin-top:8px'},'開始画面の「最近使用した図」も空になります。保存したファイルは、削除しません。')),
+    buttons:[{label:'削除',run:()=>{ keepClearRun(); }},{label:'キャンセル'}]});
+}
+function keepClearRun(){
+  if(_fv) figClose(); const body=docFingerprint();
+  return keepQueue(async()=>{
+    try{ await keepTx('readwrite',s=>Promise.all(['items','bodies','docs'].map(k=>keepAsk(s(k).clear())))); }
+    catch(_){ toast('保管した図を削除できませんでした','ng'); return; }
+    keepNow.known.clear(); Object.assign(keepNow,{item:null,parent:null,rows:[],pick:null,last:body}); toast('保管した図をすべて削除しました');
   });
 }
 function keepRow(r,w){
@@ -23457,7 +23482,7 @@ async function keepShow(r){
   if(!paneShown('backup')) return; const w=keepWhen(r.at), pic=statePicture(structuredClone(st));
   const band=dom('div',{class:'fv-band'},dom('b',{},w.full+' の図を表示中'),dom('span',{},'表示中は編集できません'),dom('span',{class:'fv-act'},dom('button',{class:'fb pri',onclick:()=>keepRestore(r,st)},'この図に戻す'),dom('button',{class:'fb',onclick:()=>keepExport(r,st)},'別名で保存'),dom('button',{class:'fb',onclick:figClose},'閉じる')));
   figOpen({pane:'backup',label:w.full+' の図',note:w.full+' の図を表示中は編集できません',band,figs:[{pic,mini:S.diagramType!=='gantt'}],onClose:()=>{ keepNow.pick=null; keepDraw(); }});
-  keepNow.pick=r.id; keepDraw();
+  keepNow.pick=r.id; keepDraw(); const memo=document.querySelector('#pane-backup .kp-pick input'); if(memo) memo.scrollIntoView({block:'nearest'});   // 選んだ行の下に出るボタンとメモの欄を、下端の欄に隠さない
 }
 // この図に戻す（Ctrl+Z 1 回で、戻す前の図になる）。戻す前の図も保管する。図の名称と設定は履歴に入らないため、Ctrl+Z では戻らない
 async function keepRestore(r,st){
@@ -23486,7 +23511,7 @@ async function keepExport(r,st){
   toast('保存しました','',nm); hint('保存しました: '+nm+'（表示中の図と上書き先は変わりません）'); keepFork(r,st,{docId,path,thumb:await x.thumb,what:w.full+' の図を別名で保存'});
 }
 // 別名で保存した図も、次に開いた時に履歴を続けて表示できるように登録する
-function keepFork(r,st,o){ return keepQueue(()=>keepTx('readwrite',async s=>{ const id=keepId(), at=Date.now(), body=await keepAsk(s('bodies').get(r.id)); if(!body) return; const {memo,...it}=r;
+function keepFork(r,st,o){ if(!ui.keepAuto) return; return keepQueue(()=>keepTx('readwrite',async s=>{ const id=keepId(), at=Date.now(), body=await keepAsk(s('bodies').get(r.id)); if(!body) return; const {memo,...it}=r;
   const n={...it,id:keepId(),doc:id,at,kind:'save',what:o.what,docId:o.docId}; s('items').put(n); s('bodies').put(body,n.id); s('docs').put({id,docId:o.docId,parent:{id:r.doc,at:r.at},at,name:st.diagramName||'',type:st.diagramType,path:o.path,thumb:o.thumb,item:n.id}); })); }
 // ── v9.2.0: 日程自動調整 ──
 //   日付は、日・週・月の目盛りでは日の番号、時の目盛りでは時間の番号に直して計算する。終了日はその日を含み、時の終了時刻は含まない

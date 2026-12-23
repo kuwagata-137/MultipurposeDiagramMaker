@@ -2649,7 +2649,7 @@ async function captureQuickFormat() {
 // 保管の時刻は、setToday で決めた日時になる。5 分の待ちは、保管の関数を直接呼んで省く
 sections.keep = async () => {
   await clearBackups();
-  await open('swimlane', { size: [NW, 700] }); await sampleApproval();
+  await open('swimlane', { size: [NW, 760] }); await sampleApproval();
   const keep = async (at, change, saved) => {
     await setToday(at); await ev(change);
     await ev(async (saved) => { S.sel = []; snap(); render(); if (saved) { markSaved(); keepSaved(''); } else keepTick(); await _keepQ; }, !!saved);
@@ -2672,7 +2672,8 @@ sections.keep = async () => {
       { box: '.kp-pick', n: 3, at: 'r', out: true, pad: 1, r: 11 },
       { badge: 4, at: { sel: '.fv-band > span', i: 0, at: 'r', dx: 24 }, r: 11 },
       { box: '.fv-act', n: 5, at: 'b', out: true, pad: 3, r: 11 },
-      { box: '.kp-sw', n: 6, at: 'r', out: true, pad: -4, r: 11 },
+      { box: '.kp-sw', n: 6, at: 'r', out: true, pad: -3, r: 11 },
+      { box: '.kp-del button', n: 7, at: 'r', out: true, pad: 3, r: 11 },
     ],
   });
 };

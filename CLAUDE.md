@@ -52,7 +52,7 @@ MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.
   - **資料作成**: 工程情報 `n.info` と工程一覧表（`info…`・`step…`）、業務手順書作成（`manual…`・Word と印刷・Claude の下書き）
   - **工程表**: 日程自動調整（`ganttPlanMoves`）・クリティカルパス（`ganttCritical`）・進捗確認と当初計画（`ganttProgress`・`n.plan`）
   - **樹状図の一覧編集**（`org…`・`n.dept`）／**マインドマップの対策一覧と工程表作成**（`mindTask…`・`n.task`）／**開始画面とテンプレート**
-    （`start…`・`TEMPLATES`）／**自動バックアップ**（`keep…`・ブラウザの IndexedDB `mdm-keep` だけ。上書き保存の記録とは別）
+    （`start…`・`TEMPLATES`）／**自動バックアップ**（`keep…`・ブラウザの IndexedDB `mdm-keep` だけ。上書き保存の記録とは別。スイッチがオフの間は一切保管しない・［保管した図をすべて削除］）
   - **後から足す欄・窓・図の上の表示は、共通の土台を使う**（`uiFollowers`・`dom`・`dlgOpen`・`SHEETS`・`markSet`。改修仕様書 20-4）
   - 既存の図の描画と、上書き保存の仕組みは変えていない。命令は 62 → 75 個。仕様は `開発資料/改修仕様書.md` の 20-3〜20-5、経緯は `開発記録_v9.txt` の末尾
   - **試験と撮影は、画面に表示しない別のデスクトップで実行する**（ユーザー指示「キーボードの入力に影響のある作業」を「絶対に許容しない」。
