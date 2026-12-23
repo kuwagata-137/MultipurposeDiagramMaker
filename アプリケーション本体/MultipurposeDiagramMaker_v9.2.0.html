@@ -1051,16 +1051,27 @@ body.show #canvas-box{--sheet-h:0px!important}
 
 /* 新規作成ダイアログ */
 #new-modal{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.6)}
-#new-modal-box{background:#fff;border-radius:14px;padding:32px 36px;max-width:580px;width:90%;box-shadow:0 12px 48px rgba(0,0,0,.28)}
-#new-modal-title{font-size:20px;font-weight:800;color:#0f172a;margin-bottom:6px}
-#new-modal-sub{font-size:13px;color:#64748b;margin-bottom:22px}
-.dtypes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.dtype-card{border:2px solid #e2e8f0;border-radius:10px;padding:16px 14px;cursor:pointer;transition:all .15s;background:#fff}
-.dtype-card:hover{border-color:#93c5fd;background:#eff6ff;transform:translateY(-2px);box-shadow:0 4px 12px rgba(59,130,246,.12)}
-.dtype-card .dt-icon{color:#1d4ed8;margin-bottom:6px;line-height:0}
-.dtype-card .dt-icon .ic{width:30px;height:30px;stroke-width:1.4}
-.dtype-card .dt-name{font-size:14px;font-weight:700;color:#1e293b;margin-bottom:4px}
-.dtype-card .dt-desc{font-size:11px;color:#64748b;line-height:1.4}
+/* 開始画面（v9.2.0 で作り直し） */
+#new-modal-box{background:#fff;border-radius:12px;padding:20px 28px 22px;width:min(1040px,calc(100vw - 40px));max-height:calc(100vh - 24px);overflow:auto;box-shadow:0 12px 48px rgba(0,0,0,.28);outline:none}
+.nm-head{display:flex;align-items:center;gap:8px}
+#new-modal-title{margin-right:auto;font-size:18px;font-weight:800;color:#0f172a}
+.nm-head .fb{min-height:34px;padding:4px 14px;font-size:13px}
+.nm-cap{margin:14px 0 7px;font-size:13px;font-weight:700;color:#475569}
+.nm-docs,.dtypes,.nm-tpls{display:grid;gap:12px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.nm-docs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.nm-docs button,.dtype-card,.nm-tpls button{min-width:0;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#1e293b;font:inherit;font-size:13px;text-align:left;cursor:pointer;outline:none}
+.nm-docs button:hover,.dtype-card:hover,.nm-tpls button:hover{border-color:#93c5fd;background:#eff6ff}
+.nm-docs button:focus-visible,.nm-docs button.first:not(:hover),.dtype-card:focus-visible,.nm-tpls button:focus-visible,#btn-nm-claude:focus-visible{border-color:#2563eb;box-shadow:0 0 0 1px #2563eb}
+.nm-docs button{padding:0;overflow:hidden}
+.nm-docs img,.nm-docs i{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;object-position:top;border-bottom:1px solid #e2e8f0;background:#fff}
+.nm-docs b,.nm-docs span,.nm-tpls b,.nm-tpls span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm-docs b{padding:8px 12px 0}
+.nm-docs span,.nm-tpls span{margin-top:2px;font-size:12px;color:#64748b}
+.nm-docs span{padding:0 12px 9px}
+.dtype-card{display:flex;align-items:center;gap:9px;padding:12px 14px;font-weight:700}
+.dtype-card .ic{flex:none;width:18px;height:18px;color:#1d4ed8}
+.nm-tpls button{padding:9px 13px;background:#f8fafc}
+@media(max-width:900px){.nm-docs,.dtypes,.nm-tpls{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
 
 /* v8.14: サイドバーのボタン（デザイン・ステップ）。パレットの項目と同じ見た目にそろえる */
 .npane .gset-body{padding:9px 12px;display:flex;flex-direction:column;gap:6px}
@@ -1573,6 +1584,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <div id="side-head"><span id="side-title">シェイプ</span><button type="button" class="lk" id="btn-hide-sidebar" onclick="toggleSidebar()" title="左側の欄を閉じて図を広く表示（縦メニューを押すと再び表示）">閉じる</button></div>
     <div id="sidebar-scroll">
     <div class="npane" data-pane="file">
+      <div class="ph">作成</div>
+      <div class="gset-body">
+        <button type="button" class="sbtn" onclick="showNewModal()" title="白紙・テンプレート・最近使用した図から選択して開く"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg>新規作成</button>
+      </div>
       <div class="ph">保存</div>
       <div class="gset-body">
         <button type="button" class="sbtn" onclick="overwriteSave()"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>上書き保存</button>
@@ -2117,70 +2132,37 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
 <!-- 新規作成 図種選択ダイアログ -->
 <div id="new-modal" style="display:none">
-  <div id="new-modal-box">
-    <div id="new-modal-title">新しい図を作成</div>
-    <div id="new-modal-sub">作成する図の種類を選択してください</div>
+  <div id="new-modal-box" role="dialog" aria-modal="true" aria-labelledby="new-modal-title" tabindex="-1">
+    <div class="nm-head">
+      <div id="new-modal-title">図の作成・読み込み</div>
+      <button type="button" class="fb" onclick="openImportFile()" title="保存したファイルを開く"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg>ファイルを開く</button>
+      <button type="button" class="fb" id="btn-nm-close" onclick="hideNewModal()" style="display:none">閉じる</button>
+    </div>
+    <button type="button" id="btn-nm-draft" style="display:none"></button>
+    <div id="nm-recent" class="dyn"></div>
+    <div class="nm-cap">新規作成</div>
     <div class="dtypes">
-      <div class="dtype-card" onclick="selectDiagramType('swimlane')">
-        <div class="dt-icon"><svg class="ic" aria-hidden="true"><use href="#i-lane"/></svg></div>
-        <div class="dt-name">スイムレーン図</div>
-        <div class="dt-desc">レーン（担当者/部門）ごとに業務フローを整理する図</div>
-      </div>
-      <div class="dtype-card" onclick="selectDiagramType('flowchart')">
-        <div class="dt-icon"><svg class="ic" aria-hidden="true"><use href="#i-flow"/></svg></div>
-        <div class="dt-name">フローチャート</div>
-        <div class="dt-desc">処理手順・分岐を自由配置で表現する汎用フロー図</div>
-      </div>
+      <button type="button" class="dtype-card" onclick="selectDiagramType('swimlane')" title="レーン（担当者/部門）ごとに業務フローを整理する図"><svg class="ic" aria-hidden="true"><use href="#i-lane"/></svg>スイムレーン図</button>
+      <button type="button" class="dtype-card" onclick="selectDiagramType('flowchart')" title="処理手順・分岐を自由配置で表現する汎用フロー図"><svg class="ic" aria-hidden="true"><use href="#i-flow"/></svg>フローチャート</button>
       <!-- v6.18: プロセスフロー(BPMN)・状態遷移図・ER図 を選択肢から除外（ユーザー要望）。
            作図エンジン本体は残置＝既存ファイルの読込・編集は従来どおり可能。
            選択肢へ戻すときは下のコメントを外すだけでよい。
-      <div class="dtype-card" onclick="selectDiagramType('bpmn')">
-        <div class="dt-icon"><svg class="ic" aria-hidden="true"><use href="#i-flow"/></svg></div>
-        <div class="dt-name">プロセスフロー (BPMN)</div>
-        <div class="dt-desc">イベント・ゲートウェイを含む業務プロセスモデル図</div>
-      </div>
-      <div class="dtype-card" onclick="selectDiagramType('statechart')">
-        <div class="dt-icon"><svg class="ic" aria-hidden="true"><use href="#i-flow"/></svg></div>
-        <div class="dt-name">状態遷移図</div>
-        <div class="dt-desc">状態と遷移条件でシステムの振る舞いを表現する図</div>
-      </div>
-      <div class="dtype-card" onclick="selectDiagramType('er')">
-        <div class="dt-icon"><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg></div>
-        <div class="dt-name">ER図</div>
-        <div class="dt-desc">エンティティとリレーションでデータ構造を表現する図</div>
-      </div>
+      <button type="button" class="dtype-card" onclick="selectDiagramType('bpmn')" title="イベント・ゲートウェイを含む業務プロセスモデル図"><svg class="ic" aria-hidden="true"><use href="#i-flow"/></svg>プロセスフロー (BPMN)</button>
+      <button type="button" class="dtype-card" onclick="selectDiagramType('statechart')" title="状態と遷移条件でシステムの振る舞いを表現する図"><svg class="ic" aria-hidden="true"><use href="#i-flow"/></svg>状態遷移図</button>
+      <button type="button" class="dtype-card" onclick="selectDiagramType('er')" title="エンティティとリレーションでデータ構造を表現する図"><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg>ER図</button>
       -->
-      <div class="dtype-card" onclick="selectDiagramType('orgchart')">
-        <div class="dt-icon"><svg class="ic" aria-hidden="true"><use href="#i-org"/></svg></div>
-        <div class="dt-name">樹状図</div>
-        <div class="dt-desc">組織図・業務分掌図・決裁ルート図など、階層構造をツリー形式で表現する図</div>
-      </div>
+      <button type="button" class="dtype-card" onclick="selectDiagramType('orgchart')" title="組織図・業務分掌図・決裁ルート図など、階層構造をツリー形式で表現する図"><svg class="ic" aria-hidden="true"><use href="#i-org"/></svg>樹状図</button>
       <!-- v6.18: シーケンス図 を選択肢から除外（同上・エンジン残置）
-      <div class="dtype-card" onclick="selectDiagramType('sequence')">
-        <div class="dt-icon"><svg class="ic" aria-hidden="true"><use href="#i-flow"/></svg></div>
-        <div class="dt-name">シーケンス図</div>
-        <div class="dt-desc">オブジェクト間のメッセージ送受信を時系列で表現する図</div>
-      </div>
+      <button type="button" class="dtype-card" onclick="selectDiagramType('sequence')" title="オブジェクト間のメッセージ送受信を時系列で表現する図"><svg class="ic" aria-hidden="true"><use href="#i-flow"/></svg>シーケンス図</button>
       -->
-      <div class="dtype-card" onclick="selectDiagramType('gantt')">
-        <div class="dt-icon"><svg class="ic" aria-hidden="true"><use href="#i-gantt"/></svg></div>
-        <div class="dt-name">ガントチャート</div>
-        <div class="dt-desc">タスクの期間・進捗・依存関係を時間軸で表現する工程表</div>
-      </div>
-      <div class="dtype-card" onclick="selectDiagramType('mindmap')">
-        <div class="dt-icon"><svg class="ic" aria-hidden="true"><use href="#i-mind"/></svg></div>
-        <div class="dt-name">マインドマップ</div>
-        <div class="dt-desc">中心テーマから放射状に枝を広げ発想を整理する図</div>
-      </div>
+      <button type="button" class="dtype-card" onclick="selectDiagramType('gantt')" title="タスクの期間・進捗・依存関係を時間軸で表現する工程表"><svg class="ic" aria-hidden="true"><use href="#i-gantt"/></svg>ガントチャート</button>
+      <button type="button" class="dtype-card" onclick="selectDiagramType('mindmap')" title="中心テーマから放射状に枝を広げ発想を整理する図"><svg class="ic" aria-hidden="true"><use href="#i-mind"/></svg>マインドマップ</button>
       <!-- v6.18: UMLクラス図 を選択肢から除外（同上・エンジン残置）
-      <div class="dtype-card" onclick="selectDiagramType('uml')">
-        <div class="dt-icon"><svg class="ic" aria-hidden="true"><use href="#i-uml"/></svg></div>
-        <div class="dt-name">UMLクラス図</div>
-        <div class="dt-desc">クラスの属性・メソッドと継承・関連などの関係を表す図</div>
-      </div>
+      <button type="button" class="dtype-card" onclick="selectDiagramType('uml')" title="クラスの属性・メソッドと継承・関連などの関係を表す図"><svg class="ic" aria-hidden="true"><use href="#i-uml"/></svg>UMLクラス図</button>
       -->
     </div>
-    <button type="button" id="btn-nm-draft" style="display:none"></button>
+    <div class="nm-cap">テンプレート</div>
+    <div class="nm-tpls dyn" id="nm-templates"></div>
     <button type="button" id="btn-nm-claude" onclick="claudeNewDiagram()">種類を選ばずに、Claudeに指示して作る</button>
   </div>
 </div>
@@ -3514,8 +3496,8 @@ function autoFitNodeSize(n){
 function uid(){return 'e'+(++S.uid)}
 
 // ── 図種選択 ──
-function showNewModal(){document.getElementById('new-modal').style.display='flex'}
-function hideNewModal(){document.getElementById('new-modal').style.display='none'}
+function showNewModal(){document.getElementById('new-modal').style.display='flex'; startDraw();}
+function hideNewModal(){document.getElementById('new-modal').style.display='none'; startHidden();}
 // v7.07: 汎用 確認ダイアログ（はい/いいえ）。onYes は「はい」を押した時のみ実行。「いいえ」は閉じるだけ。
 let _confirmYesCb=null;
 function showConfirm(msg,onYes){
@@ -3598,7 +3580,8 @@ function selectDiagramType(type){
   //   「はい」でリセット＋新図種を初期化、「いいえ」でキャンセル。空のキャンバスは確認なしで即実行。
   //   新規作成ダイアログのカード／タイトルバーの図種切替メニューの両方からここを通る。
   // v8.11追補: シェイプが無くても、レーン名や図の名称を変えていれば失われる＝未保存なら必ず確認する
-  if(S.nodes.length>0||S.edges.length>0||isDirty()){
+  // v9.2.0: 開始画面から作る時は、保存済みなら確認しない（別の図として作るので、保存したファイルは残る）
+  if(!(startShown()&&!isDirty())&&(S.nodes.length>0||S.edges.length>0||isDirty())){
     const nm=(DIAGRAM_TYPES[type]&&DIAGRAM_TYPES[type].name)||type;
     // v8.11追補: 未保存なら「捨てるか保存するか」を選ばせる（従来は はい/いいえ だけで保存の逃げ道が無かった）
     if(isDirty()){
@@ -17839,7 +17822,7 @@ function importState(st,asked,opt){
   pruneStrayNodes();            // v8.32追補（B-2）: マインドマップ・ガントの見えないシェイプを取り除く
   ganttMigrateColLabels();      // 微修正(v8.00据置): 旧データのタスク別項目名→列ラベルへ集約
   const _dropped=migrateLegacyEdgeRouting(st.appVer);   // v8.14: 旧版の経路指定を落として今の仕組みで引き直す（v8.31追補⑤: v8.13 以前のファイルだけ）
-  S.sel=[]; S.conn=null;
+  S.sel=[]; S.conn=null; hideNewModal();
   S_diagramName=st.diagramName||'';
   const ni=document.getElementById('diagram-name');
   if(ni)ni.value=S_diagramName;
@@ -20421,16 +20404,22 @@ mdmDef('catalog.props',{title:'プロパティの一覧',description:'シェイ�
     papers:Object.keys(PAPER_SIZES),textFormats:MDM_T2D_FORMATS})});
 mdmDef('doc.get',{title:'図の中身を取得',description:'図の中身（レーン・シェイプ・接続線・図種ごとの設定）を返します。座標は描画後の実際の値。routes:true で接続線の経路の点も、compact:true で要点だけ。',
   params:mdmP({routes:_mB('接続線の経路の点も返す'),compact:_mB('シェイプと線を要点だけにする')}),run:a=>mdmDocGet(a)});
-mdmDef('doc.new',{title:'新しい図を作る',description:'指定した図種の新しい図に置き換えます（確認ダイアログは出しません）。lanes でレーン名を並べると既定のレーンの代わりに作ります。ガントは sample:true で見本の工程が入ります。開いている画面に保存していない変更があるときは force:true が必要です。',
-  mutates:true,params:mdmP({type:_mS('図種',Object.keys(DIAGRAM_TYPES)),name:_mS('図の名称'),orientation:_mS('向き',['vertical','horizontal']),
-    lanes:_mA('レーン名の並び（レーンを使う図種だけ）',{type:'string'}),sample:_mB('ガントの見本の工程を入れる（既定 false）'),force:_mB('保存していない変更を捨ててよい')},['type']),
+mdmDef('doc.new',{title:'新しい図を作る',description:'指定した図種（type）かテンプレート（template）で、新しい図に置き換えます（確認ダイアログは出しません）。どちらか一方が必要です。template は、基本の工程が入った整列済みの図を作ります。lanes でレーン名を並べると既定のレーン（テンプレートのレーン名）の代わりに作ります。ガントは sample:true で見本の工程が入ります。開いている画面に保存していない変更があるときは force:true が必要です。',
+  mutates:true,params:mdmP({type:_mS('図種（template を使うときは省く）',Object.keys(DIAGRAM_TYPES)),
+    template:_mS('テンプレート: approval＝申請・承認フロー（スイムレーン図）、inquiry＝問い合わせ対応フロー（フローチャート）、organization＝部門別組織図（樹状図）、system＝システム導入工程表、works＝工事工程表（どちらもガントチャート）',['approval','inquiry','organization','system','works']),name:_mS('図の名称'),orientation:_mS('向き',['vertical','horizontal']),
+    lanes:_mA('レーン名の並び（レーンを使う図種だけ）',{type:'string'}),sample:_mB('ガントの見本の工程を入れる（既定 false）'),force:_mB('保存していない変更を捨ててよい')}),
   run:a=>{
+    const t=a.template!=null?TEMPLATES[a.template]:null, type=t?t.type:a.type, lanes=a.lanes||(t&&t.lanes), name=a.name!=null?a.name:t&&t.name;
+    if(!type) throw mdmErr('type（図種）か template（テンプレート）を指定してください');
+    if(t&&a.type!=null&&a.type!==type) throw mdmErr('テンプレート '+a.template+' の図種は '+type+' です（type は省いてください）');
+    if(t&&t.lanes&&lanes.length<t.lanes.length) throw mdmErr('このテンプレートの lanes には '+t.lanes.length+' 本以上のレーン名が必要です（'+t.lanes.join('・')+' の順）');
     mdmGuardReplace(a,'新しい図を作る');
-    doSelectDiagramType(a.type);
-    if(a.type==='gantt'&&!a.sample){ S.nodes=S.nodes.filter(n=>!isGanttShape(n.type)); S.edges=[]; }
-    if(Array.isArray(a.lanes)&&usesLanes()){ S.lanes=[]; a.lanes.forEach(nm=>addLane(String(nm))); }
-    if(a.orientation&&a.orientation!==S.orientation&&a.type!=='gantt'&&a.type!=='mindmap') toggleOrientation();
-    if(a.name!=null){ S_diagramName=String(a.name); const ni=document.getElementById('diagram-name'); if(ni) ni.value=S_diagramName; }
+    doSelectDiagramType(type);
+    if(type==='gantt'&&(t||!a.sample)){ S.nodes=S.nodes.filter(n=>!isGanttShape(n.type)); S.edges=[]; }
+    if(Array.isArray(lanes)&&usesLanes()){ S.lanes=[]; lanes.forEach(nm=>addLane(String(nm))); }
+    if(a.orientation&&a.orientation!==S.orientation&&type!=='gantt'&&type!=='mindmap') toggleOrientation();
+    if(t) templateFill(t);
+    if(name!=null){ S_diagramName=String(name); const ni=document.getElementById('diagram-name'); if(ni) ni.value=S_diagramName; }
     lanePanel(); snapAsFirst();
     return {diagramType:S.diagramType,lanes:S.lanes.map(l=>({id:l.id,name:l.name})),nodes:S.nodes.map(n=>({id:n.id,type:n.type,text:n.text}))};
   }});
@@ -20755,6 +20744,7 @@ const MDM_COVERAGE={
     toggleSidebar:'左側の欄の表示・非表示＝画面の見え方だけ',palNameToggle:'パレットの名称の表示・非表示＝画面の見え方だけ',uiPane:'左側の欄の切り替え＝画面の見え方だけ',uiDock:'右側の欄の切り替え＝画面の見え方だけ',uiDockToggle:'右側の欄の開閉＝画面の見え方だけ',
     uiMenu:'メニューを開くだけ（中の項目がそれぞれの命令）',checkAiRun:'人が Claude に点検を頼む操作（図の形の点検は doc.check）',checkAiAsk:'点検の指摘を添付資料として用意するだけ',openCommand:'機能検索を開く（AI は mdm_list_commands と doc.get で探す）',miniToggle:'全体縮小図の表示・非表示＝画面の見え方だけ',
     openPrintSet:'印刷設定の窓を開くだけ（値は doc.set）',showStart:'会議で図を見せるための画面表示だけ（工程の順番は flow.steps）',closePrintSet:'印刷設定の窓を閉じる',selectAll:'人の選択（AI は ids で指定する）',
+    showNewModal:'開始画面の表示（作成は doc.new、読み込みは doc.load・doc.importHtml）',hideNewModal:'開始画面の終了（同上）',
     keepShow:'保管した図の表示（保管先は、このブラウザの中だけ）',keepRestore:'保管した図に戻す（同上。AI は doc.load で図を置き換える）',keepExport:'保管した図の別名保存（同上）',keepMemo:'保管した図のメモ（同上）',
     toggleDTypeMenu:'図種メニューを開くだけ（図種は doc.new）',togglePageBreakPrev:'改ページ位置の画面表示だけ（印刷の中身は export.pdf）',
     renderPageBreaks:'改ページ位置の再描画（倍率欄の入力に追従するだけ）',mindToggleFocus:'画面の絞り込み表示（データは変わらない）',
@@ -23153,7 +23143,7 @@ function statePicture(st){
 function figThumb(w=480,h=270){
   try{
     const {svg}=buildExportSvg(true), b=printViewBox(); if(S.diagramType==='gantt'){ b.y+=ganttHeadH(); b.h-=ganttHeadH(); }
-    const k=Math.min(w/b.w,Math.min(w/b.w,h/b.h)*1.8,1.5), vw=Math.min(b.w,w/k), vh=Math.min(b.h,h/k);
+    const k=S.diagramType==='gantt'?w/Math.min(b.w,1100):Math.min(w/b.w,Math.min(w/b.w,h/b.h)*1.8,1.5), vw=Math.min(b.w,w/k), vh=Math.min(b.h,h/k);   // 工程表は左上を拡大し、右と下は切る
     svg.setAttribute('viewBox',[b.x,b.y,vw,vh].join(' ')); svg.setAttribute('width',vw*k); svg.setAttribute('height',vh*k);
     const src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
     return new Promise(res=>{ const im=new Image(); im.onerror=()=>res('');
@@ -23240,7 +23230,7 @@ uiFollowers.push(()=>{ if(_fv&&(_fv.hi!==S.hist[S.hi]||_fv.gen!==clipDocGen||!pa
 //   図の ID（docs の id）: docId は名前をつけて保存のたびに変わるので、別に持つ。変わったら新しい ID にし、元の図の ID と時刻（parent）を記録する
 //     ＝一覧は parent をさかのぼって、分かれる前の保管も表示する
 const KEEP_DB='mdm-keep', KEEP_MAX=100, KEEP_CHARS=6e7, KEEP_EVERY=5*60*1000;
-const keepNow={id:null,gen:-1,type:'',saved:null,last:null,item:null,parent:null,fresh:-1,seen:'',rows:[],pick:null,err:''};
+const keepNow={id:null,gen:-1,type:'',saved:null,last:null,item:null,parent:null,fresh:-1,resume:null,seen:'',rows:[],pick:null,err:''};
 let _keepDB=null, _keepQ=Promise.resolve();
 const keepAsk=q=>new Promise((res,rej)=>{ q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); });
 function keepDB(){
@@ -23256,17 +23246,18 @@ async function keepTx(mode,fn){
 function keepQueue(fn){ _keepQ=_keepQ.then(fn).then(()=>{ keepNow.err=''; },x=>{ keepNow.err=x&&x.name==='QuotaExceededError'?'空き容量が足りないため、バックアップを保管できませんでした。':'このブラウザでは、バックアップを保管できません。'; }).then(keepDraw); return _keepQ; }
 const keepId=()=>'k'+newDocId();
 function keepCapture(kind,what){ return {kind,what:what||'',at:Date.now(),body:docFingerprint(),uid:S.uid,docId:S.docId||null,type:S.diagramType,name:exportDiagramName()||'',gen:clipDocGen,fresh:keepNow.fresh===clipDocGen,empty:!S.nodes.length,path:HOST==='claude'?host.path:'',thumb:figThumb()}; }
-function keepNewDoc(){ keepNow.fresh=clipDocGen; }   // 白紙から作った図。S.docId は前の図のまま残るので、docId で探さない
+function keepNewDoc(){ keepNow.fresh=clipDocGen; if(startShown()) startRelease(); }   // 白紙から作った図。S.docId は前の図のまま残るので、docId で探さない
 function keepSaved(what){ try{ const c=keepCapture('save',what); keepQueue(()=>keepPut(c)); }catch(_){} }
 function keepAuto(what){ const c=keepCapture('auto',what); return keepQueue(()=>keepPut(c)); }
 async function keepIdentify(c){
   const k=keepNow, begin=(id,saved,parent)=>Object.assign(k,{id,gen:c.gen,type:c.type,saved,parent,item:null});
   if(k.id&&k.gen===c.gen&&k.type===c.type){
+    if(!k.saved&&!c.fresh) k.saved=c.docId;   // docId のない古いファイルは、開いた後に docId が付く
     if(c.kind!=='save'||k.saved===c.docId) return;
     if(!k.saved) k.saved=c.docId; else begin(keepId(),c.docId,{id:k.id,at:c.at}); return;
   }
-  k.last=null; k.pick=null;
-  const d=c.docId&&!c.fresh?await keepFind(c.docId,c.type):null; if(!d){ begin(keepId(),c.fresh?null:c.docId,null); return; }
+  k.last=null; k.pick=null; const go=k.resume&&k.resume.gen===c.gen?k.resume.id:'';
+  const d=go?await keepTx('readonly',s=>keepAsk(s('docs').get(go))):c.docId&&!c.fresh?await keepFind(c.docId,c.type):null; if(!d){ begin(keepId(),c.fresh?null:c.docId,null); return; }
   begin(d.id,c.docId,d.parent||null); k.item=d.item; k.last=await keepTx('readonly',s=>keepAsk(s('bodies').get(d.item)))||null;
 }
 async function keepFind(docId,type){ const ds=await keepTx('readonly',s=>keepAsk(s('docs').index('docId').getAll(docId))); return ds.filter(d=>d.type===type).sort((a,b)=>b.at-a.at)[0]||null; }
@@ -23986,6 +23977,121 @@ function orgFollow(){
   markSet('org',{draw:(g,k)=>c.forEach(([id,s])=>{ const n=markNode(id); if(!n) return; const w=(textW(s,11)+16)*k, q=Math.min(k,1), x=n.x+n.w-22*q, y=Math.max(k,n.y-18*k+6*q); g.appendChild(e('rect',{x,y,width:w,height:18*k,rx:9*k,fill:'#0f172a'})); const t=e('text',{x:x+w/2,y:y+13*k,'text-anchor':'middle','font-size':11*k,'font-weight':700,fill:'#fff','font-family':TEXT_FONT}); t.textContent=s; g.appendChild(t); })});
 }
 uiFollowers.push(orgFollow);
+// ── v9.2.0: 開始画面 ──
+//   最近使用した図は、自動バックアップの保管（docs）から表示する。保管がない・使えない時は、見出しごと表示しない
+let _startNo=0, _startBusy=false;
+const startShown=()=>uiEl('new-modal').style.display!=='none';
+const startCanClose=()=>savedFingerprint!==null;   // 図がまだない（開いた直後）間は、閉じられない
+function startDraw(){
+  if(svgEditorActive()) closeSvgEditor(); uiMenuClose(); if(_fv) figClose();
+  uiEl('btn-nm-close').style.display=startCanClose()?'':'none';
+  uiEl('nm-templates').replaceChildren(...Object.entries(TEMPLATES).map(([id,t])=>dom('button',{title:t.about,dataset:{tpl:id},onclick:()=>startTemplate(id)},dom('b',{},t.name),dom('span',{},DIAGRAM_TYPES[t.type].name))));
+  uiEl('new-modal-box').scrollTop=0; uiEl('new-modal-box').focus({preventScroll:true}); startRecent();
+}
+function startHidden(){ _startNo++; uiEl('btn-nm-draft').style.display='none'; const f=document.activeElement; if(f&&uiEl('new-modal').contains(f)) f.blur(); }
+async function startRecent(){
+  const no=++_startNo, box=uiEl('nm-recent'), seen=new Set(); let ds=[]; box.textContent='';
+  try{ ds=await keepTx('readonly',s=>keepAsk(s('docs').getAll())); }catch(_){ return; }
+  if(no!==_startNo||!startShown()) return;
+  const now=startCanClose()&&keepNow.gen===clipDocGen&&keepNow.type===S.diagramType?keepNow.id:null, key=d=>d.docId||d.id;
+  ds=ds.sort((a,b)=>b.at-a.at).filter(d=>DIAGRAM_TYPES[d.type]&&d.item&&!seen.has(key(d))&&seen.add(key(d))&&d.id!==now).slice(0,4); if(!ds.length) return;
+  box.append(dom('div',{class:'nm-cap'},'最近使用した図'),dom('div',{class:'nm-docs'},ds.map((d,i)=>{ const w=keepWhen(d.at), name=d.name||'名称未入力';
+    return dom('button',{class:i?'':'first',title:name,onclick:()=>startOpen(d)},d.thumb?dom('img',{src:d.thumb,alt:''}):dom('i',{}),dom('b',{},name),dom('span',{},DIAGRAM_TYPES[d.type].name+'・'+w.day+(w.day==='今日'||w.day==='昨日'?' '+w.time:''))); })));
+}
+// 開始画面から作る図は、開いていたファイルとは別の図にする（上書き保存で、開いていたファイルを置き換えない）
+function startRelease(){
+  if(!S.docId&&!fileHandle&&!host.path) return;
+  S.docId=null; fileHandle=null; fileHandleTried=true; host.path=''; savedFingerprint=null;
+  S_diagramName=''; uiEl('diagram-name').value=''; document.title=uiEl('app-title-text').textContent;
+}
+function startTemplate(id){
+  const t=TEMPLATES[id]; if(_startBusy) return;
+  guardDiscard('テンプレートの図で、現在の図は置き換えられます。',async()=>{ const r=await uiRun('doc.new',{template:id}); if(!r.ok) return; markSaved(); uiEl('canvas-wrap').scrollTo(0,0); hint('テンプレート「'+t.name+'」から図を作成しました。図の名称と'+t.edit+'は、業務に合わせて変更してください'); });
+}
+function startOpen(d){ if(!_startBusy) guardDiscard('選択した図で、現在の図は置き換えられます。',async()=>{ _startBusy=true; try{ await startResume(d); }catch(x){ toast('図を開けませんでした','ng',(x&&x.message)||String(x)); }finally{ _startBusy=false; } }); }
+// ファイルの最新の中身を読む。読めない時は、理由（why）を返す
+async function startRead(d){
+  if(HOST==='claude'){
+    if(!d.path) return {why:''}; const fs=await hostFs(); if(!fs) return {why:'ファイルを読む許可がなかったため'};
+    try{ return startSame(d,{path:d.path,name:d.path,html:await fs.readFile(d.path,'utf8')}); }catch(x){ return {why:'ファイル「'+d.path+'」を読めなかったため'}; }
+  }
+  const h=await fhLoad(d.docId); if(!h) return {why:''};
+  if(!(await fhPermit(h))) return {why:'ファイル「'+h.name+'」を開く許可がなかったため'};
+  try{ return startSame(d,{h,name:h.name,html:await (await h.getFile()).text()}); }catch(x){ return {why:'ファイル「'+h.name+'」が見つからなかったため'}; }
+}
+function startSame(d,got){ const st=extractSavedState(got.html); return !st||!Array.isArray(st.nodes)?{why:'ファイル「'+got.name+'」に図のデータがなかったため'}:st.docId&&d.docId&&st.docId!==d.docId?{why:'ファイル「'+got.name+'」が別の図に置き換えられていたため'}:got; }
+async function startResume(d){
+  const got=await startRead(d), it=await keepTx('readonly',s=>keepAsk(s('items').get(d.item))); keepNow.resume={id:d.id,gen:clipDocGen+1};
+  if(got.html){
+    if(!importStateFromHtml(got.html,true)) return; if(!S.docId) S.docId=d.docId||newDocId();
+    if(got.h){ fileHandle=got.h; fileHandleTried=true; await fhSave(S.docId,got.h); setTabTitleFromFilename(got.name); } else host.path=got.path;
+    markSaved(); const later=it&&it.kind==='auto'&&it.what!=='図を読み込み'&&await keepTx('readonly',s=>keepAsk(s('bodies').get(it.id)))!==docFingerprint();
+    hint('ファイル「'+got.name+'」を開きました（上書き保存／Ctrl+S でこのファイルに上書きします）'+(later?'。保存していない変更は、「自動バックアップ」の欄にあります':'')); return;
+  }
+  if(!it) throw new Error('保管した図が見つかりません'); if(!importState(await keepState(it),true,{noMarkSaved:true})) return;
+  fileHandle=null; fileHandleTried=true; host.path=''; savedFingerprint=''; saveStateSync(); document.title=d.name||uiEl('app-title-text').textContent;
+  const w=keepWhen(it.at), why=got.why?got.why+'、':''; if(why) toast('保管した図を開きました','',got.why.replace(/ため$/,''));
+  hint(why+w.full+' に保管した図を開きました。上書き保存（Ctrl+S）で、保存先を指定してください');
+}
+// 開始画面の表示中は、後ろの図をキーで変更させない
+function startKey(ev){
+  const box=uiEl('new-modal'), t=ev.target; if(!startShown()||(t!==document.body&&!box.contains(t))) return;
+  if([...document.querySelectorAll('body>[id$="-modal"]')].some(m=>m!==box&&getComputedStyle(m).display!=='none')){ if(box.contains(t)&&/^(Enter| )$/.test(ev.key)) ev.preventDefault(); return; }   // 手前の確認の窓を表示中は、後ろのボタンを押させない
+  ev.stopImmediatePropagation(); if(ev.type!=='keydown'||ev.isComposing) return;
+  if(ev.key==='Escape'){ ev.preventDefault(); if(startCanClose()) hideNewModal(); return; }
+  if(ev.key!=='Tab'){ if((ev.ctrlKey||ev.metaKey)&&/^[spfkdzyo]$/i.test(ev.key)) ev.preventDefault(); return; }
+  const f=[...box.querySelectorAll('button')].filter(b=>b.offsetParent), i=f.indexOf(document.activeElement); if(ev.shiftKey?i<=0:i===f.length-1){ ev.preventDefault(); f[ev.shiftKey?f.length-1:0].focus(); }
+}
+['keydown','keyup','keypress'].forEach(k=>window.addEventListener(k,startKey,true));
+uiEl('new-modal').addEventListener('mousedown',ev=>{ if(ev.target.id==='new-modal'&&startCanClose()) hideNewModal(); });
+// ── テンプレート ──（命令 doc.new の template でも使う）
+//   steps＝[参照名, 種類, 文字, レーンの番号] links＝[始点, 終点, 分岐の文字, 終点の横から入れるか] beside＝[横に置く工程, 本筋の工程, 本筋の前の工程]
+//   phases＝[フェーズ名, [[タスク名, 担当, 開始の週, 終了の週（省くとマイルストーン）]…]] deps＝先行と後続のタスクの番号
+const TEMPLATES={
+  approval:{name:'申請・承認フロー',type:'swimlane',about:'申請から、上長の承認、決裁、結果の登録までの業務フロー',edit:'レーン名・工程',lanes:['申請者','所属長','総務課','決裁者'],
+    steps:[['s','terminal','開始',0],['a','rect','申請書作成',0],['b','rect','申請内容確認',1],['c','diamond','承認可否',1],['d','rect','申請書修正',0],['e','rect','添付書類確認',2],['f','diamond','決裁可否',3],
+      ['g','rect','否決理由記入',3],['h','rect','決裁結果登録',2],['i','rect','決裁結果受領',0],['z','terminal','終了',0]],
+    links:[['s','a'],['a','b'],['b','c'],['c','e','承認'],['c','d','差戻し'],['d','b'],['e','f'],['f','h','決裁'],['f','g','否決'],['g','h'],['h','i'],['i','z']]},
+  inquiry:{name:'問い合わせ対応フロー',type:'flowchart',about:'問い合わせの受付から、回答、対応記録の登録までの手順',edit:'工程',
+    steps:[['s','terminal','開始'],['a','rect','問い合わせ受付'],['b','rect','問い合わせ内容確認'],['c','diamond','即時回答可否'],['d','rect','回答作成'],['e','rect','担当部署へ照会'],['f','rect','回答送付'],['g','diamond','解決確認'],['h','rect','対応記録登録'],['z','terminal','終了']],
+    links:[['s','a'],['a','b'],['b','c'],['c','d','可'],['c','e','不可'],['e','d'],['d','f'],['f','g'],['g','h','解決'],['g','b','未解決',true],['h','z']],beside:['e','d','c']},
+  organization:{name:'部門別組織図',type:'orgchart',about:'部と課の構成と、責任者の氏名を記入する組織図',edit:'部署名・氏名',
+    steps:[['a','org_node','社長',[['氏名']]],['b','org_node','総務部',[['部長','氏名']]],['c','org_node','営業部',[['部長','氏名']]],['d','org_node','製造部',[['部長','氏名']]],['e','org_node','総務課',[['課長','氏名']]],['f','org_node','経理課',[['課長','氏名']]],
+      ['g','org_node','営業一課',[['課長','氏名']]],['h','org_node','営業二課',[['課長','氏名']]],['i','org_node','製造課',[['課長','氏名']]],['j','org_node','品質管理課',[['課長','氏名']]]],
+    links:[['a','b'],['a','c'],['a','d'],['b','e'],['b','f'],['c','g'],['c','h'],['d','i'],['d','j']]},
+  system:{name:'システム導入工程表',type:'gantt',about:'製品の選定から、構築、移行、稼働後の支援までの工程表',edit:'タスク・日付',rows:['対象業務','導入業者','利用部署','導入期間','担当','版数'],
+    phases:[['企画・選定',[['要件整理','情報システム課',0,1],['製品比較','情報システム課',2,3],['導入製品決定','',4]]],['設計・構築',[['基本設計','情報システム課',4,6],['環境構築','導入業者',7,9],['動作確認','利用部署',10,11]]],
+      ['移行・研修',[['データ移行','情報システム課',12,12],['操作研修','利用部署',12,13]]],['稼働',[['本番稼働','',14],['稼働後支援','情報システム課',14,17]]]],
+    deps:[[0,1],[1,2],[1,3],[3,4],[4,5],[5,6],[5,7],[7,8]]},
+  works:{name:'工事工程表',type:'gantt',about:'準備工事から、本体工事、検査、引渡しまでの工程表',edit:'タスク・日付',
+    phases:[['準備工事',[['現地測量','工事担当',0,0],['仮設工事','協力会社',1,1]]],['本体工事',[['掘削工事','協力会社',2,3],['基礎工事','協力会社',4,6],['躯体工事','協力会社',7,10]]],
+      ['設備・仕上げ工事',[['電気設備工事','協力会社',9,12],['機械設備工事','協力会社',9,12],['内装工事','協力会社',13,14]]],['検査・引渡し',[['社内検査','品質管理担当',15,15],['是正工事','協力会社',16,16],['竣工検査','',17],['引渡し','',18]]]],
+    deps:[[0,1],[1,2],[2,3],[3,4],[5,7],[6,7],[7,8],[8,9],[9,10],[10,11]]}
+};
+function templateFill(t){
+  const refs=_mdmRefs; _mdmRefs={};
+  try{
+    if(t.type==='gantt'){ templateSchedule(t); return; }
+    t.steps.forEach(([ref,type,text,at])=>mdmOp(Array.isArray(at)?{op:'node.add',ref,type,props:{sections:[{text,style:'header'},{rows:at,style:'table',cols:at[0].length}]}}:{op:'node.add',ref,type,text,...(at!=null?{lane:at}:{})}));
+    t.links.forEach(([from,to,label,side])=>mdmOp({op:'edge.add',from:'@'+from,to:'@'+to,...(label?{label}:{}),...(side?{toSide:isV()?'right':'bottom'}:{})})); autoLayout();
+    if(t.beside) templateBeside(...t.beside.map(r=>mdmNode('@'+r)));
+  }finally{ _mdmRefs=refs; }
+}
+// 整列は同じ段の工程を左右に振り分けるので、本筋の工程を前の工程の真下に、もう一方をその横（戻る線の反対側）に置く
+function templateBeside(side,main,prev){
+  const v=isV(), c=v?prev.x+prev.w/2:prev.y+prev.h/2; if(v){ main.x=c-main.w/2; side.x=main.x-80-side.w; } else { main.y=c-main.h/2; side.y=main.y-60-side.h; }
+}
+// 週の番号は、当月の最初の月曜日が 0。タスクは月曜日に開始し、金曜日に終了する
+function templateSchedule(t){
+  const from=ganttParseDate(S.gantt.startDate), skip=(8-from.getDay())%7, day=(w,d)=>ganttFmtDate(ganttAddUnit(S.gantt.startDate,skip+w*7+d,'day')); let i=0, end='';
+  t.phases.forEach(([name,tasks])=>{
+    const members=tasks.map(([text,assignee,s,e])=>{ const ref='t'+i++, last=day(e!=null?e:s,e!=null?4:0); if(last>end) end=last;
+      mdmOp(e!=null?{op:'node.add',ref,type:'gantt_task',text,props:{startDate:day(s,0),endDate:last,assignee}}:{op:'node.add',ref,type:'gantt_milestone',text,props:{date:last}}); return '@'+ref; });
+    mdmOp({op:'node.add',type:'gantt_summary',text:name,members,props:{color:ganttNextPhaseColor()}});
+  });
+  t.deps.forEach(([a,b])=>mdmOp({op:'edge.add',from:'@t'+a,to:'@t'+b,depType:'FS'}));
+  const d=ganttParseDate(end); MDM_CMDS.get('gantt.set').run({scale:'week',endDate:ganttFmtDate(new Date(d.getFullYear(),d.getMonth()+1,0)),...(t.rows?{header:{rows:t.rows.map(label=>({label,value:''}))}}:{})});
+}
 // ── 印刷設定の窓 ──
 function openPrintSet(){ uiEl('print-pop').style.display=''; syncPrintPaperUI(); quickSync(); }
 function closePrintSet(){ uiEl('print-pop').style.display='none'; if(S.pbPreview) togglePageBreakPrev(); quickSync(); }
@@ -24048,7 +24154,8 @@ function openCommand(){
 function uiCleanClone(r){
   const q=s=>r.querySelector(s), hide=s=>r.querySelectorAll(s).forEach(x=>{ x.style.display='none'; });
   r.querySelectorAll('#cmd-box,.ui-dyn,.flow-pv,#lane-choice,#mini svg').forEach(x=>x.remove()); if(q('body')) q('body').classList.remove('show');
-  hide('.uimenu,#print-pop,#dock,#fmt-pane,#right-sidebar,#mini,#info-pane,#task-pane,#sheet,#stage-bar');
+  hide('.uimenu,#print-pop,#dock,#fmt-pane,#right-sidebar,#mini,#info-pane,#task-pane,#sheet,#stage-bar,#new-modal,#btn-nm-draft,#btn-nm-close');
+  const nd=q('#btn-nm-draft'); if(nd) nd.textContent='';
   r.querySelectorAll('.dyn,#g-mark').forEach(x=>{ x.textContent=''; }); const bx=q('#canvas-box'), sh=q('#sheet'); if(bx) bx.removeAttribute('style'); if(sh) sh.style.height='';
   const sv=q('#diagram-svg'); if(sv) sv.classList.remove('pal-put');
   hide('#hint'); ['#check-list','#check-sum','#fmt-target','#hint'].forEach(s=>{ const x=q(s); if(x) x.textContent=''; });
