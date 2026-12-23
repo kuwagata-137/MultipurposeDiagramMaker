@@ -13,7 +13,7 @@ module.exports = function registerBackupGroups({ group, setup, node, link, key, 
   // 保存画面の差し替え。書いた中身は window._saved に残る
   const picker = p => J(p, () => { window._saved = []; window._pick = 'a.html'; window.showSaveFilePicker = async o => { const name = window._pick || o.suggestedName; window._asked = o.suggestedName; if (window._cancel) throw new DOMException('x', 'AbortError');
     return { name, kind: 'file', getFile: async () => new File([window._saved.at(-1) || ''], name), queryPermission: async () => 'granted', requestPermission: async () => 'granted', isSameEntry: async () => false, createWritable: async () => ({ write: async t => window._saved.push(typeof t === 'string' ? t : await t.text()), close: async () => {} }) }; }; });
-  const open = async p => { if (!await J(p, () => paneShown('backup'))) await click(p, '.nv[data-pane="backup"]'); await sleep(150); };
+  const open = async p => { if (!await J(p, () => paneShown('backup'))) await click(p, '.nv[data-pane="backup"]'); await p.waitForSelector('#pane-backup .kp-sw'); await sleep(150); };
   const view = async (p, i) => { await open(p); const b = (await p.$$('.kp-row'))[i]; await b.click(); await p.waitForSelector('#fig-view'); await sleep(120); };
 
   group('自動バックアップ: 保管と一覧', async (p, ck) => {

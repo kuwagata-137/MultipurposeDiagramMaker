@@ -24380,6 +24380,7 @@ function cmpFacts(n,lanes,up,by,name){
   // 書類・データ・補足情報は、レーンの境目に重ねて置くため、少し動かしただけで所属レーンが変わる。担当の変更には数えない
   if(lanes.length&&!isOverlayShape(n.type)) put('担当',lanes.map(id=>cmpLine(S.lanes.find(l=>l.id===id).name)).join('〜'),{ref:lanes,of:'lane'});
   if(S.diagramType==='mindmap'||S.diagramType==='orgchart') put('上位ノード',up.map(id=>name(by.get(id))).join('・'),{ref:up,of:'up'});
+  if(S.diagramType==='orgchart') put('部門',n.dept);   // 図の上に部門名がない時だけ、データに持つ項目
   if(n.type==='activation') put('ライフライン',name(findLifelineFor(n)||n),{ref:[(findLifelineFor(n)||{}).id],of:'node'});
   put('説明欄',n.note); ss.filter(s=>Array.isArray(s.rows)).forEach((s,i)=>put(S.diagramType==='uml'?['属性','操作'][i]||'項目':S.diagramType==='orgchart'?'表':'項目','',{list:s.rows.map(r=>cmpLine(Array.isArray(r)?r.join(' '):r)).filter(Boolean)}));
   put('抽象クラス',n.abstract?'あり':''); put('枠線',n.dashed?'点線':'実線');
@@ -24622,7 +24623,7 @@ function cmpGo(r){
   if(_fv) _fv.panes.forEach((p,i)=>cmpOver(p.f.over,i?'b':'a')); cmpMarks(); cmpDraw();
 }
 // ── 並べて表示 ──（左に比較元、右に表示中の図。どちらも写しで、倍率と位置が連動する）
-function cmpOver(g,side){ g.textContent=''; const k=1/Math.max(.6,Math.min(_fv?_fv.z:1,1.5)); cmp.res.rows.forEach(r=>{ if(r[side]) cmpRowDraw(g,k,r,side); }); return g; }
+function cmpOver(g,side){ g.textContent=''; const k=1/Math.max(.85,Math.min(_fv?_fv.z:1,1.5)); cmp.res.rows.forEach(r=>{ if(r[side]) cmpRowDraw(g,k,r,side); }); return g; }
 function cmpSide(on){
   if(!on||cmp.side){ if(!on) figClose(); return; } const a=statePicture(structuredClone(cmp.base.st)), b=statePicture(structuredClone(docState())), w=(uiEl('canvas-box').clientWidth-3)/2, over=[e('g',{}),e('g',{})], R=cmp.res;
   // 余白の広い図（マインドマップなど）は、シェイプのある範囲から表示する
