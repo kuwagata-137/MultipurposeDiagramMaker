@@ -61,6 +61,19 @@ module.exports = function registerQuickFormatGroups({ group, setup, node, link, 
     ck('画面より大きいグループ枠では、枠の内側に出す', !!q && q.top >= view.top && q.bottom <= view.bottom && q.keys === 'line font size dash brush dup del', q);
   });
 
+  // 画面の上端に近いノードでは簡易書式が下に出る。その時も、ノードに付く操作ボタン（＋・≡・▣）を押せること
+  group('簡易書式と樹状図のボタン', async (p, ck) => {
+    for (const o of ['vertical', 'horizontal']) {
+      await setup(p, 'orgchart'); await J(p, o => { if (S.orientation !== o) toggleOrientation(); placeShape('org_node', 420, 50); }, o);
+      const root = await J(p, () => S.nodes[0].id), kids = () => J(p, id => orgChildrenOf(id).length, root);
+      const press = i => J(p, i => { const r = document.querySelectorAll('#g-dividers g.ui-only')[i].getBoundingClientRect(); return [(r.left + r.right) / 2, (r.top + r.bottom) / 2]; }, i).then(([x, y]) => p.mouse.click(x, y)).then(() => sleep(120));
+      await J(p, id => { S.nodes[0].y = 6; S.sel = [id]; render(); }, root); await sleep(120);
+      const q = await bar(p), r = await J(p, id => flowClient(S.nodes.find(n => n.id === id)), root); ck(o + ': 上端に近いノードでは、簡易書式を下に出す', !!q && q.top > r.bottom, [q, r]);
+      await press(0); await press(0); ck(o + ': ［＋］を 2 回押すと、部下が 2 人増える', await kids() === 2, await kids());
+      await press(2); ck(o + ': ［▣］で部門枠を作れる', await J(p, () => S.nodes.some(n => n.type === 'org_group')));
+    }
+  });
+
   // 出しているボタンの機能が実際に効くこと・出していない機能は効かないことを、全図種の全シェイプで確かめる
   group('簡易書式の図種ごとのボタン', async (p, ck) => {
     for (const type of ['swimlane', 'flowchart', 'bpmn', 'statechart', 'er', 'orgchart', 'sequence', 'mindmap', 'uml']) {

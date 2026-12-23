@@ -11878,7 +11878,7 @@ function qcHoverSet(id,side){
 //   工程が勝つ（12 < 20）＝v8.28 のブリッジ干渉の回帰も構造で起きない
 function qcHoverMove(ev){
   if(_qcHover.size===0)return;
-  if(S.drag||panState){ qcHoverSet(null); return; }
+  if(S.drag||panState||ev.buttons){ qcHoverSet(null); return; }   // ボタンを押している間（パレットからのドラッグを含む）は出さない
   const pt=svgPt(ev);
   let best=null,bestD=Infinity;
   for(const ent of _qcHover.values()){
@@ -22328,11 +22328,13 @@ function quickView(){
   if(ganttStickyOn()){ v.left+=ganttLeftW()*zoomLevel; v.top+=ganttBodyTop()*zoomLevel; }
   return v;
 }
+// 樹状図で選択中のノードに付く操作ボタン（＋・≡・▣）の下端。簡易書式を下に出す時に、このボタンを隠さない
+function quickOrgBottom(){ return S.diagramType==='orgchart'?Math.max(0,...[...document.querySelectorAll('#g-dividers g.ui-only')].map(b=>b.getBoundingClientRect().bottom)):0; }
 // すぐ上 → すぐ下 → 枠の内側の上端（画面より大きいグループ枠など）の順に、収まる位置へ出す
 function quickPlace(ns){
   const rs=ns.map(n=>flowClient(quickBox(n))), v=quickView(), k=_quick.getBoundingClientRect(), r={left:Math.min(...rs.map(a=>a.left)),top:Math.min(...rs.map(a=>a.top)),right:Math.max(...rs.map(a=>a.right)),bottom:Math.max(...rs.map(a=>a.bottom))};
   if(r.bottom<=v.top||r.top>=v.bottom||(S.diagramType!=='gantt'&&(r.right<=v.left||r.left>=v.right))){ _quick.style.display='none'; return; }
-  let y=r.top-QUICK_GAP-k.height; if(y<v.top) y=r.bottom+QUICK_GAP;
+  let y=r.top-QUICK_GAP-k.height; if(y<v.top) y=Math.max(r.bottom,quickOrgBottom())+QUICK_GAP;
   if(y+k.height>v.bottom) y=Math.max(v.top,r.top+(isGroupType(ns[0].type)?groupTitleH(ns[0])*zoomLevel:0))+QUICK_GAP;
   const x=Math.max(v.left+4,Math.min(v.right-k.width-4,(r.left+r.right-k.width)/2));
   _quick.style.left=Math.round(x)+'px'; _quick.style.top=Math.round(y)+'px';
