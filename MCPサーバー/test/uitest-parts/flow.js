@@ -20,7 +20,7 @@ module.exports = function registerFlowGroups({ group, setup, node, link, idOf, c
   const tag = p => J(p, () => { const t = document.querySelector('.flow-tag'); return t ? t.textContent : ''; });
   const hintText = p => J(p, () => document.getElementById('hint').textContent);
   const linked = (p, a, b) => J(p, (a, b) => { const id = t => (S.nodes.find(n => n.text === t) || {}).id; return S.edges.filter(q => q.from === id(a) && q.to === id(b)).length; }, a, b);
-  const overlaps = p => J(p, () => { const q = flowSteps(), out = []; q.forEach((a, i) => q.slice(i + 1).forEach(b => { if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) out.push(a.text + '×' + b.text); })); return out; });
+  const overlaps = p => J(p, () => { const q = flowStepNodes(), out = []; q.forEach((a, i) => q.slice(i + 1).forEach(b => { if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) out.push(a.text + '×' + b.text); })); return out; });
   // 接続線の中央（画面の座標）
   const edgeMid = (p, a, b, t) => J(p, (a, b, t) => {
     const id = x => S.nodes.find(n => n.text === x).id, ed = S.edges.find(q => q.from === id(a) && q.to === id(b)), m = polyAt(_edgeRouteCache[ed.id].wps, t || .5), r = document.getElementById('diagram-svg').getBoundingClientRect();
@@ -131,7 +131,7 @@ module.exports = function registerFlowGroups({ group, setup, node, link, idOf, c
   });
 
   // ── 書類・複数レーンプロセス・グループ枠がある図 ──
-  const notesHit = p => J(p, () => { const o = S.nodes.filter(n => isOverlayShape(n.type)), hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; return flowSteps().flatMap(a => o.filter(b => hit(a, b)).map(b => a.text + '×' + b.text)); });
+  const notesHit = p => J(p, () => { const o = S.nodes.filter(n => isOverlayShape(n.type)), hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; return flowStepNodes().flatMap(a => o.filter(b => hit(a, b)).map(b => a.text + '×' + b.text)); });
   const members = p => J(p, () => groupContainedNodeIds(S.nodes.find(n => n.type === 'group_box')).map(i => S.nodes.find(n => n.id === i).text).join());
   const addGroup = (p, x, y, w, h) => J(p, (x, y, w, h) => { S.nodes.push({ id: uid(), type: 'group_box', text: '申請', x, y, w, h }); snap(); render(); }, x, y, w, h);
   group('連続作図・工程挿入と、書類・複数レーンプロセス・グループ枠', async (p, ck) => {
@@ -160,7 +160,7 @@ module.exports = function registerFlowGroups({ group, setup, node, link, idOf, c
     for (const type of ['swimlane', 'flowchart']) for (const [o, name] of ORIENT) {
       const r = await J(p, async (type, o) => {
         const bad = [], done = { next: 0, insert: 0 }; let sd = type.length * 131 + o.length; const rnd = () => (sd = (sd * 1103515245 + 12345) % 2147483648) / 2147483648, int = (a, b) => a + Math.floor(rnd() * (b - a + 1)), one = a => a[int(0, a.length - 1)];
-        const hit = (a, b) => a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1, steps = () => flowSteps(), cross = () => steps().some((a, i, q) => q.slice(i + 1).some(b => hit(a, b)));
+        const hit = (a, b) => a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1, steps = () => flowStepNodes(), cross = () => steps().some((a, i, q) => q.slice(i + 1).some(b => hit(a, b)));
         const pic = () => JSON.stringify([S.nodes.map(n => [n.id, n.x, n.y, n.w, n.h]), S.edges.map(e => [e.id, e.from, e.to])]);
         for (let t = 0; t < 80; t++) {
           await MDM.run('doc.new', { type, name: '乱数', force: true }); if (S.orientation !== o) toggleOrientation(); const v = isV(), ops = [], k = int(3, 7);

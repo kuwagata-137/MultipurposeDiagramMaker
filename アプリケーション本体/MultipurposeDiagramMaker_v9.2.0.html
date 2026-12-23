@@ -497,6 +497,36 @@ body.show #canvas-box{--sheet-h:0px!important}
 #stage-bar button:hover:not(:disabled){background:#334155}
 #stage-bar button:disabled{opacity:.4;cursor:default}
 #stage-bar #stage-now{background:#2563eb;color:#fff;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* 工程情報・工程一覧表（v9.2.0） */
+.si-name{font-weight:700;font-size:13px;line-height:1.5;margin:16px 0 4px;overflow-wrap:anywhere}
+.si-f{display:block;margin:11px 0 0}
+.si-f>b{display:block;font-size:12px;color:#334155;margin-bottom:4px}
+.si-f>span{display:flex;align-items:center;gap:8px;font-size:12px}
+.si-f .fin{font-size:13px}
+.si-f .fin.n{width:92px;text-align:right}
+.si-f .fin[readonly]{background:#f8fafc;color:#475569}
+.si-f textarea.fin{height:76px;padding:6px 8px;resize:vertical;line-height:1.5}
+.si-f small{display:block;font-size:11px;color:#64748b;line-height:1.5;margin-top:3px}
+.si-t tr{scroll-margin:32px 0}
+.si-t tbody tr{cursor:pointer}
+.si-t tbody tr:hover td{background:#f8fafc}
+.si-t tbody tr.cur td{background:#dbeafe}
+.si-t th.t{width:88px}
+.si-t td.nm{min-width:120px;overflow-wrap:anywhere}
+.si-t td.ln{min-width:74px;overflow-wrap:anywhere}
+.si-t td.u{min-width:80px}
+.si-t td.u span{display:flex;align-items:center;padding-right:8px;color:#475569}
+.si-t td.u input{min-width:44px;text-align:right;padding-right:4px;color:#1e293b}
+.si-t td.ed input::placeholder{color:#94a3b8}
+.si-t tfoot td{position:sticky;bottom:0;background:#f1f5f9;font-weight:700;border-top:1px solid #cbd5e1}
+#sheet-body .si-side{flex:0 0 clamp(170px,26%,300px);width:auto}
+.si-side b{display:block;margin-bottom:8px}
+.si-bar{margin-bottom:9px}
+.si-bar div{display:flex;justify-content:space-between;gap:8px;margin-bottom:3px}
+.si-bar span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.si-bar span:last-child{flex:none;font-variant-numeric:tabular-nums}
+.si-bar i{display:block;height:11px;border-radius:4px;background:#f1f5f9;overflow:hidden}
+.si-bar i>i{border-radius:4px}
 /* 図の上に重ねる帯・窓（v9.2.0） */
 .dlg{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.45)}
 .dlg-box{display:flex;flex-direction:column;max-width:calc(100vw - 48px);max-height:calc(100vh - 48px);background:#fff;border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,.28);font-size:13px;color:#1e293b}
@@ -1423,6 +1453,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <button type="button" class="sbtn" onclick="openImportFile()" title="保存したファイルを開く"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg>インポート</button>
         <button type="button" class="sbtn" onclick="openText2Diagram()" title="Mermaid・CSV・アウトラインなどの文字から図を作成"><svg class="ic" aria-hidden="true"><use href="#i-text"/></svg>テキスト作図</button>
         <input id="import-file" type="file" accept=".html,.htm" style="display:none" onchange="importFromFile(event)"/>
+      </div>
+      <div id="grp-docs">
+        <div class="ph">資料作成</div>
+        <div class="gset-body">
+          <button type="button" class="sbtn" id="btn-steps" onclick="openStepSheet()" title="工程ごとの作業時間・処理件数・使用システムを一覧で入力し、担当別の月間時間を集計"><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg>工程一覧表</button>
+        </div>
       </div>
       <div id="grp-ai">
         <div class="ph">外部の Claude との連携</div>
@@ -17588,6 +17624,7 @@ function sanitizeDoc(st){
       if(CLIP_BAD_KEYS.has(k)||k.search(SAN_BAD)>=0){ delete o[k]; continue; }   // 名前そのものに仕込まれたもの
       const v=o[k]; if(v==null) continue;
       const obj=typeof v==='object';
+      if(k==='info'&&(!obj||Array.isArray(v))){ delete o[k]; continue; }   // v9.2.0: 工程情報は {min,count,system,docs,note} の形だけ
       if(SAN_KEYS.has(k)){ if(obj) delete o[k]; else if(typeof v==='string'&&v.search(SAN_BAD)>=0) o[k]=v.replace(SAN_BAD,''); }
       else if(SAN_COLORS.has(k)){ if(typeof v!=='string'||(v!==''&&!SAN_COLOR_OK.test(v.trim()))) delete o[k]; }   // url(…) は開いたことを外へ知らせられるので通さない
       else if(SAN_TEXTS.has(k)){ if(obj) delete o[k]; else if(typeof v!=='string') o[k]=String(v); }
@@ -19874,6 +19911,7 @@ const MDM_NODE_PROPS={
   confidence:'マインドマップ: high / mid / low', effort:'マインドマップ: high / mid / low', collapsed:'マインドマップ: 折り畳み', branchIdx:'マインドマップ: 枝の色の番号',
   abstract:'UML: 抽象クラス', lifelineId:'シーケンス: 活性区間が乗るライフライン', suspensions:'シーケンス: 活性区間の中断',
   orgWrap:'樹状図: 部門枠が囲む上司の id', orgStack:'樹状図: 部下を縦に積む', busPos:'樹状図: 枝分かれ線の位置', parentId:'親の id（旧データ）',
+  info:'工程情報（スイムレーン図の工程）{min:作業時間（分／件）, count:処理件数（件／月）, system:"使用システム", docs:"使用書類", note:"備考"}。渡した内容に置き換える（一部だけ変える時も、残す項目を含めて渡す）。null で消す',
   manualW:'手で決めた幅（数値）', manualH:'手で決めた高さ（数値）', manualCrossMin:'手で決めた交差軸の大きさ（旧データ）'
 };
 const MDM_EDGE_PROPS={
@@ -20407,6 +20445,10 @@ mdmDef('flow.remove',{title:'工程を削除して前後を接続',description:'
   run:a=>{ mdmFlowNeed(); const ids=mdmIdsOf(a.ids); ids.forEach(id=>{ if(!S.nodes.some(n=>n.id===id)) mdmEdge(id); });
     const b=flowBridges(new Set(ids)); b.list.forEach(flowBridge); S.sel=ids; delSel();
     return {connected:b.list.map(q=>q.before.id),notConnected:b.split}; }});
+mdmDef('flow.steps',{title:'工程一覧表を取得',description:'工程一覧表の中身を返します（スイムレーン図・フローチャート）。工程の番号・担当（レーン）・作業時間 min（分／件）・処理件数 count（件／月）・月間時間 hours（min×count÷60）・使用システム・使用書類・備考と、担当別の月間時間 lanes、合計 total。値の設定は ops.apply の node.update で props.info に渡します。',
+  run:()=>{ mdmFlowNeed(); const t=stepTable();
+    return {steps:t.rows.map(r=>({no:r.no,id:r.n.id,text:r.text,type:r.n.type,typeName:mdmShapeLabel(r.n.type),lane:r.lane,group:r.group,min:r.info.min??null,count:r.info.count??null,hours:r.hours==null?null:+r.hours.toFixed(2),system:r.info.system||'',docs:r.info.docs||'',diagramDocs:r.docs,note:r.info.note||''})),
+      lanes:t.lanes.map(l=>({name:l.name,steps:l.steps,hours:+l.hours.toFixed(2)})),total:{steps:t.rows.length,filled:t.filled,hours:+t.hours.toFixed(2)}}; }});
 mdmDef('layout.auto',{title:'整列',description:'メニューの「整列」と同じ。レーン図はレーンを保ったまま、つながりの順に並べ直します（マインドマップ・樹状図はそれぞれの整列）。',mutates:true,run:()=>{ autoLayout(); return null; }});
 mdmDef('layout.gapInsert',{title:'スペース挿入',description:'位置 at より先（始点が at 以上）のシェイプを size だけ押し出します。axis:"y"＝縦（下へ）・"x"＝横（右へ）。レーンをまたぐ向きでは、そのレーンの幅を広げます。',
   mutates:true,params:mdmP({axis:_mS('向き',['x','y']),at:_mN('位置（px）'),size:_mN('広げる量（px）')},['axis','at','size']),
@@ -20548,7 +20590,8 @@ const MDM_COVERAGE={
     mindReserveKey:'mind.reserveAdd',t2dKey:'import.text',
     ocSetFill:'edit.setFormat',ocFillMenu:'edit.setFormat',ocSetLine:'edit.setFormat',ocLineMenu:'edit.setFormat',ocSetFont:'edit.setFormat',ocFontMenu:'edit.setFormat',
     ocSetStyle:'edit.setFormat',ocStyleMenu:'edit.setFormat',onPrintBandChange:'doc.set',
-    uiDelete:'flow.remove',uiDuplicate:'edit.duplicate',uiAlign:'layout.align',brushStart:'edit.copyFormat',fmtGeom:'ops.apply',uiTypeMenu:'edit.replaceType',checkRun:'doc.check'
+    uiDelete:'flow.remove',uiDuplicate:'edit.duplicate',uiAlign:'layout.align',brushStart:'edit.copyFormat',fmtGeom:'ops.apply',uiTypeMenu:'edit.replaceType',checkRun:'doc.check',
+    openStepSheet:'flow.steps'
   },
   excluded:{
     setMode:'選択・接続・ハンドの操作モード＝人がマウスで操作するための切り替え（AI は ops.apply で直接つなぐ）',
@@ -22528,6 +22571,145 @@ uiFollowers.push(showSync);
 window.addEventListener('keydown',showKey,true);
 document.addEventListener('fullscreenchange',()=>{ if(!_show) return; if(!document.fullscreenElement&&_show.full) showEnd(); });
 window.addEventListener('resize',()=>{ if(_show){ showFit(); showDraw(); } });
+// ── v9.2.0: 工程情報・工程一覧表 ──
+//   図のデータは n.info={min,count,system,docs,note}。空の項目は持たず、全部空なら info ごと消す。もらった図の値は infoOf を通して読む
+const INFO_FIELDS={min:'作業時間',count:'処理件数',system:'使用システム',docs:'使用書類',note:'備考'}, INFO_NUMS=new Set(['min','count']);
+const oneLine=t=>String(t||'').replace(/\s+/g,' ').trim();
+function infoOf(n){
+  const s=n&&n.info, o={}; if(!s||typeof s!=='object'||Array.isArray(s)) return o;
+  for(const k of Object.keys(INFO_FIELDS)){ const v=s[k]; if(INFO_NUMS.has(k)?typeof v==='number'&&Number.isFinite(v)&&v>=0:typeof v==='string'&&v.trim()) o[k]=v; }
+  return o;
+}
+// 入力欄の文字を値にする。空＝null、数値として読み取れない時＝undefined
+function infoRead(k,raw){
+  const t=String(raw).trim(); if(!t) return null; if(k==='note') return t; if(!INFO_NUMS.has(k)) return oneLine(t);
+  const v=t.normalize('NFKC').replace(/,/g,'').replace(/\s*[分件]$/,''); return /^\d{1,7}(\.\d{1,2})?$/.test(v)?+v:undefined;
+}
+function infoSet(id,k,v){
+  const n=S.nodes.find(x=>x.id===id), o=infoOf(n); if(!n||(o[k]??null)===v) return;
+  if(v===null) delete o[k]; else o[k]=v;
+  return uiRun('ops.apply',{ops:[{op:'node.update',id,props:{info:Object.keys(o).length?o:null}}]});
+}
+// 工程情報の入力欄。値が変わった時（Enter・欄の移動・Ctrl+S の直前）だけ図に反映する。
+//   表と欄は図の変化のたびに描き直すため、入力の途中の文字（_infoDraft）を、同じ項目の新しい入力欄へ引き継ぐ
+let _infoDraft=null;
+function infoInput(n,k,where,props){
+  const text=v=>v==null?'':String(v), x=dom(k==='note'?'textarea':'input',{class:'fin','aria-label':INFO_FIELDS[k],autocomplete:'off',inputmode:INFO_NUMS.has(k)?'decimal':null,maxlength:INFO_NUMS.has(k)?12:k==='note'?1000:200,...props,dataset:{k:where+':'+n.id+':'+k,f:k,id:n.id}});
+  let was=x.value=text(infoOf(n)[k]); if(_infoDraft&&_infoDraft.k===x.dataset.k) x.value=_infoDraft.v;
+  x._put=()=>{ _infoDraft=null; if(x.value===was) return; const v=infoRead(k,x.value); if(v===undefined){ x.value=was; hint(INFO_FIELDS[k]+'には、0 以上の数値を入力してください'); return; } was=x.value=text(v); infoSet(n.id,k,v); };
+  x.addEventListener('input',()=>{ _infoDraft={k:x.dataset.k,v:x.value}; });
+  x.addEventListener('blur',()=>queueMicrotask(()=>{ if(x.isConnected) x._put(); }));   // 描き直しで入力欄が消えた時の blur では確定しない
+  x.addEventListener('keydown',ev=>{
+    if(ev.isComposing||ev.keyCode===229) return; const c=ev.ctrlKey||ev.metaKey, q=ev.key.toLowerCase();
+    if(c&&q==='s') x._put();
+    else if(c&&(q==='z'||q==='y')&&x.value===was){ ev.preventDefault(); infoUndo(q==='y'||ev.shiftKey); }   // 欄の中に取り消す文字がない時は、図の操作を戻す
+    else if(ev.key==='Escape'){ ev.stopPropagation(); _infoDraft=null; x.value=was; x.blur(); }
+  });
+  return x;
+}
+// 元に戻す・やり直すは図の選択を解除するため、選択を戻して入力を続けられるようにする
+function infoUndo(again){ const sel=S.sel; if(again) redo(); else undo(); S.sel=sel.filter(id=>S.nodes.some(n=>n.id===id)); render(); }
+// 工程に付属する書類・データの名称。接続線で結んだ工程か、重ねて（近くに）置いた工程に付属する
+function flowDocMap(){
+  const m=new Map(), hosts=flowHosts(), ok=new Set(flowSteps().map(s=>s.n.id)), gap=(a,b)=>Math.max(a.x-b.x-b.w,b.x-a.x-a.w,a.y-b.y-b.h,b.y-a.y-a.h);
+  S.nodes.filter(d=>d.type==='doc'||d.type==='parallelogram').forEach(d=>{
+    const name=oneLine(d.text); if(!name) return;
+    const to=S.edges.filter(q=>q.from===d.id||q.to===d.id).map(q=>q.from===d.id?q.to:q.from).filter(id=>ok.has(id)), h=hosts.get(d.id);
+    (to.length?to:h&&ok.has(h.id)&&gap(d,h)<=24?[h.id]:[]).forEach(id=>{ const a=m.get(id)||[]; if(!a.includes(name)) a.push(name); m.set(id,a); });
+  });
+  return m;
+}
+// 工程の担当。複数レーンにまたがる工程は、担当を全部並べる（月間時間も、その組み合わせで 1 行に集計する）
+function stepLanes(n){
+  if(!usesLanes()) return [];
+  const a=isCrosslaneType(n.type)?S.lanes.findIndex(l=>l.id===n.fromLid):-1, b=S.lanes.findIndex(l=>l.id===n.toLid); if(a>=0&&b>=0) return S.lanes.slice(Math.min(a,b),Math.max(a,b)+1);
+  const l=S.lanes[nodeLaneIdx(n)]; return l?[l]:[];
+}
+const laneText=ls=>ls.map(l=>oneLine(l.name)||'名称なし').join('・');
+function stepTable(){
+  const docs=flowDocMap(), by=new Map();
+  const rows=flowSteps().map(s=>{ const info=infoOf(s.n), ls=stepLanes(s.n), hours=info.min!=null&&info.count!=null?info.min*info.count/60:null;
+    const r={n:s.n,no:s.no,text:oneLine(uiNodeName(s.n)),lane:laneText(ls),group:s.group?oneLine(s.group.text):'',info,docs:docs.get(s.n.id)||[],hours}, key=ls.map(l=>l.id).join();
+    const g=by.get(key)||{name:r.lane||'レーン外',color:laneBarColor(ls[0]),at:ls.length?S.lanes.indexOf(ls[0])+ls.length/100:1e9,steps:0,hours:0}; g.steps++; g.hours+=hours||0; by.set(key,g); return r; });
+  return {rows,lanes:[...by.values()].sort((a,b)=>a.at-b.at),filled:rows.filter(r=>r.hours!=null).length,hours:rows.reduce((t,r)=>t+(r.hours||0),0)};
+}
+// 横棒の色＝レーンの見出しの色を、白い地でも見分けられる濃さにする
+function laneBarColor(l){ const [h,s]=ocRgb2Hsl(...ganttHexToRgb(l&&ocHex(l.hd)||'#94a3b8')); return s<.12?'#94a3b8':'rgb('+ocHsl2Rgb(h,Math.max(.6,Math.min(.9,s)),.55).join()+')'; }
+const infoList=(id,vals)=>dom('datalist',{id},[...new Set(vals.filter(Boolean))].slice(0,60).map(v=>dom('option',{value:v})));
+const infoSystems=()=>S.nodes.map(n=>infoOf(n).system);
+
+// 右側の欄［工程情報］
+let _infoKey=null;
+function infoFollow(){
+  if(!dockShown('info')){ _infoKey=null; return; }
+  const box=uiEl('info-pane'), key=()=>S.sel.join()+'\n'+S.hist[S.hi]; if(_infoKey===key()) return;
+  const a=document.activeElement; if(a&&a._put&&box.contains(a)&&S.sel.join()!==a.dataset.id) a._put();   // 入力の途中でほかの工程を選択した時も、入力した内容を失わない
+  _infoKey=key(); redrawKeeping(box,()=>{ box.textContent=''; infoDraw(box); });
+}
+function infoDraw(box){
+  const ns=S.sel.map(i=>S.nodes.find(n=>n.id===i)).filter(Boolean), n=ns[0], open=dom('button',{class:'fb',style:'margin-top:16px;width:100%',onclick:openStepSheet},domIcon('table'),'工程一覧表を表示');
+  const say=t=>box.append(dom('div',{class:'empty',style:'padding:16px 0 0'},t),open);
+  if(!ns.length) return say('工程を選択すると、作業時間・処理件数・使用システムなどを入力できます。');
+  if(ns.length>1) return say('入力する工程を 1 つだけ選択してください。');
+  if(!flowSteps().some(s=>s.n===n)) return say(mdmShapeLabel(n.type)+uiQuote(uiNodeName(n))+'は工程ではありません。プロセス・システム入力・判断などを選択してください。');
+  const docs=flowDocMap().get(n.id)||[], f=(name,...kids)=>dom('label',{class:'si-f'},dom('b',{},name),...kids), num=(k,unit)=>f(INFO_FIELDS[k],dom('span',{},infoInput(n,k,'info',{class:'fin n'}),unit));
+  box.append(dom('div',{class:'si-name'},mdmShapeLabel(n.type)+uiQuote(uiNodeName(n))),
+    f('担当',dom('input',{class:'fin',readonly:true,value:(laneText(stepLanes(n))||'レーン外')+'（レーン名）','aria-label':'担当',title:'担当は、工程を配置したレーンの名称です'})),
+    num('min','分／件'),num('count','件／月'),f(INFO_FIELDS.system,infoInput(n,'system','info',{list:'info-systems'})),
+    f(INFO_FIELDS.docs,infoInput(n,'docs','info',{list:'info-docs',placeholder:docs.join('、')||null}),docs.length&&!infoOf(n).docs?dom('small',{},'図の書類'+uiQuote(docs.join('、'))+'を使用します。変更する場合だけ入力してください。'):null),
+    f(INFO_FIELDS.note,infoInput(n,'note','info')),open,infoList('info-systems',infoSystems()),infoList('info-docs',docs.concat(S.nodes.map(x=>infoOf(x).docs),S.nodes.filter(x=>x.type==='doc'||x.type==='parallelogram').map(x=>oneLine(x.text)))));
+  box.onkeydown=ev=>{ const x=ev.target; if(ev.key!=='Enter'||ev.isComposing||ev.keyCode===229||!x._put||x.tagName==='TEXTAREA') return;
+    ev.preventDefault(); x._put(); const q=[...box.querySelectorAll('[data-f]')], t=q[q.findIndex(y=>y.dataset.k===x.dataset.k)+1]; if(t){ t.focus(); t.select(); } };
+}
+uiFollowers.push(infoFollow,()=>{ uiEl('grp-docs').style.display=flowOk()?'':'none'; uiEl('btn-steps').style.display=S.diagramType==='swimlane'?'':'none'; });
+
+// 図の下の欄「工程一覧表」
+function openStepSheet(){ sheetOpen('steps'); }
+const hoursText=h=>h==null?'－':h.toFixed(1)+' 時間';
+SHEETS.steps={name:'工程一覧表',ok:()=>S.diagramType==='swimlane',draw:stepSheetDraw,select:stepSheetMark};
+function stepSheetDraw(tools,body){
+  const t=stepTable(), th=(h,c)=>dom('th',{class:c||''},h);
+  tools.append(dom('span',{class:'pnote',style:'padding:0'},'行を選択すると、図の工程を選択'),dom('span',{class:'sp'}),dom('button',{class:'fb pri',disabled:!t.rows.length,onclick:stepExcel},'Excel 出力'));
+  if(!t.rows.length){ body.append(dom('div',{class:'empty'},'工程がありません。プロセスなどのシェイプを配置すると、工程一覧表に表示します。')); return; }
+  const cell=(r,k,unit)=>dom('td',{class:'ed u'},dom('span',{},infoInput(r.n,k,'steps',{class:'',placeholder:'－'}),unit));
+  const tbl=dom('table',{class:'gridt si-t'},dom('thead',{},dom('tr',{},th('番号','num'),th('工程'),th('担当'),th('作業時間','t'),th('月間件数','t'),th('月間時間','t'),th('使用システム'))),
+    dom('tbody',{},t.rows.map(r=>dom('tr',{dataset:{id:r.n.id}},dom('td',{class:'num'},String(r.no)),dom('td',{class:'nm'},r.text||'（名称なし）'),dom('td',{class:'ln'},r.lane||'レーン外'),cell(r,'min','分'),cell(r,'count','件'),dom('td',{class:'num',style:'white-space:nowrap'},hoursText(r.hours)),dom('td',{class:'ed'},infoInput(r.n,'system','steps',{class:'',list:'steps-systems',placeholder:'－'}))))),
+    dom('tfoot',{},dom('tr',{},dom('td'),dom('td',{},'合計'),dom('td',{colspan:3,style:'font-weight:400'},t.rows.length+' 工程（入力済み '+t.filled+'）'),dom('td',{class:'num',style:'white-space:nowrap'},hoursText(t.hours)),dom('td'))));
+  tbl.addEventListener('click',ev=>{ const tr=ev.target.closest('tbody tr'); if(tr) stepPick(tr.dataset.id); });
+  tbl.addEventListener('focusin',ev=>{ const tr=ev.target.closest('tbody tr'); if(tr&&ev.relatedTarget) stepPick(tr.dataset.id); });   // 描き直しで元の欄に戻る時（relatedTarget なし）は、図の選択を変えない
+  tbl.addEventListener('keydown',stepSheetKey);
+  body.append(dom('div',{class:'tbl'},tbl),stepBars(t),infoList('steps-systems',infoSystems())); stepSheetMark();
+}
+function stepPick(id){ if(S.sel.length!==1||S.sel[0]!==id) uiShowNode(id); }
+let _stepSel='';
+function stepSheetMark(){
+  const sel=S.sel.join(), moved=sel!==_stepSel; _stepSel=sel;
+  uiEl('sheet-body').querySelectorAll('tbody tr').forEach(tr=>{ const on=S.sel.includes(tr.dataset.id); tr.classList.toggle('cur',on); if(on&&moved&&S.sel.length===1) tr.scrollIntoView({block:'nearest'}); });
+}
+// Enter＝下の行、Shift+Enter＝上の行、↑↓＝同じ列の上下、←→＝文字の端で隣の列。使用システムの候補を選ぶ間（入力の途中）の ↑↓ は、候補の一覧に渡す
+function stepSheetKey(ev){
+  const x=ev.target; if(ev.isComposing||ev.keyCode===229||ev.ctrlKey||ev.metaKey||ev.altKey||!x._put) return;
+  const k=ev.key, all=x.selectionStart===0&&x.selectionEnd===x.value.length, typing=x.dataset.f==='system'&&x.value!==(infoOf(S.nodes.find(n=>n.id===x.dataset.id)).system||''); let r=0, c=0;
+  if(k==='Enter') r=ev.shiftKey?-1:1; else if(k==='ArrowDown'&&!typing) r=1; else if(k==='ArrowUp'&&!typing) r=-1;
+  else if(k==='ArrowRight'&&!ev.shiftKey&&(all||x.selectionStart===x.value.length)) c=1; else if(k==='ArrowLeft'&&!ev.shiftKey&&(all||x.selectionEnd===0)) c=-1; else return;
+  ev.preventDefault(); const tr=x.closest('tr'), col=[...tr.querySelectorAll('input')].indexOf(x)+c, to=r<0?tr.previousElementSibling:r>0?tr.nextElementSibling:tr; x._put();
+  const t=to&&to.querySelectorAll('input')[col]; if(t){ t.focus(); t.select(); } else if(k==='Enter') x.select();
+}
+function stepBars(t){
+  const max=Math.max(...t.lanes.map(l=>l.hours),0);
+  return dom('div',{class:'side si-side'},dom('b',{},'担当別月間時間'),t.lanes.map(l=>dom('div',{class:'si-bar'},dom('div',{},dom('span',{title:l.name},l.name),dom('span',{},+l.hours.toFixed(1)+' 時間')),dom('i',{},dom('i',{style:'width:'+(max?l.hours/max*100:0).toFixed(1)+'%;background:'+l.color})))));
+}
+async function stepExcel(){
+  const t=stepTable(), name=oneLine(exportDiagramName()), h=v=>v==null?null:Math.round(v*100)/100;
+  try{
+    await xlsxSaveTables(outName('工程一覧表','xlsx'),[
+      {name:'工程一覧表',title:(name?name+' ':'')+'工程一覧表',note:'月間時間＝作業時間×月間件数÷60　作成日: '+pdfTodayStr(),
+        cols:[{h:'番号',w:7,num:true},{h:'工程',w:30},{h:'担当',w:18},{h:'作業時間（分）',w:11,num:true,fmt:'#,##0.##'},{h:'月間件数（件）',w:11,num:true,fmt:'#,##0.##'},{h:'月間時間（時間）',w:11,num:true,fmt:'#,##0.0'},{h:'使用システム',w:22},{h:'使用書類',w:22},{h:'備考',w:34}],
+        rows:t.rows.map(r=>[r.no,r.text,r.lane,r.info.min,r.info.count,h(r.hours),r.info.system,r.info.docs||r.docs.join('、'),r.info.note]),foot:[[null,'合計',null,null,null,h(t.hours),null,null,null]]},
+      {name:'担当別月間時間',title:(name?name+' ':'')+'担当別月間時間',cols:[{h:'担当',w:26},{h:'工程数',w:10,num:true},{h:'月間時間（時間）',w:14,num:true,fmt:'#,##0.0'}],rows:t.lanes.map(l=>[l.name,l.steps,h(l.hours)]),foot:[['合計',t.rows.length,h(t.hours)]]}]);
+    hint('工程一覧表を Excel に出力しました');
+  }catch(e){ console.error(e); toast('工程一覧表を Excel に出力できませんでした','ng',saveErrText(e)); }
+}
 // ── 印刷設定の窓 ──
 function openPrintSet(){ uiEl('print-pop').style.display=''; syncPrintPaperUI(); quickSync(); }
 function closePrintSet(){ uiEl('print-pop').style.display='none'; if(S.pbPreview) togglePageBreakPrev(); quickSync(); }
