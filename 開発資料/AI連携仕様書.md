@@ -49,7 +49,7 @@ AI（Claude など）がアプリのすべての機能を使えるようにす�
   未保存の変更（`isDirty()`）があると `force:true` が無い限り断る＝AI がユーザーに確かめてから付ける。
 - シェイプの重ねドロップ置換（`replaceTargetAt`）は命令の配置中は働かない（`_mdmPlacing`）。
 
-### 2.2 命令の一覧（53）
+### 2.2 命令の一覧（@@N）
 
 | 命令 | 内容 | 変更 | 引数 |
 |---|---|---|---|
@@ -58,11 +58,13 @@ AI（Claude など）がアプリのすべての機能を使えるようにす�
 | `catalog.shapes` | 今の図種で置けるシェイプ（表示名・既定の寸法） |  | diagramType |
 | `catalog.props` | シェイプ・線・レーンのプロパティと `ops.apply` の操作のスキーマ |  |  |
 | `doc.get` | 図の中身（描画後の実寸・`compact`・`routes`＝線の経路の点） |  | routes,compact |
-| `doc.new` | 新しい図 | ○ | type,name,orientation,lanes,sample,force |
+| `doc.new` | 新しい図。`template` を渡すと、基本の工程が入った図（v9.2.0） | ○ | type か template,name,orientation,lanes,sample,force |
 | `doc.load` | 状態 JSON で置き換え（インポートと同じ移行処理） | ○ | state,force |
 | `doc.importHtml` | 保存した HTML を取り込む | ○ | html,force |
 | `doc.saveHtml` | 保存する自己完結 HTML を作る |  | name,markSaved |
-| `doc.check` | 作図点検（指摘の一覧。図は変えない。v9.1.0） |  |  |
+| `doc.check` | 作図点検（指摘の一覧。図は変えない。v9.1.0）。指摘には `key`・`ids`・修正案 `fix` が付く。`all` で確認済みの指摘も返す（v9.2.0） |  | all |
+| `doc.fixFindings` | 作図点検の修正案を適用（`doc.check` の `key` で指定。v9.2.0） | ○ | keys |
+| `doc.confirmFindings` | 指摘を確認済みにして、点検の一覧から外す（v9.2.0） | ○ | keys,confirmed |
 | `doc.set` | 名称・向き・デザイン・番号・方眼・印刷の用紙／向き／ページ数・マインドマップの配置 | ○ | name,orientation,style,stepNums,grid,printPaper,printOrient,printFitTall,printFitWide,mindLayout,mindBranch |
 | `ops.apply` | シェイプ・線・レーンの一括操作（2.3） | ○ | ops |
 | `edit.undo` / `edit.redo` | 元に戻す／やり直す | ○ |  |
@@ -80,22 +82,31 @@ AI（Claude など）がアプリのすべての機能を使えるようにす�
 | `flow.next` | 次の工程を作成して接続（位置は自動。スイムレーン図・フローチャート。v9.2.0） | ○ | from,type,text,lane,side,label |
 | `flow.insert` | 接続線の途中に工程を挿入（v9.2.0） | ○ | edge,type,text,x,y |
 | `flow.remove` | 工程を削除して、前後の工程を接続（v9.2.0） | ○ | ids |
+| `flow.steps` | 工程一覧表（工程情報と、担当別の月間時間。v9.2.0） |  |  |
+| `flow.manual` | 業務手順書（図の工程から作成。`format:"docx"` で Word 文書を base64 で返す。v9.2.0） |  | group,items,figure,format,title,work |
+| `flow.routes` | 経路確認（フローチャートの経路・繰り返し・経路にない工程。v9.2.0） |  |  |
 | `layout.auto` | 整列 | ○ |  |
 | `layout.align` | シェイプ揃え（端・中心・等間隔。レーンをまたぐ向きはレーンごと。v9.1.0） | ○ | ids,mode |
 | `layout.gapInsert` / `layout.gapAdjust` | スペース挿入／スペース調整 | ○ | axis,at,size |
 | `layout.stepFlow` / `layout.stepAdd` / `layout.stepRemove` | ステップ図の挿入・＋・－ | ○ | kind／flowId |
 | `org.addSubordinate` / `org.treeLayout` / `org.fitGroups` | 樹状図の部下を足す・整列・部門枠 | ○ | parent |
+| `org.table` / `org.setTable` | 樹状図の一覧の取得／反映（氏名・役職・上司・部門。v9.2.0） | 反映だけ ○ | rows,remove |
 | `gantt.set` | 工程表の期間・目盛り・折り返し・休日・列幅・見出し欄・凡例 | ○ | startDate,endDate,scale,wrap,holidays,colWidth,header,legend |
 | `gantt.addColumn` / `gantt.setCell` | 情報欄の列を足す／書く | ○ | r3Label,r4Label,width／task,col,row,value,label |
+| `gantt.reschedule` | 後続タスクの日程調整（`dryRun` で移動の予定だけを返す。v9.2.0） | ○ | ids,dryRun |
+| `gantt.progress` | 進捗確認（基準日の予定と実績・遅れているタスク・2 週間以内に開始するタスク。v9.2.0） |  | date |
+| `gantt.setPlan` | 当初計画の設定・削除（v9.2.0） | ○ | ids,clear |
+| `mind.tasks` | 対策一覧（課題・担当・期限・優先度。v9.2.0） |  |  |
+| `mind.toGantt` | 対策から工程表を作成（別の図に置き換わる。v9.2.0） | ○ | name,start,items,force |
 | `mind.layout` / `mind.reparent` / `mind.setLevel` / `mind.setAttr` | マインドマップの整列・親の付け替え・表示レベル・属性 | ○ | |
 | `mind.reserveAdd` / `mind.reservePlace` | リザーブに貯める／図へ置く | ○ | text,type／id,parent |
 | `uml.setAbstract` / `uml.setInterface` | UML の抽象・インターフェース | ○ | ids,value |
 | `import.text` | テキストから作図（Mermaid 6 種・アウトライン・CSV→樹状図／ガント・OPML・FreeMind） | ○ | format,text,force |
-| `export.png` / `export.svg` | 書き出し（base64／文字列） |  |  |
+| `export.png` / `export.svg` | 書き出し（base64／文字列）。`route` に経路の番号を渡すと、その経路を強調した画像（フローチャートの PNG だけ。v9.2.0） |  | route（PNG） |
 | `export.excel` | Excel（ガントだけ・base64） |  |  |
 | `export.pdf` | 印刷用の HTML と用紙（PDF にするのは MCP サーバー） |  | scale |
 | `export.mindText` | Markdown／OPML／FreeMind（マインドマップ） |  | format |
-| `view.fit` / `view.zoom` / `view.focus` | 表示（開いている画面向け） |  | level／id |
+| `view.fit` / `view.zoom` / `view.focus` | 表示（開いている画面向け）。`view.fit` の `to` は all・width・selection（v9.2.0） |  | to,ids／level／id |
 
 正確な引数とその説明は `MDM.list()` の `inputSchema`（MCP では `mdm_list_commands`）が正。
 
@@ -114,6 +125,11 @@ AI（Claude など）がアプリのすべての機能を使えるようにす�
 
 - `ref:"名前"` を付けた操作で作った id は、後の操作から `"@名前"` で指せる。
 - 置く位置を省くと、レーンの中央・いちばん下のシェイプの下に置く。使えるプロパティは `catalog.props` の一覧にあるものだけ。
+- v9.2.0 で追加したプロパティ（`props` に渡す。`info` と `plan` は渡した内容に置き換わり、`task` は渡した項目だけが変わる）:
+  - `info`＝工程情報 `{min,count,system,docs,note}`（スイムレーン図の工程）
+  - `dept`＝部門（樹状図。部門枠や部署のノードから読み取れないときだけ）
+  - `task`＝担当・期限・優先度 `{who,due,pri}`（マインドマップの「対策」）
+  - `plan`＝当初計画の日程 `{start,end}`（工程表。全部のタスクに設定するときは `gantt.setPlan`）
 
 ## 3. 「AI連携」ボタン（開いている画面）
 
@@ -203,6 +219,10 @@ AI（Claude など）がアプリのすべての機能を使えるようにす�
    中身は既存の関数を呼ぶだけにする（作り直さない）。選択を使う関数は `mdmWithSel(ids, fn)`。
 2. その機能のボタンの関数名を `MDM_COVERAGE.commands` に（命令にしない操作は `excluded` に理由とともに）。
 3. `node MCPサーバー/test/selftest.js` で網羅チェックを含めて確かめる。
+4. 図のデータに項目を追加したときは、`sanitizeDoc`（もらった図の検査）・`MDM_NODE_PROPS`（命令で使える項目）・`CL_KEYNAME`（反映内容に表示する名前）・
+   本体の `<head>` の AI作図の手引きにも追加する。
+
+試験は、画面に表示しない別のデスクトップで実行される（`MCPサーバー/test/hidden-desktop.js`。`開発資料/運用ルール.txt` の「試験の実行場所」）。
 
 ## 7. 「Claudeに指示する」（アプリの中から Claude に頼む）
 
@@ -219,6 +239,7 @@ MCP が「Claude の側からアプリを使う」のに対し、こちらは「
 - **Claudeメモリ・名寄せ辞書**（`cm…`）: 1 件 1 記録。`{id,t:'rule',text,scope,on,src,at}`（100 件・200 文字）と `{id,t:'word',wrong,right,on,src,at}`（300 件・60 文字）。保存先は、Claude版＝Artifact の `db` の `data/users/<利用者>/`（本人だけが読める。`db` と `user` の宣言が要る。使えなければブラウザの中）、ほか＝IndexedDB `mdm-claude-memory`。名寄せは、送信前に指示と添付資料の文字を 1 回だけ置き換え（`cmFix`）、図に書く文字のために辞書そのものも渡す。
 - **自動登録**（`clLearn`）: 1 回の返答で決まり 2 件・表記 10 件まで。Claude が示した根拠（`quote`）が、人の書いた指示の中に実際にあるときだけ登録する＝添付資料と図の文字からは登録しない。登録する文が指示の原文の一部そのままでないときと、その会話で一度でも資料を添付したときは、自動では登録せず［登録］［登録しない］で確かめる。登録済みと矛盾するときは、登録せずに人が選ぶ。結果の中の［登録を取消］で消せる。
 - **AI点検**（`checkAiRun`）: 作図点検の欄の［Claudeで点検］。指摘の一覧だけを受け取り、命令は実行しない。［Claudeの指摘の修正を指示］は、指摘を添付資料として用意するだけ（送るのは人。Claude が書いた文を、人の指示として扱わないため）。
+- **業務手順書の下書き**（`manualAsk`。v9.2.0）: 窓「業務手順書作成」の［Claude で下書き作成］。対象範囲の工程（番号・工程名・種類・担当・説明・書類・使用システム・判断条件）を Claude に渡し、作業内容の文章だけを受け取る。番号が合わない文と 200 文字を超える文は受け取らない。命令は実行せず、図も変えない。人が入力した文章は置き換えない。
 - **反映**（`clApply`）: 全部の命令を 1 回の Ctrl+Z にまとめる。1 つでも失敗したら全部取り消し、誤りを伝えて 1 回だけ直させる。続きを受け取れなかった答えは反映しない。
 - **反映内容**（`clDiff`）: Claude の言い分でなく、前後の図を比べて作る。「すべて元に戻す」は最後の指示だけ。あとで手で直した所があるときは確かめる。図種が変わっても前の図へ戻せる。
 - **添付資料**: PDF・画像・Word・PowerPoint・Excel・CSV・文字のファイル・このアプリで保存した図。ブラウザの中で読み取る。API には PDF をそのまま、`sample` には文字と各ページの画像で渡す（合計 256KB まで・超えた分は先頭から入るだけ渡し、割合を知らせる）。
