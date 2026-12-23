@@ -363,10 +363,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #dock-grip{position:absolute;left:-3px;top:0;bottom:0;width:6px;cursor:ew-resize;z-index:6}
 #dock-grip:hover{background:rgba(37,99,235,.35)}
 #dock-tabs{display:flex;align-items:stretch;height:38px;border-bottom:1px solid #cbd5e1;flex:none}
-#dock-tabs button{flex:1 1 auto;border:0;border-bottom:3px solid transparent;background:transparent;font:inherit;color:#475569;cursor:pointer;white-space:nowrap;padding:3px 6px 0}
+#dock-tabs button{flex:1 0 auto;border:0;border-bottom:3px solid transparent;background:transparent;font:inherit;color:#475569;cursor:pointer;white-space:nowrap;padding:3px 3px 0}
+#dock-tabs button[data-tab=claude]{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #dock-tabs button:hover{background:#f1f5f9}
 #dock-tabs button.on{color:#1d4ed8;font-weight:700;border-bottom-color:#2563eb}
-#dock-tabs #dock-close{flex:0 0 auto;font-size:11px;font-weight:400;padding:0 9px}
+#dock-tabs #dock-close{flex:0 0 auto;font-size:11px;font-weight:400;padding:0 7px}
 #dock #right-sidebar,#dock #claude-panel{width:auto;border-left:0;flex:1 1 auto}
 #fmt-pane{flex:1;min-height:0;overflow-y:auto;padding:12px}
 #fmt-target{font-weight:700;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
@@ -657,6 +658,40 @@ body.show #canvas-box{--sheet-h:0px!important}
 .st.add{background:#dcfce7;color:#166534}
 .st.upd{background:#dbeafe;color:#1e40af}
 .st.skip{background:#fef3c7;color:#92400e}
+/* 対策一覧（マインドマップ・v9.2.0） */
+.mt-count{margin:14px 0 8px;font-size:11px;color:#64748b}
+.mt-card{margin-bottom:6px;padding:7px 9px 9px;border:1px solid #e2e8f0;border-radius:6px;background:#f8fafc;cursor:pointer}
+.mt-card.cur{border-color:#2563eb;background:#dbeafe}
+.mt-name{display:block;width:100%;box-sizing:border-box;padding:2px 4px;margin-left:-5px;border:1px solid transparent;border-radius:4px;background:transparent;color:#1e293b;font:inherit;font-size:13px;font-weight:700;line-height:1.5;resize:none;overflow:hidden;field-sizing:content}
+.mt-name:hover{border-color:#cbd5e1}
+.mt-name:focus{border-color:#2563eb;background:#fff;outline:none}
+.mt-row{display:flex;gap:6px;margin-top:5px}
+.mt-row .fin{height:26px;padding:0 6px}
+.mt-row span{position:relative;display:block}
+.mt-who{flex:1 1 0;min-width:0}
+.mt-who .fin{padding-right:16px;text-overflow:ellipsis}
+.mt-who::after{content:'▾';position:absolute;right:6px;top:7px;font-size:11px;line-height:1;color:#475569;pointer-events:none}
+.mt-who .fin::-webkit-calendar-picker-indicator{position:absolute;right:0;top:0;width:18px;height:24px;margin:0;padding:0;opacity:0;cursor:pointer}
+.mt-due{flex:0 0 106px}
+.mt-due i{position:absolute;left:7px;top:0;line-height:26px;font-style:normal;pointer-events:none}
+.mt-due:focus-within i{display:none}
+.mt-due:not(:focus-within) .fin::-webkit-datetime-edit{opacity:0}
+.mt-pri{flex:0 0 62px}
+.mt-pri .fin{padding:0 2px}
+.mt-row .no,.mt-row ::placeholder{color:#64748b}
+#dock #task-pane{padding-bottom:0}
+.mt-foot{position:sticky;bottom:0;margin:0 -12px;padding:8px 12px 14px;background:#fff}
+.mt-foot .fb{display:flex;width:100%;box-sizing:border-box}
+.mt-foot .pri{min-height:34px;margin-bottom:6px}
+.mt-plan .top{display:flex;align-items:center;gap:8px;margin:10px 0}
+.mt-plan .top .fin{width:280px}
+.mt-plan input[type=date].fin{width:122px;flex:none}
+.mt-plan .scr{max-height:min(380px,46vh);overflow:auto;border:1px solid #e2e8f0;border-radius:6px}
+.mt-plan .sub{margin-top:4px;color:#475569}
+.mt-plan .gridt{width:100%}
+.mt-plan td:nth-child(3){min-width:60px}
+.mt-plan .ng{border-color:#dc2626;background:#fef2f2}
+.mt-plan .msg{min-height:20px;margin-top:8px;color:#b91c1c}
 /* 図の上に重ねる帯・窓（v9.2.0） */
 .dlg{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.45)}
 .dlg-box{display:flex;flex-direction:column;max-width:calc(100vw - 48px);max-height:calc(100vh - 48px);background:#fff;border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,.28);font-size:13px;color:#1e293b}
@@ -1891,9 +1926,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <div id="dock-tabs">
       <button type="button" data-tab="info" onclick="uiDock('info')">工程情報</button>
       <button type="button" data-tab="task" onclick="uiDock('task')">対策一覧</button>
-      <button type="button" data-tab="fmt" onclick="uiDock('fmt')">書式</button>
-      <button type="button" data-tab="claude" onclick="uiDock('claude')">Claudeに指示する</button>
       <button type="button" data-tab="reserve" onclick="uiDock('reserve')">リザーブ</button>
+      <button type="button" data-tab="fmt" onclick="uiDock('fmt')">書式</button>
+      <button type="button" data-tab="claude" title="Claudeに指示する" onclick="uiDock('claude')">Claudeに指示する</button>
       <button type="button" id="dock-close" onclick="uiDock('')">閉じる</button>
     </div>
     <div id="fmt-pane" style="display:none">
@@ -20044,6 +20079,7 @@ const MDM_NODE_PROPS={
   confidence:'マインドマップ: high / mid / low', effort:'マインドマップ: high / mid / low', collapsed:'マインドマップ: 折り畳み', branchIdx:'マインドマップ: 枝の色の番号',
   abstract:'UML: 抽象クラス', lifelineId:'シーケンス: 活性区間が乗るライフライン', suspensions:'シーケンス: 活性区間の中断',
   info:'工程情報（スイムレーン図の工程）{min:作業時間（分／件）, count:処理件数（件／月）, system:"使用システム", docs:"使用書類", note:"備考"}。渡した内容に置き換える（一部だけ変える時も、残す項目を含めて渡す）。null で消す',
+  task:'マインドマップの「対策」: 担当・期限・優先度 {who:"総務課",due:"YYYY-MM-DD",pri:"high / mid / low"}（渡した項目だけが変わる。空の文字で消す）',
   dept:'樹状図: 部門（部門枠・部署のノード・役職から読み取れない時に指定）', orgWrap:'樹状図: 部門枠が囲む上司の id', orgStack:'樹状図: 部下を縦に積む', busPos:'樹状図: 枝分かれ線の位置', parentId:'親の id（旧データ）',
   manualW:'手で決めた幅（数値）', manualH:'手で決めた高さ（数値）', manualCrossMin:'手で決めた交差軸の大きさ（旧データ）'
 };
@@ -20062,7 +20098,7 @@ function mdmMergeProps(obj,props,allowed,kind){
   for(const [k,v] of Object.entries(props)){
     if(k==='id'||k==='type'||k==='from'||k==='to') throw mdmErr(kind+'の '+k+' は props では変えられません');
     if(!allowed[k]) throw mdmErr(kind+'に知らないプロパティ '+k+'（使えるものは catalog.props で確かめてください）');
-    if(v===null) delete obj[k]; else obj[k]=mdmClone(v);
+    if(v===null) delete obj[k]; else if(k==='task'){ const t=mindTaskMerge(obj,v); if(t) obj.task=t; else delete obj.task; } else obj[k]=mdmClone(v);
   }
 }
 function mdmAllowedTypes(){
@@ -21045,7 +21081,7 @@ async function clApply(cmds){
 // 前後の図を比べて「反映内容」を作る
 const CL_KEYNAME={text:'文字',note:'説明',sections:'区画',color:'色',stroke:'色',lid:'レーン',fromLid:'レーン',toLid:'レーン',w:'大きさ',h:'大きさ',thick:'大きさ',crossW:'大きさ',type:'種類',dashed:'点線',
   fontSize:'文字の大きさ',noteFontSize:'文字の大きさ',textAlign:'文字の揃え',noteAlign:'文字の揃え',startDate:'開始日',endDate:'終了日',date:'日付',progress:'進捗',plan:'当初計画',phaseId:'フェーズ',row:'並び順',assignee:'担当',desc:'概要',
-  cells:'追加列の本文',groupId:'グループ化',parentId:'親',label:'文字',fromLabel:'始点側の文字',toLabel:'終点側の文字',from:'始点',to:'終点',name:'名前',bg:'色',hd:'色',status:'状態',importance:'重要度',confidence:'確度',effort:'工数',cuts:'切り欠き'};
+  cells:'追加列の本文',groupId:'グループ化',parentId:'親',label:'文字',fromLabel:'始点側の文字',toLabel:'終点側の文字',from:'始点',to:'終点',name:'名前',bg:'色',hd:'色',status:'状態',importance:'重要度',confidence:'確度',effort:'工数',cuts:'切り欠き',dept:'部門',task:'担当・期限・優先度'};
 const CL_GEO=new Set(['x','y','mainPos','crossX','cx','cy']), CL_AUTO=new Set(['manualW','manualH','manualCrossMin','flowId','flowKind','branchIdx']);
 function clDiff(a,b,replaced){
   const out=[];
@@ -22101,7 +22137,14 @@ function markPaint(g,all,k){
   });
 }
 // 図の下の欄。SHEETS に {name,ok(),draw(head,body)} を登録し、sheetOpen(id) で開く
-const SHEETS={}; let _sheet='', _sheetHi=null, _sheetHold=false;   // _sheetHold＝欄の中を押している間は描き直さない（入力を確定した直後のボタンのクリックを失わないため）
+const SHEETS={}; let _sheet='', _sheetHi=null;
+// 欄の中を押している間は描き直さない（入力を確定した直後に、ボタンのクリックを失わないため）。選択欄は、離した時のイベントが届かないため除く
+let _paneHold=false;
+function paneHoldInit(){
+  const off=()=>{ if(_paneHold) setTimeout(()=>{ _paneHold=false; uiAfterRender(); },0); };
+  ['sheet','task-pane'].forEach(id=>uiEl(id).addEventListener('pointerdown',ev=>{ _paneHold=ev.target.tagName!=='SELECT'; },true));
+  window.addEventListener('pointerup',off,true); window.addEventListener('pointercancel',off,true); window.addEventListener('pointermove',ev=>{ if(!ev.buttons) off(); },true);
+}
 const sheetShown=id=>_sheet===id;
 function sheetOpen(id){ if(!SHEETS[id]||!SHEETS[id].ok()) return; _sheet=id; _sheetHi=null; uiEl('sheet').style.display=''; sheetSize(ui.sheetH); sheetDraw(); afterPaneToggle(); }
 function sheetClose(){ if(!_sheet) return; _sheet=''; uiEl('sheet').style.display='none'; uiEl('sheet-head').textContent=''; uiEl('sheet-body').textContent=''; uiEl('canvas-box').style.setProperty('--sheet-h','0px'); afterPaneToggle(); }
@@ -22110,10 +22153,9 @@ function sheetDraw(){
   const d=SHEETS[_sheet], hd=uiEl('sheet-head'), bd=uiEl('sheet-body'); if(!d) return; _sheetHi=S.hist[S.hi];
   redrawKeeping(bd,()=>{ hd.textContent=''; bd.textContent=''; const tools=dom('span',{style:'display:contents'}); hd.append(dom('b',{},d.name),tools,dom('button',{class:'lk',onclick:sheetClose},'閉じる')); d.draw(tools,bd); });
 }
-uiFollowers.push(()=>{ if(!_sheet||_sheetHold) return; if(!SHEETS[_sheet].ok()) sheetClose(); else if(_sheetHi!==S.hist[S.hi]) sheetDraw(); else if(SHEETS[_sheet].select) SHEETS[_sheet].select(); });
+uiFollowers.push(()=>{ if(!_sheet||_paneHold) return; if(!SHEETS[_sheet].ok()) sheetClose(); else if(_sheetHi!==S.hist[S.hi]) sheetDraw(); else if(SHEETS[_sheet].select) SHEETS[_sheet].select(); });
 function sheetInit(){
-  const g=uiEl('sheet-grip'), off=()=>{ if(_sheetHold) setTimeout(()=>{ _sheetHold=false; uiAfterRender(); },0); };
-  uiEl('sheet').addEventListener('pointerdown',ev=>{ _sheetHold=ev.target.tagName!=='SELECT'; },true); window.addEventListener('pointerup',off,true); window.addEventListener('pointercancel',off,true);
+  const g=uiEl('sheet-grip'); paneHoldInit();
   g.addEventListener('pointerdown',ev=>{ if(ev.button!==0) return; ev.preventDefault(); g.setPointerCapture(ev.pointerId); const y0=ev.clientY, h0=ui.sheetH;
     const mv=x=>sheetSize(h0+y0-x.clientY), up=()=>{ g.removeEventListener('pointermove',mv); g.removeEventListener('pointerup',up); g.removeEventListener('pointercancel',up); afterPaneToggle(); uiSave(); };
     g.addEventListener('pointermove',mv); g.addEventListener('pointerup',up); g.addEventListener('pointercancel',up); });
@@ -23847,10 +23889,10 @@ function revealNode(n){ const w=uiEl('canvas-wrap'), z=zoomLevel, x=n.x*z-w.scro
 // 欄の入力欄のキー操作を、図の操作（Delete・Enter・Tab など）に渡さない。入力の途中でない Ctrl+Z・Ctrl+Y は、図の操作として受ける
 function fieldKeys(box,on){
   box.addEventListener('keydown',ev=>{
-    const x=ev.target, c=ev.ctrlKey||ev.metaKey, k=ev.key.toLowerCase(); if(ev.isComposing||ev.keyCode===229||c&&'sfk'.includes(k)) return;
+    const x=ev.target, c=ev.ctrlKey||ev.metaKey, k=ev.key.toLowerCase(), txt=x.tagName==='INPUT'||x.tagName==='TEXTAREA'; if(ev.isComposing||ev.keyCode===229||c&&'sfk'.includes(k)) return;
     ev.stopPropagation();
-    if(c&&(k==='z'||k==='y')&&(x.tagName!=='INPUT'||x.value===x.defaultValue)){ ev.preventDefault(); if(k==='y'||ev.shiftKey) redo(); else undo(); return; }
-    if(x.tagName==='INPUT'&&k==='escape'){ ev.preventDefault(); x.value=x.defaultValue; _orgDraft=null; x.select(); return; }
+    if(c&&(k==='z'||k==='y')&&(!txt||x.value===x.defaultValue)){ ev.preventDefault(); if(k==='y'||ev.shiftKey) redo(); else undo(); return; }
+    if(txt&&k==='escape'){ ev.preventDefault(); x.value=x.defaultValue; _orgDraft=null; x.select(); return; }
     if(on) on(ev,x,k);
   });
 }
@@ -24092,6 +24134,168 @@ function templateSchedule(t){
   t.deps.forEach(([a,b])=>mdmOp({op:'edge.add',from:'@t'+a,to:'@t'+b,depType:'FS'}));
   const d=ganttParseDate(end); MDM_CMDS.get('gantt.set').run({scale:'week',endDate:ganttFmtDate(new Date(d.getFullYear(),d.getMonth()+1,0)),...(t.rows?{header:{rows:t.rows.map(label=>({label,value:''}))}}:{})});
 }
+// ── v9.2.0: 対策一覧・工程表作成（マインドマップ）──
+//   対策（mind_action）の担当・期限・優先度は n.task＝{who,due,pri} に持つ（図の見え方は変えない）。
+//   課題＝親をたどって最初にある「問題」。ない時は中心トピック
+const MIND_PRI={high:'高',mid:'中',low:'低'}, MIND_PRI_KEYS=['high','mid','low'], MIND_NO_DUE_DAYS=14, MIND_PLAN_MAX_DAYS=3660;
+function mindTaskDate(v){ const s=_normDate(v); return s&&s>='1900'&&ganttFmtDate(ganttParseDate(s))===s?s:''; }
+function mindTaskOf(n){ const t=n.task&&typeof n.task==='object'?n.task:{}; return {who:typeof t.who==='string'?t.who:'',due:mindTaskDate(t.due),pri:MIND_PRI_KEYS.includes(t.pri)?t.pri:''}; }
+function mindTaskMerge(n,v){   // 渡された項目だけを変えた担当・期限・優先度を返す。すべて空なら null
+  if(n.type!=='mind_action') throw mdmErr('担当・期限・優先度は、「対策」のシェイプにだけ設定できます');
+  if(typeof v!=='object'||Array.isArray(v)) throw mdmErr('task は {who,due,pri} の形で指定してください');
+  const t=mindTaskOf(n);
+  Object.entries(v).forEach(([k,x])=>{
+    const s=x==null?'':String(x).trim();
+    if(!Object.hasOwn(t,k)) throw mdmErr('task に指定できる項目は who・due・pri です: '+k);
+    if(k==='due'&&s&&!mindTaskDate(s)) throw mdmErr('期限は YYYY-MM-DD の形で指定してください: '+s);
+    if(k==='pri'&&s&&!MIND_PRI_KEYS.includes(s)) throw mdmErr('優先度は high・mid・low のどれかで指定してください: '+s);
+    t[k]=k==='due'?mindTaskDate(s):s;
+  });
+  Object.keys(t).forEach(k=>{ if(!t[k]) delete t[k]; });
+  return Object.keys(t).length?t:null;
+}
+const mindTaskLine=s=>String(s||'').replace(/([!-~])\s*\n\s*(?=[!-~])/g,'$1 ').replace(/\s*\n\s*/g,'').trim();
+// 対策を優先度の高い順に返す（同じ優先度の中は、中心トピックから枝をたどった順番）。1 件＝{id,n,name,issue,who,due,pri,no}
+function mindTaskRows(){
+  const by=new Map(S.nodes.map(n=>[n.id,n])), kids=new Map(), child=new Set(), seen=new Set(), out=[], root=mindRoot()||null;
+  S.edges.forEach(d=>{ if(!by.has(d.from)||!by.has(d.to)) return; child.add(d.to); if(!kids.has(d.from)) kids.set(d.from,[]); kids.get(d.from).push(d.to); });
+  const visit=(id,issue)=>{
+    const n=by.get(id); if(seen.has(id)||!isMindShape(n.type)) return; seen.add(id);
+    if(n.type==='mind_action') out.push({id,n,name:mindTaskLine(n.text)||'（名称なし）',issue,...mindTaskOf(n),no:out.length});
+    (kids.get(id)||[]).forEach(k=>visit(k,n.type==='mind_topic'?n:issue));
+  };
+  if(root) visit(root.id,root); S.nodes.forEach(n=>{ if(!child.has(n.id)) visit(n.id,root); }); S.nodes.forEach(n=>visit(n.id,root));
+  return out.sort((a,b)=>mindPriNo(a)-mindPriNo(b)||a.no-b.no);
+}
+const mindPriNo=r=>r.pri?MIND_PRI_KEYS.indexOf(r.pri):3, mindIssueName=r=>r.issue?mindTaskLine(r.issue.text)||'（名称なし）':'（名称なし）';
+const mindTaskOut=r=>({id:r.id,issueId:r.issue?r.issue.id:null,issue:mindIssueName(r),name:r.name,who:r.who,due:r.due,pri:r.pri});
+// ── 工程表の案 ──
+const mindToday=()=>ganttFmtDate(new Date());
+function mindPlanName(){ const s=uiEl('diagram-name').value.trim()||mindTaskLine((mindRoot()||{}).text); return s.endsWith('工程表')?s:s+'工程表'; }
+// 開始日＝共通の開始日（期限がそれより前なら期限）。終了日＝期限。期限がない時は、開始日から 2 週間
+function mindPlanDates(r,start,x){
+  const s=x&&x.start||(r.due&&r.due<start?r.due:start), e=x&&x.end||(!r.due?ganttFmtDate(ganttAddUnit(s,MIND_NO_DUE_DAYS-1,'day')):r.due<s?s:r.due);
+  return {start:s,end:e,note:!r.due?(x&&x.end?'期限なし':'期限なし（終了日は開始日から 2 週間）'):r.due<start&&!(x&&x.start)?'期限が開始日より前':''};
+}
+// フェーズは開始日の早い順（同じ日なら終了日の早い順）。中のタスクも同様で、日付が同じなら優先度の高い順
+function mindPlan(start,items){
+  const by=new Map((items||[]).map(x=>[x.id,x])), min=(a,b)=>a<b?a:b, ph=new Map(), cmp=(a,b)=>a.start<b.start?-1:a.start>b.start?1:a.end<b.end?-1:a.end>b.end?1:0;
+  const plan=mindTaskRows().map((r,i)=>({r,i,...mindPlanDates(r,start,by.get(r.id))}));
+  plan.forEach(p=>{ const k=p.r.issue, g=ph.get(k); if(!g) ph.set(k,{start:p.start,end:p.end,no:p.r.no}); else { g.start=min(g.start,p.start); g.end=min(g.end,p.end); g.no=Math.min(g.no,p.r.no); } });
+  return plan.sort((a,b)=>{ const x=ph.get(a.r.issue), y=ph.get(b.r.issue); return x!==y?cmp(x,y)||x.no-y.no:cmp(a,b)||a.i-b.i; });
+}
+function mindPlanError(plan){   // 作成できない案なら {id,k,msg}
+  for(const p of plan){ if(!p.start||!p.end) return {id:p.r.id,k:p.start?'end':'start',msg:'「'+p.r.name+'」の開始日と終了日を入力してください'}; if(p.end<p.start) return {id:p.r.id,k:'end',msg:'「'+p.r.name+'」の終了日が、開始日より前です'}; }
+  const [a,b]=mindPlanRange(plan); return ganttDiffUnit(a,b,'day')>MIND_PLAN_MAX_DAYS?{id:plan.find(p=>p.end===b).r.id,k:'end',msg:'工程表の期間は、10 年以内で指定してください'}:null;
+}
+const mindPlanRange=plan=>[plan.map(p=>p.start).sort()[0],plan.map(p=>p.end).sort().at(-1)];
+function mindPlanBuild(name,plan){   // 今の図を、工程表に置き換える。元のファイルには上書きしない（docId と上書き先を空にする）
+  const [from,to]=mindPlanRange(plan), days=ganttDiffUnit(from,to,'day'), ph=new Map();
+  doSelectDiagramType('gantt'); S.nodes=[]; S.edges=[];
+  plan.forEach((p,i)=>{
+    if(!ph.has(p.r.issue)){ const f={id:uid(),type:'gantt_summary',text:mindIssueName(p.r),color:ganttNextPhaseColor()}; S.nodes.push(f); ph.set(p.r.issue,f.id); }
+    const t={id:uid(),type:'gantt_task',text:p.r.name,startDate:p.start,endDate:p.end,row:i,progress:0,phaseId:ph.get(p.r.issue)}; if(p.r.who) t.assignee=p.r.who; S.nodes.push(t);
+  });
+  ganttSyncAllTaskColors(); Object.assign(S.gantt,{startDate:from,endDate:to}); S.gantt.header.collapsed=true;
+  S.docId=null; fileHandle=null; fileHandleTried=true; host.path=''; S_diagramName=name; uiEl('diagram-name').value=name; setTabTitleFromFilename(name);
+  ganttSetScale(days<=35?'day':days<=210?'week':'month');   // 目盛りの日付が重ならない範囲で、細かい方にする
+  render(); ganttFit(); snapAsFirst();   // ganttFit は、全期間が見える列幅にし、表示位置を先頭に戻す
+}
+mdmDef('mind.tasks',{title:'対策一覧（マインドマップ）',description:'マインドマップの「対策」を、課題・名称・担当（who）・期限（due）・優先度（pri＝high / mid / low）の一覧で、優先度の高い順に返します。設定は ops.apply の node.update で props:{task:{who,due,pri}} を渡します。',
+  run:()=>{ mdmNeed('mindmap'); const rows=mindTaskRows(); return {count:rows.length,tasks:rows.map(mindTaskOut)}; }});
+mdmDef('mind.toGantt',{title:'対策から工程表を作成（マインドマップ）',description:'課題をフェーズ、対策をタスクにした工程表（ガント）を、別の図として作成します。今の図は置き換わり、元のファイルには上書きしません（保存する時は、元のファイルと別の保存先を指定）。終了日は期限です。start は共通の開始日（省くと今日）、items は対策ごとの日付の指定です。期限のない対策は、開始日から 2 週間にします。開いている画面に保存していない変更があるときは force:true が必要です。',
+  mutates:true,params:mdmP({name:_mS('工程表の図の名称（省くと、今の図の名称＋「工程表」）'),start:_mS('共通の開始日 YYYY-MM-DD'),items:_mA('対策ごとの日付 {id, start, end}',{type:'object'}),force:_mB('保存していない変更を捨ててよい')}),
+  run:a=>{
+    mdmNeed('mindmap'); const day=(v,w)=>{ if(v==null||v==='') return ''; const s=mindTaskDate(v); if(!s) throw mdmErr(w+'は YYYY-MM-DD の形で指定してください: '+v); return s; };
+    const start=day(a.start,'開始日')||mindToday(), items=(a.items||[]).map(x=>{ const n=mdmNode(x.id); if(n.type!=='mind_action') throw mdmErr('対策ではありません: '+x.id); return {id:n.id,start:day(x.start,'開始日'),end:day(x.end,'終了日')}; });
+    const plan=mindPlan(start,items), ng=plan.length?mindPlanError(plan):{msg:'対策がないため、工程表を作成できません'}; if(ng) throw mdmErr(ng.msg);
+    mdmGuardReplace(a,'工程表を作成'); const name=String(a.name||'').trim()||mindPlanName(); mindPlanBuild(name,plan);
+    return {diagramType:'gantt',name,phases:S.nodes.filter(n=>n.type==='gantt_summary').map(n=>({id:n.id,name:n.text})),tasks:S.nodes.filter(n=>n.type==='gantt_task').map((n,i)=>({id:n.id,name:n.text,start:n.startDate,end:n.endDate,who:n.assignee||'',note:plan[i].note}))};
+  }});
+// ── 画面（右側の欄）──
+let _taskHi=null, _taskSel='', _taskOrder=null, _taskDraw=false, _taskOn=false;
+function mindDueText(v){ if(!v) return '期限'; const d=ganttParseDate(v), near=Math.abs(ganttDiffUnit(mindToday(),v,'day'))<330; return near?(d.getMonth()+1)+'月'+d.getDate()+'日':v.replace(/-0?/g,'/'); }   // 年を省くのは、どの年か分かる範囲だけ
+function mindTaskCard(r){
+  const f=(tag,k,v,label,more,...kids)=>{ const x=dom(tag,{class:'fin',value:v,'aria-label':label,...more,dataset:{k:k+':'+r.id}},...kids); if(tag!=='select') x.defaultValue=v; return x; };
+  const pri=f('select','pri',null,'優先度',{class:'fin'+(r.pri?'':' no')},dom('option',{value:''},'優先度'),MIND_PRI_KEYS.map(k=>dom('option',{value:k},MIND_PRI[k]))); pri.value=r.pri;
+  return dom('div',{class:'mt-card',role:'group','aria-label':r.name,dataset:{id:r.id}},f('textarea','name',r.n.text||'','名称',{class:'mt-name',rows:'1',spellcheck:'false'}),
+    dom('div',{class:'mt-row'},dom('span',{class:'mt-who'},f('input','who',r.who,'担当',{type:'text',list:'mt-who-list',placeholder:'担当',autocomplete:'off',spellcheck:'false',title:r.who||'担当'})),
+      dom('span',{class:'mt-due',title:r.due?'期限 '+r.due.replace(/-0?/g,'/'):'期限'},dom('i',{class:r.due?'':'no'},mindDueText(r.due)),f('input','due',r.due,'期限',{type:'date',max:'9999-12-31'})),dom('span',{class:'mt-pri'},pri)));
+}
+function mindTaskDraw(){
+  const box=uiEl('task-pane'), rows=mindTaskRows(), at=new Map((_taskOrder||[]).map((id,i)=>[id,i])); if(!_taskOn) mindTaskInit(box);
+  if(_taskOrder&&box.contains(document.activeElement)) rows.sort((a,b)=>(at.has(a.id)?at.get(a.id):1e6)-(at.has(b.id)?at.get(b.id):1e6));   // 入力している間は並べ替えない
+  _taskOrder=rows.map(r=>r.id); _taskHi=S.hist[S.hi]; _taskDraw=true;
+  try{ redrawKeeping(box,()=>{
+    box.textContent=''; const off=!rows.length;
+    box.append(dom('div',{class:'mt-count'},'対策 '+rows.length+' 件'),dom('datalist',{id:'mt-who-list'},[...new Set(rows.map(r=>r.who).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja')).map(v=>dom('option',{value:v}))),
+      off?dom('div',{class:'empty'},'対策がありません。「対策」のシェイプを図に配置すると、ここに表示します。'):dom('div',{},rows.map(mindTaskCard)),
+      dom('div',{class:'mt-foot'},dom('button',{class:'fb pri',disabled:off,onclick:mindTaskPlanOpen},'工程表を作成'),dom('button',{class:'fb',disabled:off,onclick:mindTaskXlsx},'対策一覧を Excel 出力')));
+    if(!CSS.supports('field-sizing','content')) box.querySelectorAll('.mt-name').forEach(x=>{ x.style.height=x.scrollHeight+2+'px'; });
+  }); } finally{ _taskDraw=false; }
+  mindTaskSelect();
+}
+function mindTaskSelect(){
+  const box=uiEl('task-pane'), set=new Set(S.sel); let first=null; box.querySelectorAll('.mt-card').forEach(c=>{ const on=set.has(c.dataset.id); c.classList.toggle('cur',on); if(on&&!first) first=c; });
+  const id=S.sel.join(); if(id===_taskSel) return; _taskSel=id; if(!first) return;   // 図で選択した時は、そのカードが見える位置まで送る
+  const b=box.getBoundingClientRect(), c=first.getBoundingClientRect(), low=b.bottom-box.querySelector('.mt-foot').offsetHeight; if(c.top<b.top) box.scrollTop-=b.top-c.top+8; else if(c.bottom>low) box.scrollTop+=c.bottom-low+8;
+}
+function mindTaskPick(id){
+  const n=S.nodes.find(x=>x.id===id); if(!n||S.sel.length===1&&S.sel[0]===id) return; if(mindHiddenSet().has(id)){ mindJumpTo(id); return; }   // 折り畳んだ枝の中は、開いて表示する
+  S.sel=[id]; _taskSel=id; render(); revealNode(n);
+}
+async function mindTaskCommit(x){
+  const i=x.dataset.k.indexOf(':'), k=x.dataset.k.slice(0,i), id=x.dataset.k.slice(i+1), bad=x.type==='date'&&x.validity.badInput; delete x.dataset.typed;
+  if(bad) hint('期限は、年月日をすべて入力してください'); else if(x.tagName==='SELECT'||x.value!==x.defaultValue){
+    if(x.tagName!=='SELECT') x.defaultValue=x.value;
+    await uiRun('ops.apply',{ops:[{op:'node.update',id,...(k==='name'?{text:x.value}:{props:{task:{[k]:x.value}}})}]}); if(_taskHi!==S.hist[S.hi]) return;
+  } else return;
+  _taskHi=null; uiAfterRender();   // 図が変わらない時（入力の誤り）は、欄を元の値に戻す
+}
+function mindTaskInit(box){
+  _taskOn=true; const card=x=>x.closest&&x.closest('.mt-card');
+  box.addEventListener('click',ev=>{ const c=card(ev.target); if(c) mindTaskPick(c.dataset.id); });
+  box.addEventListener('focusin',ev=>{ const c=card(ev.target); if(c&&!_taskDraw) mindTaskPick(c.dataset.id); });
+  // 日付の欄は、数字を 1 つ押すたびに change が出る（年の入力の途中も含む）。キーで入力した時は、欄を出る時か Enter で確定する
+  box.addEventListener('change',ev=>{ if(!ev.target.dataset.typed) mindTaskCommit(ev.target); });
+  box.addEventListener('focusout',ev=>{ if(_taskDraw) return; if(ev.target.dataset.typed) mindTaskCommit(ev.target); if(!box.contains(ev.relatedTarget)){ _taskHi=null; uiAfterRender(); } });   // 欄を出たら、優先度の順に並べ直す
+  fieldKeys(box,(ev,x,k)=>{
+    if(x.type==='date'&&!['tab','enter','shift','control','alt'].includes(k)){ x.dataset.typed='1'; return; }
+    if(k!=='enter'||x.tagName==='BUTTON'||x.tagName==='SELECT') return;
+    if(x.tagName==='TEXTAREA'&&(ev.shiftKey||ev.altKey)){ if(ev.altKey){ ev.preventDefault(); x.setRangeText('\n',x.selectionStart,x.selectionEnd,'end'); } return; }
+    ev.preventDefault(); mindTaskCommit(x);
+  });
+}
+uiFollowers.push(()=>{ if(!dockShown('task')||S.diagramType!=='mindmap'){ _taskHi=null; _taskOrder=null; return; } if(_paneHold) return; if(_taskHi===null||_taskHi!==S.hist[S.hi]) mindTaskDraw(); else mindTaskSelect(); });
+async function mindTaskXlsx(){
+  const rows=mindTaskRows(), day=v=>v?Math.round((Date.UTC(...v.split('-').map((x,i)=>i===1?x-1:+x))-Date.UTC(1899,11,30))/864e5):''; if(!rows.length){ hint('対策がないため、出力できません'); return; }
+  await xlsxSaveTables(outName('対策一覧','xlsx'),[{name:'対策一覧',title:(uiEl('diagram-name').value.trim()||mindTaskLine((mindRoot()||{}).text))+' 対策一覧',note:'作成日 '+mindToday().replace(/-0?/g,'/')+'　対策 '+rows.length+' 件',
+    cols:[{h:'課題',w:30},{h:'対策',w:36},{h:'担当',w:18},{h:'期限',w:13,num:true,fmt:'yyyy/m/d'},{h:'優先度',w:9}],rows:rows.map(r=>[mindIssueName(r),r.name,r.who,day(r.due),MIND_PRI[r.pri]||''])}]);
+}
+// ── 工程表を作成する窓 ──
+function mindTaskPlanOpen(){
+  if(S.diagramType!=='mindmap') return; const plan=mindPlan(mindToday()); if(!plan.length){ hint('対策がないため、工程表を作成できません'); return; }
+  const name=dom('input',{type:'text',class:'fin',value:mindPlanName(),'aria-label':'図の名称'}), base=dom('input',{type:'date',class:'fin',value:mindToday(),'aria-label':'開始日',max:'9999-12-31'}), msg=dom('div',{class:'msg',role:'alert'});
+  const date=(p,k,label)=>dom('input',{type:'date',class:'fin',value:p[k],max:'9999-12-31','aria-label':p.r.name+'の'+label}); plan.forEach(p=>{ p.fix={}; p.x={start:date(p,'start','開始日'),end:date(p,'end','終了日')}; p.note=dom('td',{},p.note); });
+  const sync=()=>{ const s=mindTaskDate(base.value); if(!s) return; plan.forEach(p=>{ const v=mindPlanDates(p.r,s,p.fix); ['start','end'].forEach(k=>{ if(!p.fix[k]) p.x[k].value=v[k]; }); p.note.textContent=v.note; }); };
+  base.addEventListener('input',sync); plan.forEach(p=>['start','end'].forEach(k=>p.x[k].addEventListener('input',()=>{ const v=mindTaskDate(p.x[k].value); if(v){ p.fix[k]=v; sync(); } })));
+  const body=dom('div',{class:'mt-plan'},dom('div',{},'課題をフェーズ、対策をタスクにした工程表を、別の図として作成します。終了日は期限です。日付は、対策ごとに変更できます。'),dom('div',{class:'sub'},'作成後は、「元に戻す」（Ctrl+Z）を押しても、マインドマップには戻りません。'),
+    dom('div',{class:'top'},'図の名称',name,dom('span',{style:'margin-left:12px'},'開始日'),base),
+    dom('div',{class:'scr'},dom('table',{class:'gridt'},dom('thead',{},dom('tr',{},['課題','対策','担当','開始日','終了日','備考'].map(h=>dom('th',{},h)))),
+      dom('tbody',{},plan.map(p=>dom('tr',{},dom('td',{},mindIssueName(p.r)),dom('td',{},p.r.name),dom('td',{},p.r.who||'－'),dom('td',{},p.x.start),dom('td',{},p.x.end),p.note))))),msg);
+  const run=()=>{
+    const list=plan.map(p=>({r:p.r,start:mindTaskDate(p.x.start.value),end:mindTaskDate(p.x.end.value)})), ng=name.value.trim()?mindPlanError(list):{msg:'図の名称を入力してください',x:name};
+    body.querySelectorAll('.ng').forEach(x=>x.classList.remove('ng')); msg.textContent=ng?ng.msg:''; if(ng){ const x=ng.x||plan.find(p=>p.r.id===ng.id).x[ng.k]; x.classList.add('ng'); x.focus(); return false; }
+    mindPlanMake({name:name.value.trim(),items:list.map(p=>({id:p.r.id,start:p.start,end:p.end}))},()=>d.close()); return false;
+  };
+  const d=dlgOpen({id:'mind-plan',title:'工程表を作成',w:900,body,footLeft:'対策 '+plan.length+' 件',buttons:[{label:'工程表を作成',pri:true,run},{label:'キャンセル'}]});
+}
+function mindPlanMake(a,done){   // 保存していない変更がある時は、保存するかを確かめてから作成する
+  if(document.activeElement) document.activeElement.blur();   // Esc などのキーを、上に重なる確認の窓の下で受けないようにする
+  guardDiscard('工程表を、別の図として作成します。保存しない場合、マインドマップの変更は失われます。',async()=>{
+    const r=await uiRun('mind.toGantt',a); if(!r.ok) return; done(); hint('工程表を作成しました（フェーズ '+r.result.phases.length+' 件・タスク '+r.result.tasks.length+' 件）。上書き保存（Ctrl+S）を押すと、新しいファイルに保存します');
+  });
+}
 // ── 印刷設定の窓 ──
 function openPrintSet(){ uiEl('print-pop').style.display=''; syncPrintPaperUI(); quickSync(); }
 function closePrintSet(){ uiEl('print-pop').style.display='none'; if(S.pbPreview) togglePageBreakPrev(); quickSync(); }
@@ -24111,7 +24315,7 @@ function cmdItems(){
     const c=b.cloneNode(true); c.querySelectorAll('kbd,.ai-state').forEach(k=>k.remove()); const t=b.getAttribute('aria-label')||c.textContent.replace(/\s+/g,' ').trim();
     if(!ok(b)||/▾\s*$/.test(t)||t.length<2) return; add(t,area(b),()=>{ show(b); b.click(); },b.title); });
   document.querySelectorAll('#oc-tools .osplit').forEach(o=>{ const b=o.querySelector('.od')||o; if(S.sel.length) add((o.title||o.getAttribute('aria-label')||'').split('（')[0],'書式',()=>{ show(o); b.click(); },'色'); });
-  if(S.diagramType==='mindmap') add('リザーブの欄を表示','画面',()=>uiDock('reserve'));
+  if(S.diagramType==='mindmap'){ add('リザーブの欄を表示','画面',()=>uiDock('reserve')); add('対策一覧を表示','画面',()=>uiDock('task'),'担当 期限 優先度'); add('工程表を作成','対策一覧',mindTaskPlanOpen,'ガントチャート 変換'); add('対策一覧を Excel 出力','対策一覧',mindTaskXlsx); }
   document.querySelectorAll('#palette .ps').forEach(b=>add(b.textContent.trim()+'を配置','シェイプ',()=>{ uiPane('shape',true); b.click(); }));
   document.querySelectorAll('#print-pop input[aria-label],#print-pop select[aria-label],#fmt-pane input[aria-label]').forEach(i=>add(i.getAttribute('aria-label'),area(i),()=>{ show(i); i.focus(); if(i.select) i.select(); }));
   document.querySelectorAll('#sidebar .npane label').forEach(l=>{ const i=l.querySelector('input,select,button'); if(!i||!ok(l)) return; const t=[...l.childNodes].filter(n=>n.nodeType===3).map(n=>n.data).join('').trim(); add(t,area(l),()=>{ show(l); i.focus(); }); });
@@ -24583,7 +24787,7 @@ const QUICK_NO_FILL=['group_box','org_group','final','mind_note'], QUICK_NO_LINE
 const quickSized=n=>S.diagramType!=='gantt'&&n.type!=='lifeline'&&(n.type==='org_node'||!(n.sections&&n.sections.length));
 function quickOk(){
   if(ui.dock==='fmt'||S.mode==='connect'||activePal||pasteMode||gapState||brush||hoverConn||_flow||marks.has('check')) return false;
-  if(svgEditorActive()||uiModalOpen()||uiEl('sheet').contains(document.activeElement)) return false;   // 図の下の欄に入力している間は出さない
+  if(svgEditorActive()||uiModalOpen()||['sheet','task-pane'].some(id=>uiEl(id).contains(document.activeElement))) return false;   // 図の下の欄・対策一覧に入力している間は出さない
   return !_quickHold||(!_quickHold.moved&&_quickHold.sel===S.sel.join());
 }
 function quickSync(){
