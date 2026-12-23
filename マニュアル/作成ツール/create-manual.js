@@ -20,7 +20,7 @@ const {
 } = requireDocx();
 
 const shotDir = path.join(__dirname, '..', '..', 'screenshots', 'manual');   // リポジトリのルートの screenshots/manual/
-const APP_VERSION = 'v9.1.1';
+const APP_VERSION = 'v9.2.0';
 const LAST_UPDATED = '2026年12月23日';
 const FONT = 'Meiryo UI';
 const manifest = JSON.parse(fs.readFileSync(path.join(shotDir, '_manifest.json'), 'utf8'));
@@ -143,15 +143,16 @@ const D = (() => {
         return out;
       }
       case 'steps': {
-        const W3 = b.o.imgCol || 5600, W1 = 620, W2 = FULL_W - W1 - W3, imgMax = Math.floor(W3 / 15) - 16;
+        const pics = b.list.some(s => s.img);   // 画面の画像が 1 枚もない手順表は、画像の列を作らない
+        const W3 = pics ? b.o.imgCol || 5600 : 0, W1 = 620, W2 = FULL_W - W1 - W3, imgMax = Math.floor(W3 / 15) - 16;
         const rows = b.list.map((s, i) => new TableRow({
           cantSplit: true, children: [
             cell(W1, [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: String(i + 1), font: 'Arial', size: 28, bold: true, color: 'FFFFFF' })] })], { fill: '2E75B6', m: { top: 40, bottom: 40, left: 40, right: 40 } }),
             cell(W2, paras(s.text, 20), { m: { top: 80, bottom: 80, left: 140, right: 120 } }),
-            cell(W3, [new Paragraph({ alignment: AlignmentType.CENTER, children: s.img ? [imgRun(s.img, { maxW: imgMax, scale: s.scale, maxH: s.maxH || 330 })] : [] })], { m: { top: 60, bottom: 60, left: 60, right: 60 } }),
+            ...(pics ? [cell(W3, [new Paragraph({ alignment: AlignmentType.CENTER, children: s.img ? [imgRun(s.img, { maxW: imgMax, scale: s.scale, maxH: s.maxH || 330 })] : [] })], { m: { top: 60, bottom: 60, left: 60, right: 60 } })] : []),
           ]
         }));
-        return [table([W1, W2, W3], rows), ...(b.o.caption ? [caption(b.o.caption)] : [sp(40)]), sp(60)];
+        return [table(pics ? [W1, W2, W3] : [W1, W2], rows), ...(b.o.caption ? [caption(b.o.caption)] : [sp(40)]), sp(60)];
       }
       case 'pair': {
         const n = b.list.length, W = Math.floor(FULL_W / n), imgMax = Math.floor(W / 15) - 14;
@@ -275,8 +276,8 @@ const Hh = (() => {
         return s;
       }
       case 'steps': {
-        const W3 = b.o.imgCol || 5600, imgMax = Math.floor(W3 / 15) - 16;
-        return '<table class="st">' + b.list.map((s, i) => `<tr><td class="n">${i + 1}</td><td class="tx">${paras(s.text)}</td><td class="im" style="width:${tw(W3)}">${s.img ? img(s.img, { maxW: imgMax, scale: s.scale, maxH: s.maxH || 330 }) : ''}</td></tr>`).join('') + '</table>' + (b.o.caption ? cap(b.o.caption) : '');
+        const pics = b.list.some(s => s.img), W3 = b.o.imgCol || 5600, imgMax = Math.floor(W3 / 15) - 16;
+        return '<table class="st">' + b.list.map((s, i) => `<tr><td class="n">${i + 1}</td><td class="tx">${paras(s.text)}</td>${pics ? `<td class="im" style="width:${tw(W3)}">${s.img ? img(s.img, { maxW: imgMax, scale: s.scale, maxH: s.maxH || 330 }) : ''}</td>` : ''}</tr>`).join('') + '</table>' + (b.o.caption ? cap(b.o.caption) : '');
       }
       case 'pair': {
         const n = b.list.length, W = Math.floor(10200 / n), imgMax = Math.floor(W / 15) - 14;

@@ -58,6 +58,13 @@ const wrap = st => '<html><head><script id="swimlane-state">window.__SWIMLANE_ST
     check('レーン・工程表のどの欄に仕込んだ処理も動かない（' + (20 + cases.length) + ' 通り）', ran.length === 0, ran);
     await imp(p, base({ diagramType: '__proto__', orientation: [MARK], mindLayout: [MARK], docId: MARK, uid: MARK, gantt: JSON.parse('{"__proto__":{"polluted":1}}'), nodes: [null, 5, [1], { type: 'rect' }, { id: 'ok', type: 'rect', text: 'a', x: 40, y: 80, w: 120, h: 37 }] }));
     check('図種・向きなどは決まった値だけ・id の無い物は除く', await p.evaluate(() => S.diagramType === 'swimlane' && S.orientation === 'vertical' && S.nodes.length === 1 && !S.gantt.polluted && Number.isFinite(S.uid)));
+    // SD['constructor'] などは、関数を返して「知っている種類」に見える。大きさが決まらず、経路の探索が終わらなくなっていた。使えない文字を取り除いた後に同じ名前になる値も試す
+    const slow = []; for (const v of ['constructor', '__proto__', '<constructor', 'to"Str<ing']) for (const [k, st] of [['type', { nodes: [{ id: 'a', type: v, text: '受付', x: 60, y: 120 }, { id: 'b', type: 'rect', text: '対応', x: 60, y: 320 }], edges: [{ id: 'e1', from: 'a', to: 'b' }] }], ['style', { style: v }], ['printPaper', { printPaper: v }], ['mindLayout', { diagramType: 'mindmap', mindLayout: v }], ['scale', { diagramType: 'gantt', gantt: { scale: v, wrap: v } }]]) {
+      const q = await open(url), r = await Promise.race([imp(q, base(st)).then(async r => r === 'ok' && await q.evaluate(() => S.nodes.every(n => Object.hasOwn(SD, n.type)) && Object.hasOwn(STYLES, S.style) && Object.hasOwn(PAPER_SIZES, S.printPaper) && !!buildExportSvg(true).svg)), sleep(8000).then(() => '応答なし')]).catch(e => String(e).slice(0, 80));
+      if (r !== true) slow.push([k, v, r]); if (r === '応答なし') { check('種類などに constructor のような名前を書いても、応答が止まらない（以後の試験は中止）', false, slow); killChrome(br); evil.close(); web.close(); cleanUp(TMP); exitNow(1); return; }
+      await q.close();
+    }
+    check('種類などに constructor のような名前を書いても、応答が止まらない（20 通り）', slow.length === 0, slow);
     leaks.length = 0;
     await imp(p, L({ id: ['"><img src=q onerror="location.href=\'' + E + '/?k=\'+clKey()">'], hd: 'red;background-image:url(' + E + '/beacon)' }));
     await p.evaluate(u => MDM.run('ops.apply', { ops: [{ op: 'node.add', type: 'rect', text: 'a', props: { color: 'url(' + u + '/beacon2)' } }] }), E);

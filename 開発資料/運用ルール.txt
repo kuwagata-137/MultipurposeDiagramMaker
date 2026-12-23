@@ -410,4 +410,13 @@
       （preview_start でローカルサーバー起動 → preview_eval で JavaScript 実行・検証
         → preview_screenshot でビジュアル確認 → preview_console_logs でエラー確認）
     - ブラウザ操作（Claude in Chrome 等）は原則使用しない
+
+  ■ 試験の実行場所（2026-12-23 ユーザー指示「キーボードの入力に影響のある作業が時折発生します。絶対に許容しない」）
+    - 使用中の画面のキーボード入力に影響する作業をしない。Word・Excel などのアプリは、画面に表示しない設定でも起動しない。
+    - MCPサーバー/test/ の試験と マニュアル/作成ツール/capture-puppeteer.js は、画面に表示しない別のデスクトップで自動的に実行される
+      （hidden-desktop.js と hidden-desktop.ps1。Windows だけ）。画面なしの Chrome も、日本語入力の状態を示す窓を
+      使用中のデスクトップに作るため。同時に実行できるのは 2 つまでで、空きがない時は待つ。
+    - 新しい試験は test-browser.js の launchChrome を使う。puppeteer を直接起動しない。
+    - selftest.js はポート 8766 を使うので、ほかの試験と同時に実行しない。
+    - 操作マニュアルの .docx の確認は、create-manual.js --preview の HTML と、.docx の中の XML で行う。
 ================================================================================

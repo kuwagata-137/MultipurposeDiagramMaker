@@ -25,7 +25,8 @@ const link = (from, to, label) => Object.assign({ op: 'edge.add', from: '@' + fr
 const idOf = (p, text) => J(p, t => { const n = S.nodes.find(x => x.text === t); return n && n.id; }, text);
 const mid = (p, sel) => J(p, s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
 const at = async (p, text) => mid(p, '#g-nodes [data-nid="' + await idOf(p, text) + '"]');
-const click = async (p, sel) => { const c = await mid(p, sel); if (!c) throw new Error('見つかりません: ' + sel); await p.mouse.click(c[0], c[1]); await sleep(60); };
+const click = async (p, sel) => { let c = await mid(p, sel); for (let i = 0; !c && i < 20; i++) { await sleep(50); c = await mid(p, sel); }   // 描画を待つ（最長 1 秒）
+  if (!c) throw new Error('見つかりません: ' + sel); await p.mouse.click(c[0], c[1]); await sleep(60); };
 const nodeClick = async (p, text, o) => { const c = await at(p, text); await p.mouse.click(c[0], c[1], o); await sleep(280); };
 const key = async (p, k, ...mods) => { for (const m of mods) await p.keyboard.down(m); await p.keyboard.press(k); for (const m of mods.reverse()) await p.keyboard.up(m); await sleep(80); };
 const menuClick = async (p, text) => { const c = await J(p, t => { const b = [...document.querySelectorAll('.uimenu button')].find(x => x.offsetParent && x.querySelector('span').textContent === t); if (!b) return null; const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, b.disabled]; }, text); if (!c) return 'なし'; if (c[2]) return '無効'; await p.mouse.click(c[0], c[1]); await sleep(160); return true; };
@@ -35,7 +36,7 @@ const FLOW = [node('a', 'terminal', '開始', 60, 40), node('b', 'rect', '受付
 // ── 1. 旧メニューの操作が、すべて新しい画面から実行できる ──
 group('旧メニューの操作', async (p, ck) => {
   // v9.0.0 の見出しバー・メニューバー・サイドバーにあったボタンと入力欄。左＝処理か id・右＝使う図種（省略＝スイムレーン図）
-  const OLD = [['toggleDTypeMenu'], ['#diagram-name'], ['overwriteSave'], ['openSaveAsDialog'], ['openImportFile'], ['openText2Diagram'], ['pasteButtonClick'], ['copySelection'], ['delSel'], ['undo'], ['redo'],
+  const OLD = [['toggleDTypeMenu'], ['#diagram-name'], ['overwriteSave'], ['openSaveAsDialog'], ['openImportFile'], ['openText2Diagram'], ['pasteButtonClick'], ['copySelection'], ['uiDelete'], ['undo'], ['redo'],
     ['setMode(\'select\')'], ['setMode(\'connect\')'], ['setMode(\'hand\')'], ['#font-size-input'], ['stepFontSize(1)'], ['stepFontSize(-1)'], ['setTextAlign(\'left\')'], ['setTextAlign(\'center\')'], ['setTextAlign(\'right\')'], ['toggleDashed'],
     ['selectAll'], ['groupSel'], ['ungroupSel'], ['openSearch'], ['autoLayout'], ['toggleOrientation'], ['toggleGrid', 'flowchart'], ['zoomIn'], ['zoomOut'], ['fitView'], ['expPDF'], ['expPNG'], ['expExcel'], ['openMindTextExport'],
     ['#print-paper'], ['#print-orient'], ['#pdf-scale'], ['#print-fit-tall'], ['#print-fit-wide'], ['#print-date'], ['#print-name-pt'], ['#print-date-pt'], ['togglePageBreakPrev'], ['toggleAiLink'], ['toggleClaudePanel'],
@@ -71,7 +72,7 @@ for (const half of [TYPES.slice(0, 5), TYPES.slice(5)]) group('図種と幅（' 
     }
     ck(t + ': 幅1280・1440・1920pxで上部が1段52pxに収まり、名称が欠けない', bad.length === 0, bad);
     await p.setViewport({ width: 1440, height: 860 }); await sleep(60);
-    const panes = await J(p, async () => { const out = []; for (const b of document.querySelectorAll('#side-nav .nv')) { if (b.style.display === 'none') continue; uiPane(b.dataset.pane, true); const pane = document.querySelector('.npane[data-pane="' + b.dataset.pane + '"]'); const sc = document.getElementById('sidebar-scroll'); if (!pane.offsetHeight || !pane.innerText.trim() || sc.scrollWidth > sc.clientWidth + 1) out.push([b.dataset.pane, pane.offsetHeight, sc.scrollWidth - sc.clientWidth]); } uiPane('shape', true); return out; });
+    const panes = await J(p, async () => { const out = []; for (const b of document.querySelectorAll('#side-nav .nv')) { if (b.style.display === 'none') continue; uiPane(b.dataset.pane, true); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const pane = document.querySelector('.npane[data-pane="' + b.dataset.pane + '"]'); const sc = document.getElementById('sidebar-scroll'); if (!pane.offsetHeight || !pane.innerText.trim() || sc.scrollWidth > sc.clientWidth + 1) out.push([b.dataset.pane, pane.offsetHeight, sc.scrollWidth - sc.clientWidth]); } uiPane('shape', true); return out; });
     ck(t + ': 左側の欄がすべて表示され、横にはみ出さない', panes.length === 0, panes);
     if (SHOT) await p.screenshot({ path: path.join(SHOT, 'type_' + t + '.png') });
   }
@@ -82,7 +83,7 @@ group('欄の開閉と記憶', async (p, ck) => {
   await setup(p, 'swimlane');
   const w0 = await J(p, () => document.getElementById('canvas-wrap').clientWidth);
   await click(p, '.nv[data-pane="shape"]'); const w1 = await J(p, () => document.getElementById('canvas-wrap').clientWidth);
-  ck('表示中の項目をもう一度押すと左側の欄が閉じ、図が 220px 広がる', w1 - w0 === 220, [w0, w1]);
+  ck('表示中の項目をもう一度押すと左側の欄が閉じ、図が 112px 広がる', w1 - w0 === 112, [w0, w1]);
   await click(p, '.nv[data-pane="lane"]'); ck('ほかの項目を押すと、その欄が開く', await J(p, () => document.querySelector('.npane[data-pane="lane"]').offsetHeight > 0 && document.getElementById('side-title').textContent === 'レーン'));
   await click(p, '#btn-fmt'); ck('［書式］で右側の欄が開く', await J(p, () => document.getElementById('dock').offsetWidth === 300 && document.getElementById('fmt-pane').offsetHeight > 0));
   const g = await mid(p, '#dock-grip'); await p.mouse.move(g[0], g[1]); await p.mouse.down(); await p.mouse.move(g[0] - 80, g[1], { steps: 4 }); await p.mouse.up(); await sleep(80);
@@ -104,9 +105,9 @@ group('欄の開閉と記憶', async (p, ck) => {
 group('右クリックメニュー', async (p, ck) => {
   await setup(p, 'flowchart', FLOW); await p.mouse.move(700, 700);
   await nodeClick(p, '受付', { button: 'right' });
-  ck('シェイプの右クリックでメニューが表示され、削除されない', await J(p, () => document.querySelectorAll('.ui-dyn').length === 1) && (await st(p)).n === 4);
-  await key(p, 'Escape'); ck('Esc でメニューが閉じる', await J(p, () => !document.querySelector('.ui-dyn')) && (await st(p)).n === 4);
-  await nodeClick(p, '受付', { button: 'right' }); await p.mouse.click(900, 700); await sleep(80); ck('図の余白を押すとメニューが閉じる', await J(p, () => !document.querySelector('.ui-dyn')));
+  ck('シェイプの右クリックでメニューが表示され、削除されない', await J(p, () => document.querySelectorAll('.uimenu.ui-dyn').length === 1) && (await st(p)).n === 4);
+  await key(p, 'Escape'); ck('Esc でメニューが閉じる', await J(p, () => !document.querySelector('.uimenu.ui-dyn')) && (await st(p)).n === 4);
+  await nodeClick(p, '受付', { button: 'right' }); await p.mouse.click(900, 700); await sleep(80); ck('図の余白を押すとメニューが閉じる', await J(p, () => !document.querySelector('.uimenu.ui-dyn')));
   await nodeClick(p, '受付', { button: 'right' }); const h0 = (await st(p)).hi; ck('［複製］', await menuClick(p, '複製') === true && (await st(p)).n === 5 && (await st(p)).hi === h0 + 1, await st(p));
   await key(p, 'z', 'Control'); ck('複製を Ctrl+Z 1回で戻せる', (await st(p)).n === 4);
   await nodeClick(p, '受付', { button: 'right' }); await menuClick(p, '点線に変更'); ck('［点線に変更］', await J(p, () => S.nodes.find(n => n.text === '受付').dashed === true));
@@ -114,22 +115,22 @@ group('右クリックメニュー', async (p, ck) => {
   await nodeClick(p, '受付', { button: 'right' }); await menuClick(p, '文字編集'); await p.keyboard.type('受付2'); await key(p, 'Enter'); ck('［文字編集］', !!await idOf(p, '受付2'), await J(p, () => S.nodes.map(n => n.text)));
   await nodeClick(p, '受付2', { button: 'right' }); await menuClick(p, '削除'); ck('［削除］', !await idOf(p, '受付2') && (await st(p)).n === 3);
   await key(p, 'z', 'Control');
-  await p.keyboard.down('Control'); await nodeClick(p, '受付2', { button: 'right' }); await p.keyboard.up('Control'); ck('Ctrl+右クリックですぐに削除する', !await idOf(p, '受付2') && await J(p, () => !document.querySelector('.ui-dyn')));
+  await p.keyboard.down('Control'); await nodeClick(p, '受付2', { button: 'right' }); await p.keyboard.up('Control'); ck('Ctrl+右クリックですぐに削除する', !await idOf(p, '受付2') && await J(p, () => !document.querySelector('.uimenu.ui-dyn')));
   await key(p, 'z', 'Control'); await click(p, '#btn-hand');
-  await nodeClick(p, '登録', { button: 'right' }); ck('ハンドツール中も右クリックでメニューが表示される', await J(p, () => !!document.querySelector('.ui-dyn')) && (await st(p)).n === 4); await key(p, 'Escape');
+  await nodeClick(p, '登録', { button: 'right' }); ck('ハンドツール中も右クリックでメニューが表示される', await J(p, () => !!document.querySelector('.uimenu.ui-dyn')) && (await st(p)).n === 4); await key(p, 'Escape');
   await p.keyboard.down('Control'); await nodeClick(p, '登録', { button: 'right' }); await p.keyboard.up('Control'); ck('ハンドツール中も Ctrl+右クリックで削除する', !await idOf(p, '登録'));
   await key(p, 'z', 'Control'); await click(p, '#btn-select');
   // 接続線（判定 → 登録）の真ん中
   const m = await J(p, () => { const a = S.nodes.find(n => n.text === '判定'), b = S.nodes.find(n => n.text === '登録'), r = document.getElementById('diagram-svg').getBoundingClientRect(); return [r.x + (a.x + a.w + 50) * zoomLevel, r.y + (a.y + a.h / 2) * zoomLevel, b.id]; });
   await p.mouse.click(m[0], m[1], { button: 'right' }); await sleep(150);
-  ck('接続線の右クリックでメニューが表示される', await J(p, () => !!document.querySelector('.ui-dyn') && S.sel.length === 1 && S.edges.some(e => e.id === S.sel[0])), await st(p));
+  ck('接続線の右クリックでメニューが表示される', await J(p, () => !!document.querySelector('.uimenu.ui-dyn') && S.sel.length === 1 && S.edges.some(e => e.id === S.sel[0])), await st(p));
   const e0 = (await st(p)).e; await menuClick(p, '削除'); ck('接続線だけを削除できる', (await st(p)).e === e0 - 1 && (await st(p)).n === 4);
   // 複数選択のまま右クリック
   await key(p, 'a', 'Control'); await nodeClick(p, '開始', { button: 'right' }); ck('複数選択を保ったままメニューが表示される', (await st(p)).sel > 1 && await J(p, () => [...document.querySelectorAll('.ui-dyn button span')].some(s => s.textContent === 'グループ化'))); await key(p, 'Escape');
   // 左右同時押し（選択モード⇔ハンドツール）
   await p.mouse.move(900, 640); await p.mouse.down(); await p.mouse.down({ button: 'right' }); await p.mouse.up({ button: 'right' }); await p.mouse.up(); await sleep(120);
-  ck('左右同時押しで選択モードとハンドツールが切り替わる', await J(p, () => S.mode === 'hand' && !document.querySelector('.ui-dyn')), await J(p, () => S.mode));
-  await p.mouse.click(900, 640, { button: 'right' }); await sleep(80); ck('余白の右クリックではメニューを表示しない', await J(p, () => !document.querySelector('.ui-dyn')));
+  ck('左右同時押しで選択モードとハンドツールが切り替わる', await J(p, () => S.mode === 'hand' && !document.querySelector('.uimenu.ui-dyn')), await J(p, () => S.mode));
+  await p.mouse.click(900, 640, { button: 'right' }); await sleep(80); ck('余白の右クリックではメニューを表示しない', await J(p, () => !document.querySelector('.uimenu.ui-dyn')));
 });
 group('右クリックメニュー（工程表・マインドマップ・シーケンス図）', async (p, ck) => {
   for (const [t, ops, text] of [['gantt', [node('t', 'gantt_task', '測量', undefined, undefined, { props: { startDate: '2026-12-01', endDate: '2026-12-10' } })], '測量'], ['sequence', [node('a', 'lifeline', '利用者', 60, 40), node('b', 'lifeline', '画面', 300, 40)], '画面'], ['mindmap', null, '']]) {
@@ -137,7 +138,7 @@ group('右クリックメニュー（工程表・マインドマップ・シー�
     if (t === 'mindmap') await J(p, async () => { const r = await MDM.run('ops.apply', { ops: [{ op: 'node.add', type: 'mind_topic', text: '論点', parent: S.nodes[0].id }] }); if (!r.ok) throw new Error(r.error); S.sel = []; render(); });
     const tx = text || '論点', sel = await J(p, tx => { const n = S.nodes.find(x => x.text === tx || (x.sections && JSON.stringify(x).includes(tx))); if (S.diagramType !== 'gantt') { centerOnRect(n); S.sel = []; render(); } const g = [...document.querySelectorAll('[data-nid="' + n.id + '"]')].filter(g => g.getBoundingClientRect().width).pop(), r = ([...g.querySelectorAll('text')].find(t => t.textContent.includes(tx)) || g).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, tx); await sleep(300);
     const n0 = (await st(p)).n;
-    await p.mouse.click(sel[0], sel[1], { button: 'right' }); await sleep(150); ck(t + ': 右クリックでメニューが表示され、削除されない', await J(p, () => !!document.querySelector('.ui-dyn')) && (await st(p)).n === n0, await st(p));
+    await p.mouse.click(sel[0], sel[1], { button: 'right' }); await sleep(150); ck(t + ': 右クリックでメニューが表示され、削除されない', await J(p, () => !!document.querySelector('.uimenu.ui-dyn')) && (await st(p)).n === n0, await st(p));
     await key(p, 'Escape'); await p.keyboard.down('Control'); await p.mouse.click(sel[0], sel[1], { button: 'right' }); await p.keyboard.up('Control'); await sleep(150); ck(t + ': Ctrl+右クリックで削除する', (await st(p)).n === n0 - 1, [n0, await st(p)]);
     if (t === 'mindmap') { await J(p, () => centerOnRect(S.nodes[0])); await sleep(300); const c = await mid(p, '#g-nodes [data-nid="' + await J(p, () => S.nodes[0].id) + '"]'); await p.keyboard.down('Control'); await p.mouse.click(c[0], c[1], { button: 'right' }); await p.keyboard.up('Control'); await sleep(100); ck('中心トピックは Ctrl+右クリックでも削除しない', (await st(p)).n === n0 - 1); }
   }
@@ -225,6 +226,10 @@ group('キー操作・窓・点検の更新', async (p, ck) => {
   await p.setViewport({ width: 1280, height: 600 }); await sleep(120); ck('高さ600pxでも、［Claudeに指示］が画面に収まり、1行に並ぶ', await J(p, () => { const b = document.getElementById('cl-send').getBoundingClientRect(), k = document.querySelector('.cl-q').getBoundingClientRect(); return b.bottom <= innerHeight && b.right <= innerWidth && Math.abs(b.y + b.height / 2 - k.y - k.height / 2) < 6; }), await J(p, () => { const b = document.getElementById('cl-send').getBoundingClientRect(), k = document.querySelector('.cl-q').getBoundingClientRect(); return [b.bottom, b.right, b.y, k.y]; }));
   await p.setViewport({ width: 900, height: 700 }); await sleep(100); ck('幅900pxでも、上部のボタンが画面に収まる', await J(p, () => { const b = document.getElementById('app-title-bar'); return b.scrollWidth <= b.clientWidth && b.offsetHeight === 52; }), await J(p, () => document.getElementById('app-title-bar').scrollWidth));
 });
+
+// 機能ごとの組は uitest-parts に置く（ファイルを追加すると、自動で読み込む）
+fs.readdirSync(path.join(__dirname, 'uitest-parts')).filter(f => f.endsWith('.js')).sort()
+  .forEach(f => require('./uitest-parts/' + f)({ group, setup, node, link, idOf, click, nodeClick, menuClick, mid, at, key, st, J, sleep, TMP }));
 
 (async () => {
   const t0 = Date.now(), run = groups.filter((g, i) => !ONLY || String(i + 1) === ONLY || g.name.includes(ONLY)); let pass = 0, ng = 0;

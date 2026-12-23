@@ -6,8 +6,8 @@
 スイムレーン図メーカーを起点に、ノード配置・接続線ルーティング・保存/復元・各種エクスポートを
 備えた汎用ダイアグラムエディタへ発展させました。インストール不要で、HTML を開くだけで使えます。
 
-- **アプリ本体（最新版）**: [`アプリケーション本体/MultipurposeDiagramMaker_v9.1.1.html`](アプリケーション本体/MultipurposeDiagramMaker_v9.1.1.html)（2026-12-23）
-- **操作マニュアル**: [`マニュアル/MultipurposeDiagramMaker_操作マニュアル_v9.1.1.docx`](マニュアル/MultipurposeDiagramMaker_操作マニュアル_v9.1.1.docx)
+- **アプリ本体（最新版）**: [`アプリケーション本体/MultipurposeDiagramMaker_v9.2.0.html`](アプリケーション本体/MultipurposeDiagramMaker_v9.2.0.html)（2026-12-23）
+- **操作マニュアル**: [`マニュアル/MultipurposeDiagramMaker_操作マニュアル_v9.2.0.docx`](マニュアル/MultipurposeDiagramMaker_操作マニュアル_v9.2.0.docx)
 - 開発計画は [`開発資料/開発ロードマップ/開発ロードマップ.txt`](開発資料/開発ロードマップ/開発ロードマップ.txt)、
   変更履歴は [`開発資料/開発記録/開発記録.txt`](開発資料/開発記録/開発記録.txt) を参照してください。
 
@@ -43,6 +43,11 @@ BPMN・状態遷移図・ER 図・シーケンス図・UML クラス図は、新
 - コピー＆貼り付け（別のウィンドウの図からも）、検索・置換、文字サイズ・色・点線・デザインの切り替え
 - 広い作図画面 — ボタンは上部の 1 段と左端の縦メニューにまとめ、左右の欄は開閉できます
 - 機能検索（Ctrl+K）、作図点検、全体縮小図、シェイプ揃え、書式コピー、右クリックメニュー（Ctrl+右クリックはすぐに削除）
+- 図の確認 — 工程一覧と段階移動、作図点検の修正案、フローチャートの経路確認、発表表示、2 つの時点の図を比べる新旧比較
+- 資料の作成 — 工程ごとの作業時間や使用システムをまとめる工程一覧表（Excel）、業務手順書（Word・印刷）
+- 工程表 — 後続タスクの日程自動調整、クリティカルパス、当初計画と比べる進捗確認。マインドマップの対策一覧から工程表も作成できます
+- 樹状図の一覧編集 — 氏名・役職・上司・部門を表で編集。Excel の表の貼り付けと CSV 出力に対応
+- 開始画面（最近使用した図・5 種類のテンプレート）と、途中の状態をブラウザの中に保管する自動バックアップ
 - 上書き保存（Ctrl+S）。保存したファイルは図のデータを埋め込んだ HTML で、開けば続きから編集できます
 - 出力: **PDF（印刷。用紙・向き・ページ数の指定と改ページ位置の表示）／ PNG ／ Excel(.xlsx)**、テキストからの作図
 - **AI 連携（MCP）** — Claude などの AI が、アプリのすべての機能を使って図を作ったり、開いている図をその場で編集したりできます（下の「AI 連携」）
@@ -51,7 +56,7 @@ BPMN・状態遷移図・ER 図・シーケンス図・UML クラス図は、新
 
 ## 使い方
 
-`アプリケーション本体` フォルダの [`MultipurposeDiagramMaker_v9.1.1.html`](アプリケーション本体/MultipurposeDiagramMaker_v9.1.1.html) をブラウザで開くだけです。
+`アプリケーション本体` フォルダの [`MultipurposeDiagramMaker_v9.2.0.html`](アプリケーション本体/MultipurposeDiagramMaker_v9.2.0.html) をブラウザで開くだけです。
 このフォルダに置くのは常に最新版 1 本だけです（過去版は Git の履歴から取り出せます）。
 操作方法は `マニュアル` フォルダの操作マニュアル（Word）を参照してください。
 
@@ -141,7 +146,7 @@ npm install          # リポジトリのルートで（@modelcontextprotocol/sd
 | v6 | ガント/工程表の Excel(.xlsx) 出力（ExcelJS 同梱） |
 | v7 | 樹状図計画（組織図 → 汎用ツリー図）、グループ枠、判断シェイプ頂点接続 ほか |
 | v8 | ガントの見出し欄・印刷、マインドマップの拡張、Office 風メニューバー、○＋接続、グループ枠の切り欠き、上書き保存 ほか |
-| v9 | AI 連携（MCP）、「Claudeに指示する」、デスクトップアプリ（Claude版・html版）、画面の再設計と Claudeメモリ（v9.1.0）。版の付け方を 3 桁（大規模改修.機能追加.バグ修正）に |
+| v9 | AI 連携（MCP）、「Claudeに指示する」、デスクトップアプリ（Claude版・html版）、画面の再設計と Claudeメモリ（v9.1.0）、作図操作の改善と、図の確認・資料作成・日程管理の機能（v9.2.0）。版の付け方を 3 桁（大規模改修.機能追加.バグ修正）に |
 
 詳細な変更履歴はメジャーバージョンごとに分割しています（`開発資料/開発記録/開発記録_v1.txt` 〜 `開発記録_v9.txt`）。
 
@@ -149,7 +154,7 @@ npm install          # リポジトリのルートで（@modelcontextprotocol/sd
 
 ```
 アプリケーション本体/
-  MultipurposeDiagramMaker_v9.1.1.html  アプリ本体（最新版 1 本だけ。これをブラウザで開く）
+  MultipurposeDiagramMaker_v9.2.0.html  アプリ本体（最新版 1 本だけ。これをブラウザで開く）
 MCPサーバー/
   server.js・lib/        AI 連携の MCP サーバー
   test/                  自動テスト（selftest.js＝MCP、claudetest.js＝Claudeに指示する、aitest.js＝Claudeメモリなど、uitest.js＝画面の操作、disttest.js＝配布の形、sectest.js＝攻撃を防げるか、regress.js＝前の版との描画の比較）
@@ -157,7 +162,7 @@ MCPサーバー/
   作成ツール/build.js    Claude版と html版を作る
   html版/                 html版に添えるファイル（マニフェスト・オフライン用の sw.js・アイコン）
 マニュアル/
-  MultipurposeDiagramMaker_操作マニュアル_v9.1.1.docx  操作マニュアル（Word）
+  MultipurposeDiagramMaker_操作マニュアル_v9.2.0.docx  操作マニュアル（Word）
   作成ツール/
     capture-puppeteer.js マニュアル用のスクリーンショット撮影（注釈つき。Puppeteer／Playwright）
     manual-content.js    マニュアルの原稿
