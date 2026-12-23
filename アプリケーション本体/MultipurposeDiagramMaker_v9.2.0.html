@@ -258,7 +258,7 @@ Python の例（ほかの言語でも同じ手順です）:
 
 ===== AI作図の手引き ここまで ===== -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MultipurposeDiagramMaker v9.1.1</title>
+<title>MultipurposeDiagramMaker v9.2.0</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI','Helvetica Neue',sans-serif;background:#e2e8f0;display:flex;flex-direction:column;height:100vh;overflow:hidden;user-select:none}
@@ -304,6 +304,18 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .uimenu hr{border:0;border-top:1px solid #e2e8f0;margin:4px 0}
 .uimenu .ic{width:16px;height:16px;color:#475569}
 .uimenu .cap{padding:5px 9px 3px;font-size:11px;color:#64748b}
+/* v9.2.0: 連続作図の選択欄と、図の上の案内札 */
+.flow-menu{width:240px;max-height:calc(100vh - 12px);overflow-y:auto}
+.uimenu.flow-menu button:hover{background:transparent}
+.uimenu.flow-menu button:focus{background:#dbeafe;outline:none}
+.flow-menu .pi{width:22px;display:inline-flex;justify-content:center}
+.flow-lanes{display:flex;flex-wrap:wrap;gap:5px;padding:3px 9px 5px}
+.uimenu.flow-menu .flow-lanes button{width:auto;border:1px solid #cbd5e1;border-radius:5px;padding:4px 8px}
+.uimenu.flow-menu .flow-lanes button:hover{background:#f1f5f9}
+.uimenu.flow-menu .flow-lanes button.on{border-color:#2563eb;background:#eff6ff;color:#1d4ed8;font-weight:600}
+.uimenu.flow-menu .flow-lanes button:focus-visible{outline:2px solid #60a5fa}
+.flow-tag{position:fixed;z-index:290;display:flex;gap:14px;background:#0f172a;color:#f8fafc;font-size:12px;line-height:16px;border-radius:7px;padding:6px 11px;box-shadow:0 6px 16px rgba(15,23,42,.28);white-space:nowrap;pointer-events:none}
+.flow-tag button{pointer-events:auto;border:0;background:none;padding:0;font:inherit;font-weight:700;color:#7dd3fc;cursor:pointer}
 /* 縦メニュー */
 #side-nav{width:64px;background:#0f172a;color:#cbd5e1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;flex:none;overflow-y:auto;scrollbar-width:none}
 .nv{width:58px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;font-size:11px;line-height:1.15;cursor:pointer;flex:none}
@@ -557,6 +569,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #diagram-svg.hand.cx [data-nid],#diagram-svg.hand.cx [data-nid] *{cursor:crosshair!important}
 #diagram-svg.hand.cx .qc-icon,#diagram-svg.hand.cx .qc-icon *{cursor:pointer!important}
 /* v8.25: 隙間挿入モード＝点線のカーソル。シェイプ・線・帯は当たり判定を切り、どこをクリックしても挿入位置になる */
+/* v9.2.0: パレットで選んだシェイプの配置待ちの間は、接続線の選択より配置（途中への挿入）を優先する */
+#diagram-svg.pal-put #g-edges,#diagram-svg.pal-put #g-edges *{pointer-events:none}
 #diagram-svg.gap-y *,#diagram-svg.gap-y{cursor:row-resize!important}
 #diagram-svg.gap-x *,#diagram-svg.gap-x{cursor:col-resize!important}
 #diagram-svg.gap-y #g-nodes,#diagram-svg.gap-y #g-edges,#diagram-svg.gap-y #g-group-bands,#diagram-svg.gap-y #g-lane-bands,#diagram-svg.gap-y #g-dividers,
@@ -1157,7 +1171,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <button type="button" id="btn-paste" title="貼り付けモード: クリックで配置 (Ctrl+V)。別ウィンドウでコピーしたシェイプも貼り付けられます" onclick="pasteButtonClick()"><svg class="ic" aria-hidden="true"><use href="#i-paste"/></svg><span>貼り付け</span><kbd>Ctrl+V</kbd></button>
     <button type="button" onclick="uiDuplicate()"><svg class="ic" aria-hidden="true"><use href="#i-dup"/></svg><span>複製</span><kbd>Ctrl+D</kbd></button>
     <button type="button" onclick="brushStart()"><svg class="ic" aria-hidden="true"><use href="#i-brush"/></svg><span>書式コピー</span></button>
-    <button type="button" class="red" onclick="delSel()"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span>削除</span><kbd>Delete</kbd></button>
+    <button type="button" class="red" onclick="uiDelete()"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span>削除</span><kbd>Delete</kbd></button>
     <hr>
     <button type="button" onclick="selectAll()"><svg class="ic" aria-hidden="true"><use href="#i-sel"/></svg><span>すべて選択</span><kbd>Ctrl+A</kbd></button>
     <button type="button" id="btn-group" onclick="groupSel()"><svg class="ic" aria-hidden="true"><use href="#i-group"/></svg><span>グループ化</span><kbd>Ctrl+G</kbd></button>
@@ -1253,7 +1267,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <div class="gset-body"><button type="button" class="sbtn" id="btn-ai-link" onclick="toggleAiLink()" title="AI（Claude などの MCP クライアント）がこの図を編集できるようにします。押している間だけ、このパソコンの中（127.0.0.1）の MCP サーバーへつなぎます"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>AI連携<span class="ai-state"></span></button></div>
       </div>
       <div class="gset-body" id="grp-install"><button type="button" class="sbtn" id="btn-install" style="display:none" title="自分の窓とアイコンを持つアプリとして、このパソコンに入れます"></button></div>
-      <div class="pnote" id="app-title-text">MultipurposeDiagramMaker v9.1.1</div>
+      <div class="pnote" id="app-title-text">MultipurposeDiagramMaker v9.2.0</div>
     </div>
     <div class="npane" data-pane="shape">
       <div id="palette"></div>
@@ -2004,7 +2018,7 @@ const LC=[
 const VIRTUAL_LANE={id:'__virtual__',name:'',bg:'#f8fafc',hd:'#e2e8f0',w:800};
 // v8.14: このアプリの版番号。保存データに入れておき、読み込んだファイルが古い版で
 //   作られたものかを判断する（古ければ接続線の経路を今の仕組みで引き直す）。
-const APP_VER='9.1.1';
+const APP_VER='9.2.0';
 
 // v8.18: 点線スタイル。省略可能な工程（条件により実施しない処理）を点線の枠・線で表す業務フロー記法のため、
 //   ノード n.dashed / エッジ ed.dashed（true のみ保持・実線はキー削除＝fontSize と同じ流儀）。
@@ -3268,7 +3282,7 @@ function doSelectDiagramType(type){
   for(let i=0;i<dt.defaultLanes;i++) addLane();
   if(type==='mindmap'&&!S.nodes.some(n=>n.type==='mind_root')) mindCreateRoot();
   snapAsFirst(); render();   // v8.32（計画外の修正）: 「すべてリセット」＝切り替える前の図へは Ctrl+Z で戻らない
-  if(type==='mindmap'){ const r=S.nodes.find(n=>n.type==='mind_root'); if(r) centerOnRect(r); }   // v9.1.0: 右側の欄が開いても中心トピックが画面の中央に見えるように
+  mindCenterRoot();   // v9.1.0: 右側の欄が開いても中心トピックが画面の中央に見えるように
   if(savedFingerprint===null) markSaved();   // v8.11追補: 起動直後の新規作成だけ基準を作る（2回目以降の図種切替は未保存にする）
   hint(type==='mindmap'
     ?'パレットの「問題」「対策」「補足情報」をクリックして枝を追加 / ダブルクリックで名称編集'
@@ -3617,6 +3631,7 @@ function init(){
     applyDiagramType();
     lanePanel(); snap(); render();
     if(st.finishOnOpen===true){ finishAiDraftOnOpen(); snapAsFirst(); }   // v8.33追補: 並べる前の図へは Ctrl+Z で戻らない
+    mindCenterRoot();
     markSaved();   // v8.11追補: 開いた直後＝ファイルの内容と一致
     askBindSaveTarget();   // v8.11追補: 上書き保存の対象を開いた直後に決める（記憶した保存先の確認）
     hint('シェイプをパレットからドラッグ、またはクリックしてキャンバスに配置');
@@ -4615,7 +4630,7 @@ function collectEdgeSnapSegs(edgeData){
   edgeData.forEach(d=>{
     if(d.manual||d.bus||!d.wps) return;
     for(let i=0;i+1<d.wps.length;i++){
-      const [x1,y1]=d.wps[i], [x2,y2]=d.wps[i+1], seg={from:d.ed.from,to:d.ed.to};
+      const [x1,y1]=d.wps[i], [x2,y2]=d.wps[i+1], seg={id:d.ed.id,from:d.ed.from,to:d.ed.to};
       if(Math.abs(x1-x2)<0.5&&Math.abs(y1-y2)>=1) out.push(Object.assign(seg,{v:true,c:x1,a:Math.min(y1,y2),b:Math.max(y1,y2)}));
       else if(Math.abs(y1-y2)<0.5&&Math.abs(x1-x2)>=1) out.push(Object.assign(seg,{v:false,c:y1,a:Math.min(x1,x2),b:Math.max(x1,x2)}));
     }
@@ -11746,12 +11761,12 @@ function addQuickConnectIcon(ng,n,role){
     const tw=150,tx=p.cx-tw/2,ty=p.cy+15;
     tip.appendChild(e('rect',{x:tx,y:ty,width:tw,height:22,rx:11,fill:'rgba(15,23,42,.82)'}));
     const tt=e('text',{x:p.cx,y:ty+15,'font-size':'10.5','text-anchor':'middle',fill:'#e2e8f0','font-style':'normal'});
-    tt.textContent=isTarget?'この辺に接続します':'他のシェイプと接続します';
+    tt.textContent=isTarget?'この辺に接続します':flowOk()?'次の工程を作成・接続':'他のシェイプと接続します';   // v9.2.0: スイムレーン図とフローチャートは連続作図
     tip.appendChild(tt);
     g.addEventListener('mouseenter',()=>{ document.getElementById('g-dividers').appendChild(tip); tip.setAttribute('opacity','1'); });
     g.addEventListener('mouseleave',()=>hideTip(tip));
     g.addEventListener('mousedown',ev=>{ev.stopPropagation();ev.preventDefault();});
-    g.addEventListener('click',ev=>{ev.stopPropagation(); if(isTarget) connectTargetClick(n,side); else startHoverConn(n,side);});
+    g.addEventListener('click',ev=>{ev.stopPropagation(); if(isTarget) connectTargetClick(n,side); else if(flowOk()) flowMenuOpen(n,side,true); else startHoverConn(n,side);});
     ng.appendChild(g);
     gs[side]=g; tips[side]=tip;
   });
@@ -11830,7 +11845,7 @@ function modeHint(){
   return 'シェイプをパレットからドラッグ、またはクリックしてキャンバスに配置';
 }
 function clearPal(){
-  activePal=null; palPlaceState=null;   // v8.29: 保留中のクリック配置も破棄（Esc・右クリック・モード切替）
+  activePal=null; palPlaceState=null; flowInsertClear(); document.getElementById('diagram-svg').classList.remove('pal-put');   // v8.29: 保留中のクリック配置も破棄（Esc・右クリック・モード切替）
   document.querySelectorAll('.ps').forEach(p=>p.classList.remove('on'));
   clearGuides(); clearReplaceHL(); clearGanttInsertPreview();   // v8.32: ガントの挿入プレビューも消す
 }
@@ -11855,6 +11870,7 @@ function palClick(type){
   activePal=type;
   document.querySelectorAll('.ps').forEach(p=>p.classList.remove('on'));
   document.getElementById('ps-'+type)?.classList.add('on');
+  if(flowOk()) document.getElementById('diagram-svg').classList.add('pal-put');
   if(S.mode!=='select')setMode('select');   // v8.10: 接続・ハンドツール中にパレットを触ったら選択モードへ戻す
   const label=getDT().palLabels[type]||SD[type]?.text||type;
   if(type==='group_box') hint(`「${label}」: 何もない所で 2 つの角を順にクリック、またはドラッグで囲んで配置（何もない所で右クリック / Esc でキャンセル）`);   // v8.31追補⑱
@@ -11900,6 +11916,9 @@ function palDragStart(ev,type){
     const hdr=headerSize();
     const crossPos=isV()?sx:sy;
     const mainPos=isV()?sy:sx;
+    const _ins=flowInsertHover(evM,type);   // v9.2.0: 接続線に重なったら、途中への挿入を予告
+    ghost.style.display=_ins?'none':'flex';
+    if(_ins){ clearReplaceHL(); clearGuides(); return; }
     const _rtgt=replaceTargetAt(sx,sy,type); // v5.02: 置換対象に重なったら強調表示
     if(_rtgt){ showReplaceHL(_rtgt); clearGuides(); return; }
     clearReplaceHL();
@@ -11917,17 +11936,17 @@ function palDragStart(ev,type){
   };
   const up=evU=>{
     ghost.remove(); document.removeEventListener('mousemove',mv); document.removeEventListener('mouseup',up); document.removeEventListener('keydown',kd,true);
-    clearGuides(); clearReplaceHL(); if(ganttInsPv) clearGanttInsertPreview();
+    clearGuides(); clearReplaceHL(); flowInsertClear(); if(ganttInsPv) clearGanttInsertPreview();
     if(!moved)return;
     // v8.26: 配置条件は「キャンバスの見えている範囲（#canvas-wrap の client 矩形）の中で離した」。従来は svg の矩形で判定して
     //   いたが、横スクロール中は svg の矩形がサイドバーの下まで伸びる（left が負）ため、パレット上で離しても配置されていた。
     // v8.29: 条件を placePtAtClient に関数化（クリック配置の確定と共用・判定は不変）
     const p=placePtAtClient(evU.clientX,evU.clientY);
-    if(p) placeShape(type,p.px,p.py);
+    if(p&&!flowTryInsert(type,p.px,p.py,evU.altKey)) placeShape(type,p.px,p.py);
   };
   // v8.32: ガントの挿入プレビュー中は Esc でドラッグをやめる（置かない・プレビューを消す）
   const kd=evK=>{
-    if(evK.key!=='Escape'||!ganttInsPv) return;
+    if(evK.key!=='Escape'||!(ganttInsPv||flowOk())) return;   // v9.2.0: スイムレーン図とフローチャートも
     moved=false; up({clientX:-1,clientY:-1});
   };
   document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up); document.addEventListener('keydown',kd,true);
@@ -13972,7 +13991,8 @@ function onDocMouseMove(ev){   // v8.23: 無名関数から切り出し＝edgeAu
     const crossPos=isV()?sx:sy;
     const mainPos=isV()?sy:sx;
     const _rtgt=replaceTargetAt(sx,sy,activePal); // v5.02: 置換対象に重なったら強調表示
-    if(_rtgt){ showReplaceHL(_rtgt); clearGuides(); }
+    if(!S.sel.length&&flowInsertHover(ev,activePal)){ clearReplaceHL(); clearGuides(); }   // v9.2.0: 接続線に重なったら、途中への挿入を予告
+    else if(_rtgt){ showReplaceHL(_rtgt); clearGuides(); }
     else { clearReplaceHL();
     if(crossPos>=0&&mainPos>hdr){
       if(usesLanes()){
@@ -14031,7 +14051,7 @@ document.addEventListener('mouseup',ev=>{   // v8.15追補: 繋ぎ替え確定�
     if(!p){ if(st.drag&&groupDrawState) hint('キャンバスの外なので置いていません。対角をクリックして確定（右クリックで1点目を取消・Esc で中止）'); return; }   // v8.31追補㉗: 要約
     if(st.type==='group_box') groupBoxClick(p.px,p.py);
     else if(st.nid) ganttPlace(st.type,p.px,p.py,st.nid);   // v8.33追補: フェーズの配置待ちにバー・タスク名を押した
-    else placeShape(st.type,p.px,p.py);
+    else if(!flowTryInsert(st.type,p.px,p.py,ev.altKey)) placeShape(st.type,p.px,p.py);
     return;
   }
   if(gapState&&gapState.dragFrom!=null){ commitGapInsert(); return; }   // v8.25
@@ -14946,8 +14966,9 @@ function openSvgEditor(x,y,w,h,initVal,onCommit,placeholder,opts){
   _syncVPad();
   let done=false;
   // v8.14: 編集が終わったら「どの欄を編集中か」の控えも消す（文字揃えの対象をシェイプ全体へ戻す）。
-  const commit=()=>{if(done)return;done=true;const v=inp.value;fo.remove();clearEditTarget();onCommit(v);};
-  const cancel=()=>{if(done)return;done=true;fo.remove();clearEditTarget();render();};
+  // v9.2.0: fo._onDone＝編集が終わった後の処理（連続作図が、次の工程の選択欄へ進むため）
+  const commit=()=>{if(done)return;done=true;const v=inp.value;fo.remove();clearEditTarget();onCommit(v);if(fo._onDone)fo._onDone();};
+  const cancel=()=>{if(done)return;done=true;fo.remove();clearEditTarget();render();if(fo._onDone)fo._onDone();};
   // v8.29: 文字サイズの数値欄へフォーカスが移る blur では確定しない（編集中の欄に文字サイズを効かせるため。Enter で編集欄へ戻る／
   //   数値欄から他へ移ったら fontSizeInputBlur が fo._commit で確定する）。外から閉じる用に fo._commit・開き直し用に fo._detach を持たせる
   //   （blur() はフォーカスが無いと何も起きないので、closeSvgEditor は _commit を呼ぶ）
@@ -15249,7 +15270,7 @@ document.addEventListener('keydown',ev=>{
       if(ev.key===' '){ev.preventDefault();mindToggleCollapse(selN.id);return;}
     }
   }
-  if(ev.key==='Delete'||ev.key==='Backspace')delSel();
+  if(ev.key==='Delete'||ev.key==='Backspace')uiDelete();
   if(ev.key==='z'&&(ev.ctrlKey||ev.metaKey)&&!ev.shiftKey){ev.preventDefault();undo()}
   if((ev.key==='y'&&(ev.ctrlKey||ev.metaKey))||(ev.key==='z'&&ev.shiftKey&&(ev.ctrlKey||ev.metaKey))){ev.preventDefault();redo()}
   if(ev.key==='Escape'){
@@ -17420,6 +17441,7 @@ function importState(st,asked,opt){
   if(ni)ni.value=S_diagramName;
   applyDiagramType(); lanePanel(); snapAsFirst(); render();   // v8.32（計画外の修正）: 置き換え＝読み込む前の図へは Ctrl+Z で戻らない
   if(st.finishOnOpen===true){ finishAiDraftOnOpen(); snapAsFirst(); }   // v8.33追補: AI が書いた図は開いたときと同じく仕上げる
+  mindCenterRoot();
   hint(`インポート完了（置き換え）: ${getDT().name} / レーン${S.lanes.length} / シェイプ${S.nodes.length} / 線${S.edges.length}`
        +(_dropped?` ／ 接続線の経路は最新の仕組みで引き直しました`:''));
   if(!(opt&&opt.noMarkSaved)) markSaved();   // v8.11追補: 読み込んだ内容＝ファイルの内容なので、この時点は未保存ではない
@@ -17451,6 +17473,7 @@ function applyZoom(){
   document.getElementById('zoom-label').textContent=Math.round(zoomLevel*100)+'%';
   syncLaneSticky();     // v8.10→v8.11追補: レーン見出しの重ね箱の拡大率を合わせる
   syncGanttSticky();    // v8.11: ガントの固定レイヤの拡大率も合わせる
+  uiAfterRender();      // v9.2.0: 図を描き直さずに倍率だけを変えた時も、全体縮小図の枠を合わせる
 }
 function zoomIn(){
   if(S.diagramType==='gantt'){ ganttZoom(4); return; }
@@ -18476,7 +18499,13 @@ function text2DiagramCore(fmt,text){
   const dtBefore=S.diagramType;
   const res=gen(text);
   if(res.ok&&S.diagramType!==dtBefore) snapAsFirst();
+  if(res.ok) mindCenterRoot();
   return res;
+}
+// v9.2.0: マインドマップを読み込んだ直後は、中心トピックを画面の中央に表示する（左上から表示すると、右側の欄に隠れていた）
+function mindCenterRoot(){
+  if(S.diagramType!=='mindmap') return;
+  const r=S.nodes.find(n=>n.type==='mind_root'); if(r&&r.x!=null) centerOnRect(r);
 }
 function runText2Diagram(){
   const fmt=document.getElementById('t2d-format').value;
@@ -20134,6 +20163,29 @@ mdmDef('edit.replaceText',{title:'文字の置換',description:'シェイプ・�
         if(Array.isArray(sc.rows)) sc.rows=sc.rows.map(r=>Array.isArray(r)?r.map(rep):rep(r)); }); });
     S.edges.forEach(e=>{ if(only&&!only.has(e.id)) return; ['label','fromLabel','toLabel'].forEach(k=>{ if(e[k]!=null) e[k]=rep(e[k]); }); });
     return {count}; }});
+// v9.2.0: 工程の連続作図・途中への挿入・接続を維持した削除（スイムレーン図とフローチャート）
+function mdmFlowNeed(){ if(!flowOk()) throw mdmErr('この命令は「'+DIAGRAM_TYPES.swimlane.name+'」「'+DIAGRAM_TYPES.flowchart.name+'」の図でだけ使えます（いまは「'+getDT().name+'」）'); }
+function mdmFlowType(type){ if(!mdmAllowedTypes().has(type)||!flowIsStep(type)||isCrosslaneType(type)) throw mdmErr('工程として配置できない種類です: '+type+'（'+[...mdmAllowedTypes()].filter(t=>flowIsStep(t)&&!isCrosslaneType(t)).join('・')+'）'); return type; }
+mdmDef('flow.next',{title:'次の工程を作成',description:'接続元 from の先に工程を 1 つ作成し、接続線で結びます（位置は自動。場所がなければ以降の工程を移動）。順に呼ぶと、フローを上から下（横の図は左から右）へ作図できます。lane を指定すると、そのレーンに配置します。side を指定すると、接続元のその辺から線を出します（判断の分岐など）。',
+  mutates:true,params:mdmP({from:_mS('接続元のシェイプの id'),type:_mS('作成するシェイプの種類（rect・sys_input・diamond・terminal など）'),text:_mS('名称'),lane:_mS('作成先レーンの id か名前（省略時は接続元と同じレーン）'),side:_mS('接続元の辺（省略時は工程が進む向き）',MDM_SIDES),label:_mS('接続線の文字（判断の「はい」など）')},['from','type']),
+  run:a=>{ mdmFlowNeed(); const src=mdmNode(a.from), type=mdmFlowType(a.type), sd=flowSides(); if(src.x==null||!flowIsStep(src.type)) throw mdmErr('接続元にできないシェイプです: '+src.id);
+    const lane=a.lane!=null?mdmLane(a.lane):flowDefaultLane(src,a.side||sd.fwd), plan=flowPlanNext(src,a.side||sd.fwd,type,lane);
+    const n=flowPutStep(plan,a.text!=null?a.text:type==='terminal'?'終了':null); if(!plan.shift) flowFitGroups(src,n);
+    const id=addEdge(src.id,n.id,{fromLid:isCrosslaneType(src.type)&&lane?lane.id:null,fromPin:a.side&&plan.side?{side:plan.side}:null,noSnap:true});
+    if(a.label) S.edges.find(q=>q.id===id).label=a.label;
+    return {id:n.id,edge:id,moved:plan.shift?plan.shift.gap:0}; }});
+mdmDef('flow.insert',{title:'接続線の途中に工程を挿入',description:'接続線 edge の途中に工程を 1 つ挿入し、前後を接続線で結びます（場所がなければ以降の工程を移動）。x・y は線の上の位置で、省略すると線の中央です。元の接続線は前の工程からの線として残り、文字と色も残ります。',
+  mutates:true,params:mdmP({edge:_mS('接続線の id'),type:_mS('挿入するシェイプの種類'),text:_mS('名称'),x:_mN('挿入位置 x（px）'),y:_mN('挿入位置 y（px）')},['edge','type']),
+  run:a=>{ mdmFlowNeed(); const ed=mdmEdge(a.edge), type=mdmFlowType(a.type); render();   // 直前の操作の結果で経路を計算する
+    const c=_edgeRouteCache[ed.id], m=c?polyAt(c.wps,.5):null, x=a.x!=null?a.x:m&&m[0], y=a.y!=null?a.y:m&&m[1];
+    const plan=x!=null&&y!=null?flowPlanInsert(ed,type,x,y):null; if(!plan) throw mdmErr('この接続線の途中には、工程を配置できる場所がありません');
+    const n=flowPutStep(plan,a.text), id=flowSplitEdge(ed,n);
+    return {id:n.id,edges:[ed.id,id],moved:plan.shift?plan.shift.gap:0}; }});
+mdmDef('flow.remove',{title:'工程を削除して前後を接続',description:'シェイプ（接続線も可）を削除し、前の工程と次の工程を接続線で結びます。次の工程が 2 つ以上ある時は接続しません。前後の接続が不要な時は ops.apply の node.delete を使います。',
+  mutates:true,params:mdmP({ids:_mIds()},['ids']),
+  run:a=>{ mdmFlowNeed(); const ids=mdmIdsOf(a.ids); ids.forEach(id=>{ if(!S.nodes.some(n=>n.id===id)) mdmEdge(id); });
+    const b=flowBridges(new Set(ids)); b.list.forEach(flowBridge); S.sel=ids; delSel();
+    return {connected:b.list.map(q=>q.before.id),notConnected:b.split}; }});
 mdmDef('layout.auto',{title:'整列',description:'メニューの「整列」と同じ。レーン図はレーンを保ったまま、つながりの順に並べ直します（マインドマップ・樹状図はそれぞれの整列）。',mutates:true,run:()=>{ autoLayout(); return null; }});
 mdmDef('layout.gapInsert',{title:'スペース挿入',description:'位置 at より先（始点が at 以上）のシェイプを size だけ押し出します。axis:"y"＝縦（下へ）・"x"＝横（右へ）。レーンをまたぐ向きでは、そのレーンの幅を広げます。',
   mutates:true,params:mdmP({axis:_mS('向き',['x','y']),at:_mN('位置（px）'),size:_mN('広げる量（px）')},['axis','at','size']),
@@ -20272,7 +20324,7 @@ const MDM_COVERAGE={
     mindReserveKey:'mind.reserveAdd',t2dKey:'import.text',
     ocSetFill:'edit.setFormat',ocFillMenu:'edit.setFormat',ocSetLine:'edit.setFormat',ocLineMenu:'edit.setFormat',ocSetFont:'edit.setFormat',ocFontMenu:'edit.setFormat',
     ocSetStyle:'edit.setFormat',ocStyleMenu:'edit.setFormat',onPrintBandChange:'doc.set',
-    uiDuplicate:'edit.duplicate',uiAlign:'layout.align',brushStart:'edit.copyFormat',fmtGeom:'ops.apply',uiTypeMenu:'edit.replaceType',checkRun:'doc.check'
+    uiDelete:'flow.remove',uiDuplicate:'edit.duplicate',uiAlign:'layout.align',brushStart:'edit.copyFormat',fmtGeom:'ops.apply',uiTypeMenu:'edit.replaceType',checkRun:'doc.check'
   },
   excluded:{
     setMode:'選択・接続・ハンドの操作モード＝人がマウスで操作するための切り替え（AI は ops.apply で直接つなぐ）',
@@ -21391,7 +21443,7 @@ function uiInit(){
     const up=()=>{ g.removeEventListener('pointermove',mv); g.removeEventListener('pointerup',up); g.removeEventListener('pointercancel',up); afterPaneToggle(); uiSave(); };
     g.addEventListener('pointermove',mv); g.addEventListener('pointerup',up); g.addEventListener('pointercancel',up); });
   const w=uiEl('canvas-wrap');
-  w.addEventListener('scroll',miniView,{passive:true});
+  w.addEventListener('scroll',()=>{ miniView(); flowTagPlace(); },{passive:true});
   if(window.ResizeObserver) new ResizeObserver(uiAfterRender).observe(w);
   w.addEventListener('mousedown',brushDown,true);
   miniInit();
@@ -21445,7 +21497,7 @@ function uiDock(t){
 function uiDockToggle(t){ uiDock(ui.dock===t?'':t); }
 // ── 上部のボタンから開くメニュー ──
 let _uiMenu=null;
-function uiMenuClose(){ if(!_uiMenu) return; const m=_uiMenu; _uiMenu=null; m.el.style.display='none'; if(m.dyn) m.el.remove(); m.btn&&m.btn.classList.remove('open'); m.unbind(); }
+function uiMenuClose(){ if(!_uiMenu) return; const m=_uiMenu; _uiMenu=null; m.el.style.display='none'; if(m.dyn) m.el.remove(); m.btn&&m.btn.classList.remove('open'); m.unbind(); if(m.onClose) m.onClose(); }
 function uiMenuOpen(el,btn,x,y,dyn){
   uiMenuClose(); el.style.display='';
   if(btn){ const r=btn.getBoundingClientRect(); btn.classList.add('open'); placePopupAt(el,r.left,r.bottom,{dx:0,dy:5}); } else placePopupAt(el,x,y,{dx:2,dy:2});
@@ -21455,7 +21507,7 @@ function uiMenuOpen(el,btn,x,y,dyn){
 function uiMenuState(id){
   const el=uiEl(id);
   const n=S.sel.filter(i=>S.nodes.some(x=>x.id===i)).length, dis=(on,f)=>el.querySelectorAll('button').forEach(b=>{ if((b.getAttribute('onclick')||'').startsWith(on)) b.disabled=f; });
-  if(id==='menu-edit'){ ['copySelection','uiDuplicate','brushStart'].forEach(k=>dis(k,!n)); dis('delSel',!S.sel.length); dis('groupSel',n<2); dis('ungroupSel',!S.nodes.some(x=>x.groupId&&S.sel.includes(x.id))); if(!uiCanDup()) dis('uiDuplicate',true); }
+  if(id==='menu-edit'){ ['copySelection','uiDuplicate','brushStart'].forEach(k=>dis(k,!n)); dis('uiDelete',!S.sel.length); dis('groupSel',n<2); dis('ungroupSel',!S.nodes.some(x=>x.groupId&&S.sel.includes(x.id))); if(!uiCanDup()) dis('uiDuplicate',true); }
   if(id==='menu-align'){ dis('uiAlign',n<2||!alignOk()); if(n<3) ['hspace','vspace'].forEach(k=>dis("uiAlign('"+k,true)); }
 }
 function uiMenu(id,btn){
@@ -21470,6 +21522,7 @@ function uiMenuKey(ev){
   if(bs.length) bs[(i+d+bs.length)%bs.length].focus();
 }
 document.addEventListener('keydown',ev=>{
+  if(flowKey(ev)){ ev.preventDefault(); ev.stopPropagation(); return; }   // v9.2.0: 連続作図の選択欄
   // ボタンにキーで移っているときの Enter・Space は、そのボタンを押す操作（マインドマップのトピック追加などに渡さない）。メニューの中の Tab も同じ
   const el=document.activeElement, inMenu=_uiMenu&&_uiMenu.el.contains(el);
   if((ev.key==='Enter'||ev.key===' ')&&el&&el.matches('button')&&(inMenu||(el.matches(':focus-visible')&&el.closest('#app-title-bar,#side-nav,#sidebar,#dock,#print-pop')))){ ev.stopPropagation(); return; }
@@ -21502,8 +21555,8 @@ function nodeCtx(ev,id,opt={}){
   if(svgEditorActive()) closeSvgEditor();
   if(hoverConn){ endHoverConn(); return; }
   if(S.conn){ S.conn=null; uiEl('prev-edge').style.display='none'; S.sel=[]; render(); hint(modeHint()); return; }
-  const del=opt.del||(()=>{ if(!S.sel.includes(id)) S.sel=[id]; delSel(); });
-  if(ev.ctrlKey||ev.metaKey){ if(opt.noDel) hint(opt.noDel); else if(opt.del) opt.del(); else { S.sel=[id]; delSel(); } return; }
+  const del=opt.del||(()=>{ if(!S.sel.includes(id)) S.sel=[id]; uiDelete(); });
+  if(ev.ctrlKey||ev.metaKey){ if(opt.noDel) hint(opt.noDel); else if(opt.del) opt.del(); else { S.sel=[id]; uiDelete(); } return; }
   const x=ev.clientX, y=ev.clientY, src=ev.target;
   if(opt.del){ uiMenuOpen(uiMenuBuild([{icon:'trash',text:'削除',key:'Ctrl+右クリック',red:1,run:opt.del}]),null,x,y,true); return; }
   if(!S.sel.includes(id)){ S.sel=[id]; render(); }
@@ -21559,7 +21612,7 @@ async function fmtGeom(k,v){
 }
 // ── 描画の後の追従（1 フレームに 1 回）──
 let _uiRaf=0;
-function uiAfterRender(){ if(!_uiRaf) _uiRaf=requestAnimationFrame(()=>{ _uiRaf=0; uiSelNow(); miniDraw(); if(ui.side&&ui.pane==='check'&&_ckHi!==S.hist[S.hi]) checkRun(); if(ui.dock==='claude'&&_clHi!==S.hist[S.hi]){ _clHi=S.hist[S.hi]; if(clSyncOff()&&!cl.busy) clRender(); } }); }
+function uiAfterRender(){ if(!_uiRaf) _uiRaf=requestAnimationFrame(()=>{ _uiRaf=0; flowSync(); uiSelNow(); miniDraw(); if(ui.side&&ui.pane==='check'&&_ckHi!==S.hist[S.hi]) checkRun(); if(ui.dock==='claude'&&_clHi!==S.hist[S.hi]){ _clHi=S.hist[S.hi]; if(clSyncOff()&&!cl.busy) clRender(); } }); }
 let _clHi=null;
 function uiSelNow(force){
   if(ui.dock!=='fmt') return;
@@ -21759,12 +21812,358 @@ function openCommand(){
 // ── 保存する写しから、画面の見え方と、図の文字が入る欄を消す（保存ファイルは毎回同じ見え方で始まる）──
 function uiCleanClone(r){
   const q=s=>r.querySelector(s), hide=s=>r.querySelectorAll(s).forEach(x=>{ x.style.display='none'; });
-  r.querySelectorAll('#cmd-box,.ui-dyn,#lane-choice,#mini svg').forEach(x=>x.remove());
+  r.querySelectorAll('#cmd-box,.ui-dyn,.flow-pv,#lane-choice,#mini svg').forEach(x=>x.remove());
   hide('.uimenu,#print-pop,#dock,#fmt-pane,#right-sidebar,#mini');
+  const sv=q('#diagram-svg'); if(sv) sv.classList.remove('pal-put');
   hide('#hint'); ['#check-list','#check-sum','#fmt-target','#hint'].forEach(s=>{ const x=q(s); if(x) x.textContent=''; });
   const sb=q('#sidebar'); if(sb){ sb.style.display=''; sb.setAttribute('data-pane','shape'); }
   const d=q('#dock'); if(d) d.style.width=''; const m=q('#mini'); if(m) m.style.width=''; const w=q('#canvas-wrap'); if(w) w.classList.remove('brush');
   r.querySelectorAll('.nv.on,#dock-tabs .on,#btn-fmt.on,#btn-brush.on,#btn-claude.on,.ab.open').forEach(x=>x.classList.remove('on','open'));
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  v9.2.0: 連続作図・工程挿入・接続維持（スイムレーン図とフローチャート）
+//   位置の計算（flowPlanNext・flowPlanInsert）は、画面の予告表示と命令（flow.next・flow.insert）の両方が使う＝予告した位置に配置する
+//   主軸＝工程が進む向き（縦の図は下、横の図は右）。交差軸＝レーンをまたぐ向き
+// ════════════════════════════════════════════════════════════════════════════
+const FLOW_STEPS=['rect','sys_input','diamond','terminal'];   // 連続作図の選択欄に並べる種類（数字キー 1〜4）
+function flowOk(){ return S.diagramType==='swimlane'||S.diagramType==='flowchart'; }
+function flowSides(){ return isV()?{fwd:'bottom',back:'top',plus:'right',minus:'left'}:{fwd:'right',back:'left',plus:'bottom',minus:'top'}; }
+function flowAxis(){ return isV()?'y':'x'; }
+function flowCrossAxis(){ return isV()?'x':'y'; }
+// シェイプの範囲を、主軸 a〜b・交差軸 c〜d で読む
+function flowSpan(n){ return isV()?{a:n.y,b:n.y+n.h,c:n.x,d:n.x+n.w}:{a:n.x,b:n.x+n.w,c:n.y,d:n.y+n.h}; }
+function flowSize(type){ return {main:SD[type].h,cross:SD[type].w}; }
+function flowBox(a,c,z){ return isV()?{x:c,y:a,w:z.cross,h:z.main}:{x:a,y:c,w:z.main,h:z.cross}; }
+function flowMid(s){ return (s.c+s.d)/2; }
+function flowHit(a1,b1,a2,b2){ return a1<b2&&a2<b1; }
+function flowClamp(v,lo,hi){ return Math.max(lo,Math.min(hi,v)); }
+function flowNearest(list,v){ return list.reduce((p,q)=>Math.abs(q-v)<Math.abs(p-v)?q:p); }
+// 工程として扱うシェイプ（グループ枠と、重ねて使う書類・データ・補足情報を除く）
+function flowIsStep(type){ return !isGroupType(type)&&!isOverlayShape(type); }
+function flowSteps(){ return S.nodes.filter(n=>n.x!=null&&flowIsStep(n.type)); }
+function flowOwnLane(n){
+  if(!usesLanes()) return null;
+  if(isCrosslaneType(n.type)) return laneAt(flowMid(flowSpan(n)));
+  return S.lanes[nodeLaneIdx(n)]||laneAt(flowMid(flowSpan(n)));
+}
+// 作成先レーンの初期値＝接続元と同じレーン。左右の辺から作成する時は、その向きの隣のレーン
+function flowDefaultLane(src,side){
+  const own=flowOwnLane(src); if(!own) return null;
+  const sd=flowSides(), i=S.lanes.indexOf(own);
+  return (side===sd.plus?S.lanes[i+1]:side===sd.minus?S.lanes[i-1]:null)||own;
+}
+// 交差軸の位置。中心 mid を、レーンの内側に収める
+function flowInLane(lane,mid,z){ const lx=lane?laneX(lane.id):0; return lane?Math.max(lx+4,Math.min(lx+lane.w-z.cross-4,mid-z.cross/2)):Math.max(8,mid-z.cross/2); }
+function flowNextCross(src,lane,z){
+  const own=!lane||(!isCrosslaneType(src.type)&&flowOwnLane(src)===lane);
+  return flowInLane(lane,own?flowMid(flowSpan(src)):laneX(lane.id)+lane.w/2,z);
+}
+// 交差軸の範囲 c〜c+z.cross に重なる工程（except を除く）
+function flowInColumn(c,z,except){ return flowSteps().filter(n=>{ if(n===except) return false; const s=flowSpan(n); return flowHit(c-8,c+z.cross+8,s.c,s.d); }); }
+// 接続元 from の先に置く主軸の位置 a と、場所を空けるために以降の工程を動かす量 need。
+//   opt.next＝必ず先に来る工程（工程挿入の接続先）・opt.want＝空きがある時に置きたい位置
+function flowForward(from,c,z,opt={}){
+  const gap=gapAdjustEdge(flowAxis()), s=flowSpan(from), col=flowInColumn(c,z,from).filter(n=>n!==opt.next).map(flowSpan);
+  const base=Math.max(s.b,...col.filter(o=>o.a<s.b&&o.b>s.b).map(o=>o.b));
+  const ahead=col.filter(o=>o.a>=s.b).map(o=>o.a); if(opt.next) ahead.push(flowSpan(opt.next).a);
+  const first=base+gap, last=Math.min(...ahead)-gap-z.main;
+  if(last>=first) return {a:opt.want!=null?flowClamp(opt.want,first,last):first,need:0};
+  return {a:first,need:first-last};
+}
+// ── 次の工程の位置 ──
+//   戻り値＝{type,lane,side（接続元の辺を固定する時だけ）,box,shift（以降の工程の移動。なければ null）}
+function flowPlanNext(src,side,type,lane){
+  const z=flowSize(type), sd=flowSides(), beside=side===sd.plus||side===sd.minus;
+  if(side===sd.back) return flowPlanBack(src,side,type,lane,z);
+  if(beside&&!lane) return flowPlanBranch(src,side,type,z);
+  if(beside&&lane!==flowOwnLane(src)) return flowPlanBeside(src,side,type,lane,z);
+  const c=flowNextCross(src,lane,z), f=flowForward(src,c,z);
+  return {type,lane,side:beside?null:side,box:flowBox(f.a,c,z),shift:f.need?{axis:flowAxis(),at:flowSpan(src).b,gap:f.need}:null};
+}
+// 進む向きと反対の辺: 接続元の手前に置く（場所がなければ、接続元から先を動かす）
+function flowPlanBack(src,side,type,lane,z){
+  const gap=gapAdjustEdge(flowAxis()), s=flowSpan(src), c=flowNextCross(src,lane,z), before=flowInColumn(c,z,src).map(flowSpan).filter(o=>o.a<s.a).map(o=>o.b+gap);
+  const a=s.a-gap-z.main, need=Math.max(0,Math.max(headerSize()+8,...before)-a);
+  return {type,lane,side,box:flowBox(a+need,c,z),shift:need?{axis:flowAxis(),at:s.a,gap:need}:null};
+}
+// 左右の辺で、ほかのレーン: 接続元と同じ高さに置く（工程があれば、その次の空き）
+function flowPlanBeside(src,side,type,lane,z){
+  const s=flowSpan(src), c=flowNextCross(src,lane,z), near=LAYOUT_MIN_ROW_GAP-1, gap=gapAdjustEdge(flowAxis());
+  let a=Math.max(headerSize()+8,(s.a+s.b)/2-z.main/2);
+  flowInColumn(c,z,src).map(flowSpan).sort((p,q)=>p.a-q.a).forEach(o=>{ if(flowHit(a-near,a+z.main+near,o.a,o.b)) a=o.b+gap; });
+  const toPlus=S.lanes.indexOf(lane)>S.lanes.indexOf(flowOwnLane(src));
+  return {type,lane,side:toPlus===(side===flowSides().plus)?side:null,box:flowBox(a,c,z),shift:null};
+}
+// 左右の辺で、レーンのない図: 接続元の横に置く（工程があれば、その外側の空き）
+function flowPlanBranch(src,side,type,z){
+  const s=flowSpan(src), gap=gapAdjustEdge(flowCrossAxis()), plus=side===flowSides().plus, a=Math.max(8,(s.a+s.b)/2-z.main/2);
+  const row=flowSteps().filter(n=>n!==src).map(flowSpan).filter(o=>flowHit(a-8,a+z.main+8,o.a,o.b)).sort((p,q)=>plus?p.c-q.c:q.d-p.d);
+  let c=plus?s.d+gap:s.c-gap-z.cross;
+  row.forEach(o=>{ if(flowHit(c-8,c+z.cross+8,o.c,o.d)) c=plus?o.d+gap:o.c-gap-z.cross; });
+  const need=Math.max(0,8-c);
+  return {type,lane:null,side,box:flowBox(a,c+need,z),shift:need?{axis:flowCrossAxis(),at:-Infinity,gap:need}:null};
+}
+// ── 接続線の途中への挿入の位置 ──（x,y＝離した位置。置ける場所がなければ null）
+function flowPlanInsert(ed,type,x,y){
+  const from=S.nodes.find(n=>n.id===ed.from), to=S.nodes.find(n=>n.id===ed.to); if(!from||!to||from.x==null||to.x==null) return null;
+  const z=flowSize(type), A=flowSpan(nodeRef(from,ed,'from')), B=flowSpan(nodeRef(to,ed,'to')), p=isV()?{m:y,c:x}:{m:x,c:y};
+  const lane=usesLanes()?laneAt(p.c):null, row=flowHit(A.a,A.b,B.a,B.b);
+  if(!row&&B.b<=A.a) return flowPlanOnLine(ed,type,lane,z,p,x,y);
+  if(row&&!lane) return flowPlanBetween(A,B,type,z,p);
+  const mids=[flowMid(A),flowMid(B)].filter(m=>!lane||(m>=laneX(lane.id)&&m<=laneX(lane.id)+lane.w));
+  if(row&&!mids.length){ const q=flowPlanSameRow(A,B,type,lane,z); if(q) return q; }
+  const c=flowInLane(lane,mids.length?flowNearest(mids,p.c):laneX(lane.id)+lane.w/2,z), sn=snapMainToShapes(p.m,null);
+  const f=flowForward(from,c,z,{next:to,want:(sn==null?p.m:sn)-z.main/2});
+  return {type,lane,box:flowBox(f.a,c,z),shift:f.need?{axis:flowAxis(),at:A.b,gap:f.need,also:to.id}:null};
+}
+// 同じ段で並ぶ 2 つの工程の間のレーン
+function flowPlanSameRow(A,B,type,lane,z){
+  const c=flowInLane(lane,laneX(lane.id)+lane.w/2,z), a=(Math.max(A.a,B.a)+Math.min(A.b,B.b))/2-z.main/2;
+  return flowFree(a,c,z)?{type,lane,box:flowBox(a,c,z),shift:null}:null;
+}
+function flowFree(a,c,z){ return a>=headerSize()&&!flowInColumn(c,z,null).some(n=>{ const o=flowSpan(n); return flowHit(a-8,a+z.main+8,o.a,o.b); }); }
+// レーンのない図で、横に並ぶ 2 つの工程の間（場所がなければ、先の工程を横へ動かす）
+function flowPlanBetween(A,B,type,z,p){
+  const gap=gapAdjustEdge(flowCrossAxis()), lo=A.c<=B.c?A:B, hi=lo===A?B:A, first=lo.d+gap, last=hi.c-gap-z.cross, a=(Math.max(A.a,B.a)+Math.min(A.b,B.b))/2-z.main/2;
+  if(last>=first) return {type,lane:null,box:flowBox(a,flowClamp(p.c-z.cross/2,first,last),z),shift:null};
+  return {type,lane:null,box:flowBox(a,first,z),shift:{axis:flowCrossAxis(),at:lo.d,gap:first-last}};
+}
+// 手前の工程へ戻る線: 線の上に空きがある時だけ置く（工程の順序を変えないため、ほかの工程は動かさない）
+function flowPlanOnLine(ed,type,lane,z,p,x,y){
+  const g=flowSegments(ed.id).sort((q,r)=>flowSegDist(q,x,y)-flowSegDist(r,x,y))[0], main=g&&g.v===isV();
+  const c=flowInLane(lane,main?g.c:p.c,z), a=(g&&!main?g.c:p.m)-z.main/2;
+  return flowFree(a,c,z)?{type,lane,box:flowBox(a,c,z),shift:null}:null;
+}
+function flowSegments(id){ return _edgeSnapSegs.filter(s=>s.id===id); }
+function flowSegDist(s,x,y){ const v=s.v?y:x; return Math.hypot((s.v?x:y)-s.c,Math.max(0,s.a-v,v-s.b)); }
+// ── 図の変更 ──
+// 以降の工程の移動。書類・データ・補足情報は、付属する工程（重なるか、最も近い工程）と一緒に動かす
+function flowShift(sh){
+  const start=n=>sh.axis==='y'?n.y:n.x, host=new Map(layoutRecordAttachments(flowSteps()).overlays.map(v=>[v.o.id,v.t.id]));
+  const moves=new Set(flowSteps().filter(n=>start(n)>=sh.at||n.id===sh.also).map(n=>n.id));
+  remapGapAxis(sh.axis,{d:v=>v>=sh.at?sh.gap:0,dEnd:v=>v>sh.at?sh.gap:0,node:n=>moves.has(host.get(n.id)||n.id)?sh.gap:0},null);
+}
+function flowPutStep(plan,text){
+  if(plan.shift) flowShift(plan.shift);
+  const n={id:uid(),type:plan.type,...plan.box,text:text!=null?text:getDT().palLabels[plan.type]||SD[plan.type].text,lid:(plan.lane||VIRTUAL_LANE).id};
+  S.nodes.push(n); return n;
+}
+// 接続元を囲むグループ枠の端が、新しい工程に重なる時は、工程が収まる位置まで枠を広げる
+function flowFitGroups(src,n){
+  const b=flowSpan(n);
+  S.nodes.filter(g=>g.type==='group_box'&&groupContainedNodeIds(g).includes(src.id)).forEach(g=>{
+    const s=flowSpan(g); if(b.c<s.c||b.d>s.d||b.a>=s.b||b.b+12<=s.b) return;
+    if(isV()) g.h=b.b+16-g.y; else g.w=b.b+16-g.x;
+  });
+}
+const FLOW_ROUTE_KEYS=['waypoints','orthoWps','midPos','labelOff'];
+// 辺の固定（ピン）が、接続先のある向きと合わない時は外す＝線が遠回りしない
+function flowFixPin(ed,key,n,other){
+  const p=ed[key]; if(!p) return;
+  const ok={right:other.x>=n.x+n.w,left:other.x+other.w<=n.x,bottom:other.y>=n.y+n.h,top:other.y+other.h<=n.y}[p.side];
+  if(!ok) delete ed[key];
+}
+function flowSplitEdge(ed,n){
+  const from=S.nodes.find(q=>q.id===ed.from), to=S.nodes.find(q=>q.id===ed.to);
+  const id=addEdge(n.id,ed.to,{toLid:ed.toLid,toPin:ed.toPin,toLabel:ed.toLabel,noSnap:true}), tail=S.edges.find(q=>q.id===id);
+  ['dashed','color','sw'].forEach(k=>{ if(ed[k]!=null) tail[k]=ed[k]; });
+  ed.to=n.id; ed.toLid=null; ed.toLabel=''; delete ed.toPin; FLOW_ROUTE_KEYS.forEach(k=>delete ed[k]);
+  flowFixPin(ed,'fromPin',from,n); flowFixPin(tail,'toPin',to,n);
+  return id;
+}
+// 削除する工程（ids）の前後の接続。前の線ごとに、削除の後に残る次の工程が 1 つなら接続する。2 つ以上なら接続しない（split に数える）
+function flowBridges(ids){
+  const list=[]; let split=0;
+  const exits=(id,seen)=>{ if(seen.has(id)) return []; seen.add(id); return S.edges.filter(q=>q.from===id&&!ids.has(q.id)).flatMap(q=>ids.has(q.to)?exits(q.to,seen):[q]); };
+  S.edges.filter(q=>ids.has(q.to)&&!ids.has(q.from)&&!ids.has(q.id)).forEach(q=>{
+    const outs=exits(q.to,new Set()), goal=outs.length&&outs[0].to;
+    if(!outs.length) return;
+    if(outs.some(o=>o.to!==goal)){ split++; return; }
+    if(goal===q.from||S.edges.some(o=>o.from===q.from&&o.to===goal)||list.some(o=>o.before.from===q.from&&o.after.to===goal)) return;
+    list.push({before:q,after:outs[0]});
+  });
+  return {list,split};
+}
+function flowBridge({before,after}){
+  before.to=after.to; before.toLid=after.toLid||null; before.toLabel=after.toLabel||''; if(!before.label&&after.label) before.label=after.label;
+  delete before.toPin; if(after.toPin) before.toPin=after.toPin; FLOW_ROUTE_KEYS.forEach(k=>delete before[k]);
+  const from=S.nodes.find(n=>n.id===before.from), to=S.nodes.find(n=>n.id===before.to);
+  if(from.x!=null&&to.x!=null){ flowFixPin(before,'fromPin',from,to); flowFixPin(before,'toPin',to,from); }
+}
+// ── 画面: 予告表示 ──
+function flowPreviewClear(){ document.querySelectorAll('#g-gap .flow-pv').forEach(x=>x.remove()); }
+function flowPreviewBox(g,b,label){
+  g.append(e('rect',{x:b.x,y:b.y,width:b.w,height:b.h,rx:6,fill:'#dbeafe','fill-opacity':.75,stroke:'#2563eb','stroke-width':2,'stroke-dasharray':'6,4'}));
+  const lines=tV()?[label]:[...label], x=b.x+b.w/2, y=b.y+b.h/2+4-(lines.length-1)*6.5;   // 横の図は縦書き
+  if(label) lines.forEach((s,i)=>{ const t=e('text',{x,y:y+i*13,'font-size':12,'text-anchor':'middle',fill:'#1d4ed8'}); t.textContent=s; g.append(t); });
+}
+// 予告の矢印（縦と横の直線だけ。実際の経路は、配置した後に決まる）
+function flowPreviewPath(src,box,side){
+  const sx=src.x+src.w/2, sy=src.y+src.h/2, bx=box.x+box.w/2, by=box.y+box.h/2;
+  if(side==='bottom'||side==='top'){
+    const m=`M${sx},${side==='bottom'?src.y+src.h:src.y}`;
+    return Math.abs(sx-bx)<box.w/2?`${m} V${side==='bottom'?box.y-2:box.y+box.h+2}`:`${m} V${by} H${bx>sx?box.x-2:box.x+box.w+2}`;
+  }
+  const m=`M${side==='right'?src.x+src.w:src.x},${sy}`;
+  return Math.abs(sy-by)<box.h/2?`${m} H${side==='right'?box.x-2:box.x+box.w+2}`:`${m} H${bx} V${by>sy?box.y-2:box.y+box.h+2}`;
+}
+// 辺を固定しない時に、予告の矢印を出す辺（作成先が先の段なら進む向き、同じ段ならその方向の辺）
+function flowPreviewSide(src,box){ const s=flowSpan(src), b=flowSpan(box), sd=flowSides(); return b.a>=s.b?sd.fwd:flowMid(b)>flowMid(s)?sd.plus:sd.minus; }
+let _flow=null;   // 選択欄を表示している間の {src,side,pinned,lane,type}
+function flowPlanOf(f){ const src=S.nodes.find(n=>n.id===f.src); return src?flowPlanNext(src,f.side,f.type,S.lanes.find(l=>l.id===f.lane)||null):null; }
+function flowPreview(){
+  flowPreviewClear();
+  const plan=_flow&&flowPlanOf(_flow); if(!plan) return null;
+  const src=S.nodes.find(n=>n.id===_flow.src), ref=plan.lane?nodeRef(src,{fromLid:plan.lane.id},'from'):src, g=e('g',{class:'flow-pv ui-only'});
+  g.append(e('path',{d:flowPreviewPath(ref,plan.box,plan.side||flowPreviewSide(ref,plan.box)),fill:'none',stroke:'#2563eb','stroke-width':2,'stroke-dasharray':'6,4','marker-end':'url(#arrB)'}));
+  flowPreviewBox(g,plan.box,plan.shift?'以降の工程を移動':'');
+  uiEl('g-gap').append(g); return plan;
+}
+// ── 画面: 案内札（図の範囲 box の横に表示する、黒い角丸の札。拡大率に関わらず同じ大きさ）──
+let _flowTag=null;
+function flowClient(b){ const r=uiEl('diagram-svg').getBoundingClientRect(); return {left:r.left+b.x*zoomLevel,top:r.top+b.y*zoomLevel,right:r.left+(b.x+b.w)*zoomLevel,bottom:r.top+(b.y+b.h)*zoomLevel}; }
+function flowTagHide(){ if(!_flowTag) return; clearTimeout(_flowTag.timer); _flowTag.el.remove(); _flowTag=null; }
+function flowTag(text,box,opt={}){
+  flowTagHide();
+  const el=document.createElement('div'), t=document.createElement('span'); el.className='flow-tag ui-dyn'; el.setAttribute('role','status'); t.textContent=text; el.append(t);
+  if(opt.undo){ const b=document.createElement('button'); b.type='button'; b.textContent='元に戻す'; b.addEventListener('click',()=>{ flowTagHide(); undo(); }); el.append(b); }
+  document.body.append(el);
+  _flowTag={el,box,hist:opt.undo?S.hist[S.hi]:null,timer:opt.ms?setTimeout(flowTagHide,opt.ms):0};
+  flowTagPlace();
+}
+function flowTagPlace(){
+  if(!_flowTag) return;
+  const {el,box,hist}=_flowTag; if(hist&&hist!==S.hist[S.hi]){ flowTagHide(); return; }   // 次の変更をした後は、元に戻す相手が変わるため消す
+  // 右・下・上・左の順に、ほかのシェイプを隠さない場所へ置く
+  const r=flowClient(box), w=uiEl('canvas-wrap').getBoundingClientRect(), k=el.getBoundingClientRect(), mid=(r.top+r.bottom-k.height)/2, cx=(r.left+r.right-k.width)/2;
+  const used=S.nodes.filter(n=>n.x!=null&&!isGroupType(n.type)).map(flowClient), free=([x,y])=>x>=w.left+4&&x+k.width<=w.right-6&&y>=w.top+4&&y+k.height<=w.bottom-6&&!used.some(u=>flowHit(x-3,x+k.width+3,u.left,u.right)&&flowHit(y-3,y+k.height+3,u.top,u.bottom));
+  const spots=[[r.right+14,mid],[cx,r.bottom+10],[r.left,r.bottom+10],[cx,r.top-k.height-10],[r.left,r.top-k.height-10],[r.left-k.width-14,mid]], at=spots.find(free)||spots[r.right+14+k.width<=w.right-6?0:1];
+  placePopupAt(el,at[0],at[1],{dx:0,dy:0});
+}
+// 図の範囲 box が見えるように、必要な分だけスクロールする
+function flowReveal(box){
+  const w=uiEl('canvas-wrap'), v=w.getBoundingClientRect(), r=flowClient(box), hd=headerSize()*zoomLevel, m=16;
+  const left=v.left+(isV()?0:hd)+m, top=v.top+(isV()?hd:0)+m, right=v.left+w.clientWidth-m, bottom=v.top+w.clientHeight-m-36;
+  if(r.bottom>bottom) w.scrollTop+=r.bottom-bottom; else if(r.top<top) w.scrollTop-=top-r.top;
+  if(r.right>right) w.scrollLeft+=r.right-right; else if(r.left<left) w.scrollLeft-=left-r.left;
+}
+// ── 画面: 連続作図の選択欄 ──
+function flowMenuBuild(f){
+  const el=document.createElement('div'), cap=t=>{ const c=document.createElement('div'); c.className='cap'; c.textContent=t; el.append(c); }, hr=()=>el.append(document.createElement('hr'));
+  el.className='uimenu ui-dyn flow-menu'; cap('次の工程を作成');
+  FLOW_STEPS.forEach((t,i)=>{
+    const b=document.createElement('button'), ic=document.createElement('span'), nm=document.createElement('span'), k=document.createElement('kbd'), svg=document.querySelector('#ps-'+t+' svg');
+    b.type='button'; b.dataset.type=t; ic.className='pi'; if(svg) ic.append(svg.cloneNode(true)); nm.textContent=getDT().palLabels[t]; k.textContent=i+1; b.append(ic,nm,k);
+    const see=()=>{ if(_flow&&_flow.type!==t){ _flow.type=t; flowPreview(); } };
+    b.addEventListener('mouseenter',()=>b.focus({preventScroll:true})); b.addEventListener('focus',see); b.addEventListener('click',()=>flowPick(t)); el.append(b);
+  });
+  if(f.lane){
+    hr(); cap('作成先レーン'); const box=document.createElement('div'); box.className='flow-lanes'; el.append(box);
+    S.lanes.forEach(l=>{ const b=document.createElement('button'); b.type='button'; b.dataset.lid=l.id; b.textContent=l.name||'レーン'; b.addEventListener('click',()=>flowSetLane(l.id)); box.append(b); });
+  }
+  hr(); const c=document.createElement('button'); c.type='button'; c.dataset.act='link'; c.innerHTML=uiIcon('con'); const ct=document.createElement('span'); ct.textContent='既存シェイプに接続'; c.append(ct);
+  c.addEventListener('click',()=>{ const n=S.nodes.find(q=>q.id===f.src); uiMenuClose(); if(n) startHoverConn(n,f.side); }); el.append(c);
+  el.addEventListener('keydown',uiMenuKey); el.addEventListener('contextmenu',ev=>ev.preventDefault());
+  document.body.append(el); return el;
+}
+function flowMenuOpen(src,side,pinned){
+  uiMenuClose(); flowTagHide(); qcHoverSet(null);
+  const lane=flowDefaultLane(src,side);
+  _flow={src:src.id,side,pinned,lane:lane?lane.id:null,type:FLOW_STEPS[0]};
+  const el=flowMenuBuild(_flow), plan=flowPreview(); flowReveal(plan.box);
+  uiMenuOpen(el,null,0,0,true); _uiMenu.onClose=()=>{ _flow=null; flowPreviewClear(); };
+  flowMarkLane(); flowMenuPlace();
+  el.querySelector('button').focus({preventScroll:true});
+  hint('次の工程の種類を選択（数字キー 1〜4・Enter）'+(lane?'／← → で作成先レーンを変更':'')+'／Esc で終了');
+}
+// 選択欄は、予告の枠に重ならない側（右。入らなければ左）に表示する
+function flowMenuPlace(){
+  const el=_uiMenu.el, plan=flowPlanOf(_flow), r=flowClient(plan.box), k=el.getBoundingClientRect(), right=r.right+24;
+  placePopupAt(el,right+k.width<=window.innerWidth-8?right:r.left-24-k.width,r.top-22,{dx:0,dy:0});
+}
+function flowMarkLane(){ _uiMenu.el.querySelectorAll('[data-lid]').forEach(b=>{ const on=b.dataset.lid===_flow.lane; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); }); }
+function flowSetLane(id){
+  if(!_flow) return;
+  _flow.lane=id; const plan=flowPreview(); flowMarkLane(); flowReveal(plan.box);
+  const r=flowClient(plan.box), k=_uiMenu.el.getBoundingClientRect(); if(flowHit(r.left-8,r.right+8,k.left,k.right)&&flowHit(r.top-8,r.bottom+8,k.top,k.bottom)) flowMenuPlace();
+}
+// 選択欄を表示している間のキー（画面の枠組みの keydown から呼ぶ。処理したら true）
+function flowKey(ev){
+  if(!_flow||ev.ctrlKey||ev.metaKey||ev.altKey) return false;
+  if(ev.repeat&&ev.key==='Enter') return true;   // Enter を押し続けた時に、工程が続けて増えないように
+  const type=FLOW_STEPS[+ev.key-1], d={ArrowRight:1,ArrowLeft:-1}[ev.key];
+  if(type){ flowPick(type); return true; }
+  if(d){ const l=S.lanes[S.lanes.findIndex(q=>q.id===_flow.lane)+d]; if(_flow.lane&&l) flowSetLane(l.id); return true; }
+  return ev.key==='Delete'||ev.key==='Backspace';   // 選択中のシェイプを削除しない
+}
+async function flowPick(type){
+  const f=_flow; if(!f) return; uiMenuClose();
+  const a={from:f.src,type}; if(f.pinned) a.side=f.side; if(f.lane) a.lane=f.lane;
+  const r=await uiRun('flow.next',a); if(r.ok) flowEditName(r.result.id);
+}
+// 名称入力。Enter で次の工程の選択欄へ進み、Esc で終了する。作成と名称入力は、1 回の「元に戻す」で戻る
+function flowEditName(id){
+  const n=S.nodes.find(q=>q.id===id), made=S.hist[S.hi], last=n.type==='terminal'; let go=false;
+  flowReveal(n); editText(id);
+  const fo=uiEl('svg-editor'), inp=fo.querySelector('textarea,input');
+  inp.addEventListener('keydown',ev=>{
+    if(ev.isComposing||ev.keyCode===229) return;
+    if(ev.key==='Escape'){ ev.preventDefault(); ev.stopImmediatePropagation(); fo._commit(); }
+    else if(ev.key==='Enter'&&!ev.shiftKey&&!ev.altKey) go=!last;
+  },true);
+  fo._onDone=()=>{
+    flowTagHide();
+    if(S.hi>0&&S.hi===S.hist.length-1&&S.hist[S.hi-1]===made){ S.hist.splice(S.hi-1,1); S.hi--; }
+    if(go) flowMenuOpen(n,flowSides().fwd,false);
+    else if(S.sel.length===1&&S.sel[0]===id){ S.sel=[]; render(); }   // 選択中のシェイプには ○＋ が出ないため、続きをすぐ作図できるように選択を外す
+  };
+  flowTag(last?'Enter：終了':'Enter：次の工程へ　｜　Esc：終了',n);
+  hint(last?'名称を入力します。Enter で終了します':'名称を入力します。Enter で、次の工程の作成に進みます（Alt+Enter で改行、Esc で終了）');
+}
+// ── 画面: 工程挿入（パレットのシェイプを接続線に重ねて離す）──
+function flowInsertTarget(x,y,type){
+  if(!flowOk()||!flowIsStep(type)||isCrosslaneType(type)||type==='terminal'||nodeAtPoint(x,y,{noGroup:true})) return null;
+  const tol=14/Math.max(zoomLevel,.5), near=_edgeSnapSegs.map(s=>({s,d:flowSegDist(s,x,y)})).filter(q=>q.d<=tol).sort((p,q)=>p.d-q.d)[0], ed=near&&S.edges.find(q=>q.id===near.s.id);
+  const plan=ed?flowPlanInsert(ed,type,x,y):null; return plan?{ed,plan}:null;
+}
+// ドラッグ中・クリック配置の待ち中の予告。挿入先があれば true
+function flowInsertHover(ev,type){
+  flowPreviewClear();
+  const p=ev.altKey?null:placePtAtClient(ev.clientX,ev.clientY), t=p&&!replaceTargetAt(p.px,p.py,type)?flowInsertTarget(p.px,p.py,type):null;
+  if(!t){ flowInsertClear(); return false; }
+  const g=e('g',{class:'flow-pv ui-only'}), c=_edgeRouteCache[t.ed.id], b=t.plan.box, l=t.plan.lane, m=isV()?b.y+b.h/2:b.x+b.w/2;
+  if(c) g.append(e('path',{d:c.pd,fill:'none',stroke:'#2563eb','stroke-width':5,'stroke-opacity':.55,'stroke-linejoin':'round'}));
+  const c0=l?laneX(l.id):(isV()?b.x:b.y)-40, c1=l?c0+l.w:(isV()?b.x+b.w:b.y+b.h)+40;
+  g.append(e('path',{d:isV()?`M${c0},${m} H${c1}`:`M${m},${c0} V${c1}`,stroke:'#2563eb','stroke-width':2,'stroke-dasharray':'8,5',fill:'none'}));
+  flowPreviewBox(g,b,getDT().palLabels[type]); uiEl('g-gap').append(g);
+  flowTag('離すと途中に挿入',b); return true;
+}
+function flowInsertClear(){ flowPreviewClear(); if(_flowTag&&!_flowTag.hist) flowTagHide(); }
+// 離した位置に接続線があれば挿入する（挿入した時は true。Alt を押している時は挿入しない）
+function flowTryInsert(type,x,y,alt){
+  flowInsertClear();
+  const t=alt||replaceTargetAt(x,y,type)?null:flowInsertTarget(x,y,type); if(!t) return false;
+  uiRun('flow.insert',{edge:t.ed.id,type,x,y}).then(r=>{
+    if(!r.ok) return;
+    const n=S.nodes.find(q=>q.id===r.result.id); clearGuides();
+    flowTag(r.result.moved?'以降の工程を'+(t.plan.shift.axis==='y'?'下':'右')+'へ移動しました':'途中に挿入しました',n,{undo:true,ms:6000});
+  });
+  return true;
+}
+// ── 画面: 削除。工程を削除する時は、前後の工程を接続する ──
+async function uiDelete(){
+  if(!S.sel.length) return;
+  const ids=new Set(S.sel), b=flowOk()?flowBridges(ids):{list:[],split:0};
+  if(!b.list.length){ delSel(); if(b.split) hint('次の工程が複数あるため、前後の工程を接続していません'); return; }
+  const gone=S.nodes.filter(n=>ids.has(n.id)&&n.x!=null), box=gone.length?{x:gone[0].x,y:gone[0].y,w:gone[0].w,h:gone[0].h}:null;
+  const r=await uiRun('flow.remove',{ids:[...ids]});
+  if(r.ok&&box) flowTag('前後の工程を接続しました',box,{undo:true,ms:6000});
+}
+// 描画の後の追従（描き直しで消えた予告を描き直し、案内札を図に合わせる）
+function flowSync(){
+  if(_flow){ if(_uiMenu&&S.nodes.some(n=>n.id===_flow.src)) flowPreview(); else uiMenuClose(); }
+  flowTagPlace();
 }
 
 // ════════════════════════════════════════════════════════════════════════════

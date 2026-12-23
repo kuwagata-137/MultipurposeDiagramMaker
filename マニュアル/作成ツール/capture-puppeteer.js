@@ -24,7 +24,7 @@ const os = require('os');
 
 // マニュアル用の撮影対象。版を上げたらここも上げる（旧版はリネームで消えるため参照できなくなる）。
 // serve.js はリポジトリのルートを配る＝本体は アプリケーション本体/ の下（日本語のフォルダ名は URL 用に符号化する）
-const URL = 'http://localhost:' + (process.env.PORT || 8765) + '/' + encodeURI('アプリケーション本体/MultipurposeDiagramMaker_v9.1.1.html');
+const URL = 'http://localhost:' + (process.env.PORT || 8765) + '/' + encodeURI('アプリケーション本体/MultipurposeDiagramMaker_v9.2.0.html');
 // 撮った画面はリポジトリのルートの screenshots/manual/（.gitignore 対象）
 const outDir = path.join(__dirname, '..', '..', 'screenshots', 'manual');
 // 画面全体の撮影の幅・高さ・2 倍の解像度。見出しバーのボタンの名前が全部表示される幅にする
@@ -2545,7 +2545,7 @@ const idOf = (t) => ev((t) => window.__mnl.nodeOf(t).id, t);
 sections.ai = async () => {
   await startClaudeStandIn();
   await B.setSize(VW, VH);
-  await page.goto(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'アプリケーション本体', 'MultipurposeDiagramMaker_v9.1.1.html')).href, { waitUntil: 'load', timeout: 90000 });
+  await page.goto(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'アプリケーション本体', 'MultipurposeDiagramMaker_v9.2.0.html')).href, { waitUntil: 'load', timeout: 90000 });
   await page.waitForSelector('#new-modal'); await installHelpers();
   await ev(() => { ui.mini = false; doSelectDiagramType('swimlane'); });
   await wait(250); await sampleApproval();

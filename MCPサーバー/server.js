@@ -33,7 +33,7 @@ async function main() {
   if (live) await live.start();
   const sessions = new Sessions({ headless, live });
 
-  const server = new McpServer({ name: 'multipurpose-diagram-maker', version: '9.1.1' }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: 'multipurpose-diagram-maker', version: '9.2.0' }, { instructions: INSTRUCTIONS });
   register(server, { sessions, live });
   await server.connect(new StdioServerTransport());
   log('MCP サーバーを起動しました');

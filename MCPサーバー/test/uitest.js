@@ -226,6 +226,8 @@ group('キー操作・窓・点検の更新', async (p, ck) => {
   await p.setViewport({ width: 900, height: 700 }); await sleep(100); ck('幅900pxでも、上部のボタンが画面に収まる', await J(p, () => { const b = document.getElementById('app-title-bar'); return b.scrollWidth <= b.clientWidth && b.offsetHeight === 52; }), await J(p, () => document.getElementById('app-title-bar').scrollWidth));
 });
 
+require('./uitest-parts/flow')({ group, setup, node, link, idOf, click, key, st, J, sleep });
+
 (async () => {
   const t0 = Date.now(), run = groups.filter((g, i) => !ONLY || String(i + 1) === ONLY || g.name.includes(ONLY)); let pass = 0, ng = 0;
   const browser = await launchChrome(TMP, { protocolTimeout: 90000 });
