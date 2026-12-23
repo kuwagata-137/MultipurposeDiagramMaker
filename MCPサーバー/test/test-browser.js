@@ -3,12 +3,16 @@
 //     パソコンの負荷によって数秒〜60 秒かかる（その間 Node も止まる）。プロセスを直接止め、残ったものは cleanUp がまとめて片付ける。
 //   ・起動した Chrome が、最初のページの表示で 90 秒以上止まることがある（このパソコンで数回〜十数回に 1 回・アプリの中身とは無関係。
 //     待っても直らず、起動し直すと直る）。launchReady が小さなページの表示で確かめ、止まっていれば起動し直す。
+//   ・Windows では、試験全体を画面に表示しない別のデスクトップで実行する（hidden-desktop.js。この読み込みだけで働く）。
 //   ・起動直後の Chrome は部品の更新を取りに行く。127.0.0.1 と localhost のほかは名前を引かせず、外と通信させない。
 'use strict';
 const path = require('path');
 const fs = require('fs');
 const { execFileSync, spawn } = require('child_process');
 const { pathToFileURL } = require('url');
+const { runOnHiddenDesktop } = require('./hidden-desktop');
+
+if (require.main !== module) runOnHiddenDesktop();   // 後片付けだけの実行（--clean-up）を除く
 const puppeteer = require('puppeteer');
 
 const NAV_TIMEOUT = 90000;   // 負荷が高いとアプリの表示に 30 秒（puppeteer の既定）以上かかることがある

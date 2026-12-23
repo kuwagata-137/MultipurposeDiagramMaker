@@ -22,6 +22,9 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 
+// 使用中のアプリのキーボード入力に影響しないよう、撮影は画面に表示しない別のデスクトップで行う（Windows だけ）
+require('../../MCPサーバー/test/hidden-desktop').runOnHiddenDesktop();
+
 // マニュアル用の撮影対象。版を上げたらここも上げる（旧版はリネームで消えるため参照できなくなる）。
 // serve.js はリポジトリのルートを配る＝本体は アプリケーション本体/ の下（日本語のフォルダ名は URL 用に符号化する）
 const URL = 'http://localhost:' + (process.env.PORT || 8765) + '/' + encodeURI('アプリケーション本体/MultipurposeDiagramMaker_v9.2.0.html');
