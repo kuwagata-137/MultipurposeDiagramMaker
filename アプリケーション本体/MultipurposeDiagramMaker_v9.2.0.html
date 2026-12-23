@@ -556,6 +556,49 @@ body.show #canvas-box{--sheet-h:0px!important}
 .mn-t[tabindex]:empty::before{content:'作業内容を入力';color:#94a3b8}
 .mn-paper h1.mn-t{color:inherit}
 .mn-paper mark{background:#fde68a;color:inherit;padding:0 2px}
+/* 図の写し（読み取り専用の表示。v9.2.0。自動バックアップ・新旧比較） */
+#fig-view{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;background:#dde3ea;font-size:13px;color:#1e293b}
+.fv-band{flex:none;display:flex;align-items:center;gap:10px;min-height:46px;padding:6px 14px 6px 16px;background:#fef3c7;border-bottom:2px solid #d97706;box-sizing:border-box}
+.fv-band>span{color:#92400e;font-size:12px}
+.fv-act{margin-left:auto;display:flex;gap:8px}
+.fv-act .fb{min-height:30px;padding:3px 11px;font-size:12px}
+.fv-act .fb:not(.pri){background:#fff}
+.fv-body{flex:1;min-height:0;display:flex}
+.fv-pane{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}
+.fv-pane+.fv-pane{border-left:3px solid #64748b}
+.fv-title{flex:none;padding:7px 12px;background:#fff;border-bottom:1px solid #cbd5e1;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fv-scroll{flex:1;min-height:0;overflow:auto;outline:none;cursor:grab}
+.fv-scroll:active{cursor:grabbing}
+.fv-scroll:focus-visible{box-shadow:inset 0 0 0 2px #60a5fa}
+.fv-space{position:relative}
+.fv-fig{position:absolute;left:0;top:0;user-select:none}
+.fv-fig svg,.fv-pin{display:block;max-width:none}
+.fv-stick{position:sticky;width:0;height:0;z-index:2}
+.fv-pin{position:absolute;left:0;top:0;pointer-events:none}
+.fv-mini{position:absolute;right:22px;bottom:22px;background:#fff;border:1px solid #64748b;border-radius:6px;overflow:hidden;z-index:12;box-shadow:0 3px 10px rgba(15,23,42,.18);touch-action:none;cursor:grab}
+.fv-mini svg{display:block}
+/* 自動バックアップの欄（v9.2.0） */
+.kp-list{padding:2px 12px 0}
+.kp-day{font-size:12px;font-weight:600;color:#475569;padding:9px 0 6px}
+.kp-row{display:block;width:100%;margin:0 0 5px;padding:7px 8px;border:1px solid #e2e8f0;border-radius:6px;background:#f8fafc;font:inherit;font-size:12px;line-height:1.5;text-align:left;color:#1e293b;cursor:pointer}
+.kp-row:hover{border-color:#93c5fd;background:#eff6ff}
+.kp-row:focus-visible{outline:2px solid #60a5fa;outline-offset:1px}
+.kp-row.cur{border-color:#2563eb;background:#dbeafe}
+.kp-top{display:flex;align-items:center;justify-content:space-between}
+.kp-tag{font-style:normal;font-size:11px;font-weight:600;border-radius:4px;padding:1px 7px;background:#f1f5f9;color:#334155}
+.kp-tag.save{background:#dbeafe;color:#1d4ed8}
+.kp-row.cur .kp-tag{background:#fff}
+.kp-what{display:block;color:#64748b;font-size:11px;overflow-wrap:anywhere}
+.kp-row.cur .kp-what{color:#334155}
+.kp-pick{margin-bottom:8px}
+.kp-pick .fin{height:28px}
+.kp-err{color:#b91c1c}
+.kp-sw{display:flex;align-items:center;gap:8px;padding:10px 12px 14px;font-size:12px;color:#1e293b;cursor:pointer}
+.swt{appearance:none;flex:none;position:relative;width:32px;height:18px;margin:0;border-radius:9px;background:#94a3b8;cursor:pointer;transition:background .12s}
+.swt::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .12s}
+.swt:checked{background:#2563eb}
+.swt:checked::after{left:16px}
+.swt:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
 /* 図の上に重ねる帯・窓（v9.2.0） */
 .dlg{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.45)}
 .dlg-box{display:flex;flex-direction:column;max-width:calc(100vw - 48px);max-height:calc(100vh - 48px);background:#fff;border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,.28);font-size:13px;color:#1e293b}
@@ -3514,7 +3557,7 @@ function doSelectDiagramType(type){
   S.nodes=[]; S.edges=[]; S.lanes=[]; S.sel=[]; S.conn=null; S.mindReserve=[]; S.checkOk=[];
   S.printFitTall=null; S.printFitWide=null;   // v8.27: 印刷のページ数指定は図ごと（新しい図に「3×2ページ」を持ち越さない。用紙は従来どおり据え置き）
   exitPasteMode(); clipDocGen++;   // v8.31追補⑬: 貼り付けモードを残さない・以後のコピー元は「別の文書」（図種の相性を確かめる）
-  S.diagramType=type;
+  S.diagramType=type; keepNewDoc();
   S.orientation='vertical';
   // 新規ガントは開始日を当月初日にリセット（保存ファイル読込時は init で保存値を維持）
   if(type==='gantt'){ S.gantt=defaultGantt(); seedSampleGantt(); }
@@ -3605,7 +3648,7 @@ function changeDiagramType(newType){   // v7.07以降は未使用（図種切替
 //   （フロー図で「表示」を押すとマインドマップ専用の欄が出てしまう）。rsbHidden は隠す操作の有無だけを
 //   持ち、実表示は毎回ここで導出する。保存も履歴も対象外＝常に「表示」で起動（メニューバーと同じ扱い）。
 let rsbHidden=false;
-let ui={side:true,pane:'shape',dock:'',dockW:300,sheetH:240,mini:true,palName:false,palGantt:true,use:{}};   // v9.1.0: 画面の見え方（中身と決まりは「画面の枠組み」の節）
+let ui={side:true,pane:'shape',dock:'',dockW:300,sheetH:240,mini:true,palName:false,palGantt:true,keepAuto:true,use:{}};   // v9.1.0: 画面の見え方（中身と決まりは「画面の枠組み」の節）
 function syncRightSidebar(){
   // v9.1.0: 右側の欄（#dock）の［リザーブ］。マインドマップを開いたとき、ほかの欄を表示していなければ開く（人が閉じていれば開かない）
   if(S.diagramType==='mindmap'){ if(!rsbHidden&&!ui.dock) ui.dock='reserve'; } else if(ui.dock==='reserve') ui.dock='';
@@ -15924,7 +15967,7 @@ async function saveAsWithPicker(){
     await fhWrite(h,r.html);
     fileHandle=h; fileHandleTried=true; await fhSave(S.docId,h);
     setTabTitleFromFilename(h.name);
-    markSaved();
+    markSaved(); keepSaved('名前をつけて保存');
     toast('保存しました');
     hint('保存しました: '+h.name+'（以後は「上書き保存」／Ctrl+S でこのファイルに上書きします）');
   }catch(err){
@@ -15953,7 +15996,7 @@ async function overwriteSave(){
     await fhWrite(h,r.html);
     fileHandle=h; await fhSave(S.docId,h);
     setTabTitleFromFilename(h.name);
-    markSaved();
+    markSaved(); keepSaved('上書き保存');
     toast('上書き保存しました');
     hint('上書き保存しました: '+h.name);
   }catch(err){
@@ -16022,7 +16065,7 @@ function saveHtmlCore(name){
   try{
     const r=buildSaveHtml(name);
     dl(new Blob([r.html],{type:'text/html;charset=utf-8'}),r.safe+'.html');
-    markSaved();   // ダウンロードの完了は検知できないが、更新しないと保存しても毎回警告が出て警告が形骸化する
+    markSaved(); keepSaved('名前をつけて保存');   // ダウンロードの完了は検知できないが、更新しないと保存しても毎回警告が出て警告が形骸化する
     toast('保存しました');
   }catch(err){
     toast('保存に失敗しました','ng',saveErrText(err));
@@ -20338,7 +20381,7 @@ mdmDef('doc.saveHtml',{title:'保存する HTML を作る',description:'今の�
     const t0=document.title;
     const r=buildSaveHtml(a.name!=null?String(a.name):(exportDiagramName()||'ダイアグラム'));
     if(ctx&&ctx.live) document.title=t0;
-    if(a.markSaved) markSaved();
+    if(a.markSaved){ markSaved(); keepSaved('AI連携で保存'); }
     return {fileName:r.safe+'.html',html:r.html,bytes:r.html.length};
   }});
 mdmDef('doc.set',{title:'図の設定を変える',description:'図の名称・向き・デザイン・番号・方眼・印刷の用紙と向きとページ数・マインドマップの配置と枝の形を変えます。指定したものだけ変わります。',
@@ -20635,6 +20678,7 @@ const MDM_COVERAGE={
     toggleSidebar:'左側の欄の表示・非表示＝画面の見え方だけ',palNameToggle:'パレットの名称の表示・非表示＝画面の見え方だけ',uiPane:'左側の欄の切り替え＝画面の見え方だけ',uiDock:'右側の欄の切り替え＝画面の見え方だけ',uiDockToggle:'右側の欄の開閉＝画面の見え方だけ',
     uiMenu:'メニューを開くだけ（中の項目がそれぞれの命令）',checkAiRun:'人が Claude に点検を頼む操作（図の形の点検は doc.check）',checkAiAsk:'点検の指摘を添付資料として用意するだけ',openCommand:'機能検索を開く（AI は mdm_list_commands と doc.get で探す）',miniToggle:'全体縮小図の表示・非表示＝画面の見え方だけ',
     openPrintSet:'印刷設定の窓を開くだけ（値は doc.set）',showStart:'会議で図を見せるための画面表示だけ（工程の順番は flow.steps）',closePrintSet:'印刷設定の窓を閉じる',selectAll:'人の選択（AI は ids で指定する）',
+    keepShow:'保管した図の表示（保管先は、このブラウザの中だけ）',keepRestore:'保管した図に戻す（同上。AI は doc.load で図を置き換える）',keepExport:'保管した図の別名保存（同上）',keepMemo:'保管した図のメモ（同上）',
     toggleDTypeMenu:'図種メニューを開くだけ（図種は doc.new）',togglePageBreakPrev:'改ページ位置の画面表示だけ（印刷の中身は export.pdf）',
     renderPageBreaks:'改ページ位置の再描画（倍率欄の入力に追従するだけ）',mindToggleFocus:'画面の絞り込み表示（データは変わらない）',
     openSearch:'検索欄を開く（AI は doc.get で探す）',closeSearch:'検索欄を閉じる',searchUpdate:'検索欄の入力に追従するだけ',searchNav:'検索結果へ画面を送るだけ（AI は view.focus）',
@@ -21721,16 +21765,16 @@ function clMaskForSave(){
 //   ・ui は画面の見え方だけの状態。図のデータ・履歴・保存ファイルには入れない（ブラウザに覚える＝UI_KEY）。保存する写しからは uiCleanClone が消す
 //   ・図を変える操作は命令の登録簿（MDM）を通す＝画面・MCP・「Claudeに指示する」が同じ処理になり、1 回の操作が Ctrl+Z 1 回で戻る
 // ════════════════════════════════════════════════════════════════════════════
-const UI_KEY='mdm-ui', UI_PANES={file:'ファイル',backup:'バックアップ',shape:'シェイプ',lane:'レーン',outline:'工程一覧',gantt:'工程表',progress:'進捗確認',mind:'マインドマップ',uml:'クラス図',design:'デザイン',check:'作図点検',route:'経路確認',compare:'新旧比較',help:'操作一覧'};
+const UI_KEY='mdm-ui', UI_PANES={file:'ファイル',backup:'自動バックアップ',shape:'シェイプ',lane:'レーン',outline:'工程一覧',gantt:'工程表',progress:'進捗確認',mind:'マインドマップ',uml:'クラス図',design:'デザイン',check:'作図点検',route:'経路確認',compare:'新旧比較',help:'操作一覧'};
 const UI_DOCK_MIN=260, UI_DOCK_MAX=560;
 const uiEl=id=>document.getElementById(id);
 const uiIcon=n=>'<svg class="ic" aria-hidden="true"><use href="#i-'+n+'"/></svg>';
-function uiSave(){ try{ localStorage.setItem(UI_KEY,JSON.stringify({side:ui.side,pane:ui.pane,dock:ui.dock==='reserve'?'':ui.dock,dockW:ui.dockW,sheetH:ui.sheetH,mini:ui.mini,palName:ui.palName,palGantt:ui.palGantt,use:ui.use})); }catch(e){} }
+function uiSave(){ try{ localStorage.setItem(UI_KEY,JSON.stringify({side:ui.side,pane:ui.pane,dock:ui.dock==='reserve'?'':ui.dock,dockW:ui.dockW,sheetH:ui.sheetH,mini:ui.mini,palName:ui.palName,palGantt:ui.palGantt,keepAuto:ui.keepAuto,use:ui.use})); }catch(e){} }
 function uiLoad(){
   let o=null; try{ o=JSON.parse(localStorage.getItem(UI_KEY)||'null'); }catch(e){}
   if(!o||typeof o!=='object') return;
   if(typeof o.side==='boolean') ui.side=o.side;
-  ['mini','palName','palGantt'].forEach(k=>{ if(typeof o[k]==='boolean') ui[k]=o[k]; });
+  ['mini','palName','palGantt','keepAuto'].forEach(k=>{ if(typeof o[k]==='boolean') ui[k]=o[k]; });
   Object.keys(PAL_OFTEN).forEach(t=>{ const u=o.use&&o.use[t]; if(u) DIAGRAM_TYPES[t].palette.forEach(k=>{ if(Number.isFinite(u[k])) (ui.use[t]=ui.use[t]||{})[k]=u[k]; }); });
   if(typeof o.pane==='string'&&Object.hasOwn(UI_PANES,o.pane)) ui.pane=o.pane;
   if(o.dock==='fmt'||o.dock==='claude') ui.dock=o.dock;
@@ -22985,6 +23029,270 @@ async function manualAsk(){
   let n=0; got.forEach((t,id)=>{ if(!mn.hand.has(id+':work')){ mn.text.set(id+':work',t); n++; } });
   mn.items.work=true; mn.msg=m.rows.length+' 工程のうち、'+n+' 工程の作業内容を作成しました'; say(''); manualTable();
 }
+// ── v9.2.0: 図の写し（自動バックアップ・開始画面・新旧比較で共用）──
+//   別の状態の図を、今の図を変えずに描く: 今の状態を控える → 別の状態を入れて描く → 写しを取る → 戻して描き直す。1 回の同期処理なので画面には表示されない
+function stateDraw(st,fn){
+  if(svgEditorActive()) closeSvgEditor();
+  const live={...S}, name=S_diagramName, ni=uiEl('diagram-name'), shown=ni.value, w=uiEl('canvas-wrap'), x=w.scrollLeft, y=w.scrollTop, z=zoomLevel;
+  try{ stateInto(st); render(); return fn(); }
+  finally{
+    Object.keys(S).forEach(k=>{ if(!(k in live)) delete S[k]; });
+    Object.assign(S,live); S_diagramName=name; ni.value=shown; zoomLevel=z; render(); w.scrollLeft=x; w.scrollTop=y;
+  }
+}
+// 保存する項目（docState）をそのまま入れ、古い版の形を今の形に合わせる（importState と同じ順序）
+function stateInto(st){
+  sanitizeDoc(st); fillStateDefaults(st);
+  Object.keys(docState()).forEach(k=>{ if(k!=='diagramName'&&st[k]!==undefined) S[k]=st[k]; });
+  S.gantt=Object.assign(defaultGantt(),st.gantt||{}); S.style=STYLES[st.style]?st.style:'standard'; S.sel=[]; S.conn=null; S.drag=null;
+  S_diagramName=st.diagramName||''; uiEl('diagram-name').value=S_diagramName;
+  migrateOrgSections(); normalizeGroupBoxes(); pruneStrayNodes(); ganttMigrateColLabels(); migrateLegacyEdgeRouting(st.appVer);
+}
+let _picNo=0;
+// 画面に置く写し。id を付け替える（同じ id が 2 つあると、矢印や切り抜きの参照が今の図の側に付く）
+function picClean(svg){
+  const pre='pic'+(++_picNo)+'-', all=[...svg.querySelectorAll('*')], own=new Set(all.map(x=>x.id).filter(Boolean)); [...svg.attributes].forEach(a=>{ if(!/^(xmlns.*|viewBox|width|height)$/.test(a.name)) svg.removeAttribute(a.name); });
+  all.forEach(x=>[...x.attributes].forEach(a=>{
+    if(a.name==='id') x.id=pre+a.value;
+    else if(/^(data-nid|on.*|tabindex)$/.test(a.name)) x.removeAttribute(a.name);
+    else if(/^(xlink:)?href$/.test(a.name)){ if(own.has(a.value.slice(1))) x.setAttribute(a.name,'#'+pre+a.value.slice(1)); }
+    else if(a.value.includes('url(')) x.setAttribute(a.name,a.value.replace(/url\((["']?)#([^"')]+)/g,(m,q,id)=>own.has(id)?'url('+q+'#'+pre+id:m));
+  }));
+  const g=e('g',{id:pre+'all'}); g.append(...svg.childNodes); svg.append(g); return g.id;
+}
+// スクロールしても残す範囲（レーンの見出し、工程表の見出しとタスク名の列）
+function picPins(W,H){
+  if(usesLanes()) return [isV()?{top:1,x:0,y:0,w:W,h:headerSize()}:{left:1,x:0,y:0,w:headerSize(),h:H}];
+  if(!ganttStickyOn()) return [];
+  const l=ganttLeftW(), t=ganttBodyTop(); return [{left:1,x:0,y:0,w:l,h:H},{top:1,x:0,y:0,w:W,h:t},{left:1,top:1,x:0,y:ganttHeadH(),w:l,h:t-ganttHeadH(),dy:ganttHeadH()}];
+}
+function statePicture(st){
+  return stateDraw(st,()=>{ const {svg,W,H}=buildExportSvg(true), all=picClean(svg); return {svg,all,W,H,pins:picPins(W,H),nodes:S.nodes,edges:S.edges,lanes:S.lanes}; });
+}
+// 縮小画像。縦に長い図は、文字と形が分かる大きさで上の部分だけを入れる
+function figThumb(w=480,h=270){
+  try{
+    const {svg}=buildExportSvg(true), b=printViewBox(); if(S.diagramType==='gantt'){ b.y+=ganttHeadH(); b.h-=ganttHeadH(); }
+    const k=Math.min(w/b.w,Math.min(w/b.w,h/b.h)*1.8,1.5), vw=Math.min(b.w,w/k), vh=Math.min(b.h,h/k);
+    svg.setAttribute('viewBox',[b.x,b.y,vw,vh].join(' ')); svg.setAttribute('width',vw*k); svg.setAttribute('height',vh*k);
+    const src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
+    return new Promise(res=>{ const im=new Image(); im.onerror=()=>res('');
+      im.onload=()=>{ try{ const c=document.createElement('canvas'), g=c.getContext('2d'); c.width=w; c.height=h; g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.drawImage(im,(w-vw*k)/2,0,vw*k,vh*k); res(c.toDataURL('image/webp',.82)); }catch(_){ res(''); } };
+      im.src=src; });
+  }catch(_){ return Promise.resolve(''); }
+}
+// 写しを図の範囲に重ねて表示する（読み取り専用）。figs＝1 枚か 2 枚（2 枚は左右に並べ、倍率と位置を連動）
+//   表示している間は、図を変える操作（見出しバー・右側の欄・キー・貼り付け）を window の捕獲段階で止める
+let _fv=null;
+function figOpen(o){
+  figClose(); uiMenuClose(); hint(''); if(hoverConn) endHoverConn(); if(svgEditorActive()) closeSvgEditor();
+  const box=dom('div',{id:'fig-view',class:'ui-dyn',role:'region','aria-label':o.label}), body=dom('div',{class:'fv-body'}), w=uiEl('canvas-wrap');
+  _fv={...o,box,z:o.z||zoomLevel,hi:S.hist[S.hi],gen:clipDocGen,panes:o.figs.map(f=>figPane(f))};
+  ['pointerdown','mousedown','mouseup','click','dblclick','contextmenu'].forEach(k=>box.addEventListener(k,ev=>ev.stopPropagation()));   // 図の範囲の処理（選択の解除など）へ伝えない
+  body.append(..._fv.panes.map(p=>p.el)); box.append(...(o.band?[o.band]:[]),body); uiEl('canvas-box').append(box);
+  _fv.panes.forEach(p=>p.scroll.addEventListener('scroll',()=>figFollow(p),{passive:true}));
+  figZoom(_fv.z); const s=_fv.panes[0].scroll; s.scrollLeft=o.x!=null?o.x:w.scrollLeft; s.scrollTop=o.y!=null?o.y:w.scrollTop; s.focus({preventScroll:true}); placeHint();
+}
+function figClose(){ if(!_fv) return; const v=_fv; _fv=null; v.box.remove(); applyZoom(); if(v.onClose) v.onClose(); }
+function figPane(f){
+  const p=f.pic, use=(b,cls)=>{ const s=e('svg',{viewBox:[b.x,b.y,b.w,b.h].join(' '),class:cls}); s.append(e('use',{href:'#'+p.all})); return s; };
+  p.svg.removeAttribute('style');
+  const main=dom('div',{class:'fv-fig'},p.svg), pins=p.pins.map(b=>({b,svg:use(b,'fv-pin')})), space=dom('div',{class:'fv-space'},...pins.map(x=>x.el=dom('div',{class:'fv-stick'},x.svg)),main), scroll=dom('div',{class:'fv-scroll',tabindex:'0','aria-label':f.title||'図'},space);
+  const mini=f.mini?dom('div',{class:'fv-mini'},use({x:0,y:0,w:p.W,h:p.H},'')):null, at=mini?e('rect',{fill:'rgba(37,99,235,.08)',stroke:'#dc2626'}):null; if(mini) mini.firstChild.append(at);
+  const el=dom('div',{class:'fv-pane'},f.title?dom('div',{class:'fv-title'},f.title):null,scroll,mini), r={f,p,el,scroll,space,pins,mini,at};
+  if(f.over) p.svg.append(f.over); if(mini) figMiniDrag(r); figPan(scroll); return r;
+}
+function figZoom(z,ev){
+  const v=_fv, W=Math.max(...v.panes.map(r=>r.p.W)), H=Math.max(...v.panes.map(r=>r.p.H)); v.z=Math.max(.1,Math.min(2,Math.round(z*100)/100));   // 並べた 2 枚は、動かせる範囲も同じにする
+  v.panes.forEach(r=>{
+    const s=r.scroll, k=v.z/(r.z||v.z), b=s.getBoundingClientRect(), cx=ev?ev.clientX-b.left:s.clientWidth/2, cy=ev?ev.clientY-b.top:s.clientHeight/2, x=(s.scrollLeft+cx)*k-cx, y=(s.scrollTop+cy)*k-cy; r.z=v.z;
+    r.space.style.width=Math.round(W*v.z+s.clientWidth/2)+'px'; r.space.style.height=Math.round(H*v.z+s.clientHeight/2)+'px';
+    r.p.svg.setAttribute('width',(r.p.W+2)*v.z); r.p.svg.setAttribute('height',(r.p.H+2)*v.z); r.p.svg.style.margin=-v.z+'px';
+    r.pins.forEach(({b:c,svg,el})=>{ svg.setAttribute('width',c.w*v.z); svg.setAttribute('height',c.h*v.z); svg.style.top=(c.dy||0)*v.z+'px'; if(c.top) el.style.top='0'; if(c.left) el.style.left='0'; });
+    s.scrollLeft=x; s.scrollTop=y; figMini(r);
+  });
+  uiEl('zoom-label').textContent=Math.round(v.z*100)+'%';
+}
+function figFit(){ const v=_fv; figZoom(Math.min(1,...v.panes.map(r=>Math.min(r.scroll.clientWidth/r.p.W,r.scroll.clientHeight/r.p.H)))); v.panes.forEach(r=>{ r.scroll.scrollLeft=r.scroll.scrollTop=0; }); }
+function figFollow(p){ figMini(p); if(!_fv) return; _fv.panes.forEach(q=>{ if(q!==p&&(q.scroll.scrollLeft!==p.scroll.scrollLeft||q.scroll.scrollTop!==p.scroll.scrollTop)){ q.scroll.scrollLeft=p.scroll.scrollLeft; q.scroll.scrollTop=p.scroll.scrollTop; } }); }
+function figMini(r){
+  if(!r.mini) return; const s=r.scroll, {W,H}=r.p, k=Math.min(190/W,170/H), z=_fv?_fv.z:1, x=Math.min(W,s.scrollLeft/z), y=Math.min(H,s.scrollTop/z), g=r.mini.firstChild;
+  r.mini.style.display=ui.mini&&(W*z>s.clientWidth||H*z>s.clientHeight)?'':'none'; g.setAttribute('width',W*k); g.setAttribute('height',H*k);
+  Object.entries({x,y,width:Math.max(0,Math.min(W-x,s.clientWidth/z)),height:Math.max(0,Math.min(H-y,s.clientHeight/z)),'stroke-width':2/k}).forEach(([a,b])=>r.at.setAttribute(a,b));
+}
+function figMiniDrag(r){
+  const go=ev=>{ const b=r.mini.firstChild.getBoundingClientRect(), s=r.scroll, z=_fv.z; s.scrollLeft=(ev.clientX-b.left)/b.width*r.p.W*z-s.clientWidth/2; s.scrollTop=(ev.clientY-b.top)/b.height*r.p.H*z-s.clientHeight/2; };
+  r.mini.addEventListener('pointerdown',ev=>{ if(ev.button!==0) return; ev.preventDefault(); r.mini.setPointerCapture(ev.pointerId); go(ev); }); r.mini.addEventListener('pointermove',ev=>{ if(r.mini.hasPointerCapture(ev.pointerId)) go(ev); });
+}
+function figPan(s){
+  let at=null;
+  s.addEventListener('pointerdown',ev=>{ const b=s.getBoundingClientRect(); if(ev.button!==0||ev.pointerType==='touch'||ev.clientX>b.left+s.clientWidth||ev.clientY>b.top+s.clientHeight) return;   // スクロールバーの上は除く
+    at=[ev.clientX+s.scrollLeft,ev.clientY+s.scrollTop]; s.setPointerCapture(ev.pointerId); });
+  s.addEventListener('pointermove',ev=>{ if(!at) return; s.scrollLeft=at[0]-ev.clientX; s.scrollTop=at[1]-ev.clientY; }); ['pointerup','pointercancel'].forEach(t=>s.addEventListener(t,()=>{ at=null; }));
+}
+// 写しの表示中の操作の受け付け。写し・左側の欄・縦メニュー・窓は通し、ほかは止める
+function figAllow(t){ return !(t instanceof Element)||!!t.closest('#fig-view,#sidebar,#side-nav,#toast,body>[id$="-modal"]'); }
+function figGuard(ev){
+  if(!_fv) return; const t=ev.target, stop=()=>{ ev.preventDefault(); ev.stopImmediatePropagation(); };
+  if(ev.type==='wheel'){ if((ev.ctrlKey||ev.metaKey)&&t instanceof Element&&t.closest('.fv-scroll')){ stop(); if(ev.deltaY) figStep(ev.deltaY<0?1:-1,ev); } return; }
+  if(figAllow(t)) return;
+  const b=t.closest('#app-title-bar button'), n=b&&(b.id==='btn-fit'?0:{'縮小':-1,'拡大':1}[b.getAttribute('aria-label')]);
+  stop(); if(n!=null){ if(ev.type==='click'){ if(n) figStep(n); else figFit(); } return; }
+  if(ev.type==='mousedown'||ev.type==='click') hint(_fv.note);
+}
+function figStep(d,ev){ const i=ZOOM_STEPS.findIndex(z=>z>_fv.z+.001), up=i<0?2:ZOOM_STEPS[i], dn=ZOOM_STEPS.filter(z=>z<_fv.z-.001).at(-1)||.1; figZoom(d>0?up:dn,ev); }
+function figKey(ev){
+  if(!_fv||uiModalOpen()) return; const t=ev.target, field=t instanceof Element&&t.matches('input,textarea,select')&&figAllow(t), cmd=ev.ctrlKey||ev.metaKey;
+  ev.stopImmediatePropagation(); if(ev.type!=='keydown') return;
+  if(ev.key==='Escape'&&!ev.isComposing){ ev.preventDefault(); if(field) t.blur(); else figClose(); return; }
+  if(cmd&&/^[spkfdgo]$/i.test(ev.key)||!field&&(cmd&&/^[zyvxa]$/i.test(ev.key)||ev.key==='Delete'||ev.key==='F2')){ ev.preventDefault(); hint(_fv.note); }
+}
+function figClip(ev){ if(!_fv||uiModalOpen()) return; const t=ev.target; ev.stopImmediatePropagation(); if(!(t instanceof Element&&t.matches('input,textarea')&&figAllow(t))) ev.preventDefault(); }
+['pointerdown','mousedown','click','dblclick','contextmenu','input','change','dragstart'].forEach(k=>window.addEventListener(k,figGuard,true));
+window.addEventListener('wheel',figGuard,{capture:true,passive:false});
+['keydown','keyup','keypress'].forEach(k=>window.addEventListener(k,figKey,true)); ['paste','copy','cut'].forEach(k=>window.addEventListener(k,figClip,true));
+window.addEventListener('resize',()=>{ if(_fv) figZoom(_fv.z); });
+uiFollowers.push(()=>{ if(_fv&&(_fv.hi!==S.hist[S.hi]||_fv.gen!==clipDocGen||!paneShown(_fv.pane))) figClose(); });   // 図が変わった・ほかの欄を開いた
+
+// ── v9.2.0: 自動バックアップ ──
+//   保管先はこのブラウザの IndexedDB「mdm-keep」だけ（図の外へは送らない）。上書き保存の「bdm-file-handles」とは別
+//     items＝1 件ごとの情報（一覧用） bodies＝図の状態（docFingerprint と同じ文字列） docs＝図ごとの情報（開始画面の「最近使用した図」）
+//   図の ID（docs の id）: docId は名前をつけて保存のたびに変わるので、別に持つ。変わったら新しい ID にし、元の図の ID と時刻（parent）を記録する
+//     ＝一覧は parent をさかのぼって、分かれる前の保管も表示する
+const KEEP_DB='mdm-keep', KEEP_MAX=100, KEEP_CHARS=6e7, KEEP_EVERY=5*60*1000;
+const keepNow={id:null,gen:-1,type:'',saved:null,last:null,item:null,parent:null,fresh:-1,seen:'',rows:[],pick:null,err:''};
+let _keepDB=null, _keepQ=Promise.resolve();
+const keepAsk=q=>new Promise((res,rej)=>{ q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); });
+function keepDB(){
+  return _keepDB||(_keepDB=new Promise((res,rej)=>{ let q; try{ q=indexedDB.open(KEEP_DB,1); }catch(x){ rej(x); return; }
+    q.onupgradeneeded=()=>{ const d=q.result; d.createObjectStore('items',{keyPath:'id'}).createIndex('doc','doc'); d.createObjectStore('bodies'); d.createObjectStore('docs',{keyPath:'id'}).createIndex('docId','docId'); };
+    q.onsuccess=()=>{ q.result.onversionchange=()=>q.result.close(); res(q.result); }; q.onerror=q.onblocked=()=>rej(q.error||new Error('IndexedDB')); }));
+}
+async function keepTx(mode,fn){
+  const tx=(await keepDB()).transaction(['items','bodies','docs'],mode), end=new Promise((res,rej)=>{ tx.oncomplete=res; tx.onabort=tx.onerror=()=>rej(tx.error||new Error('IndexedDB')); }); end.catch(()=>{});
+  const r=await fn(n=>tx.objectStore(n)); await end; return r;
+}
+// 保管の処理は 1 つずつ順に行う。失敗しても、保存やほかの操作は止めない（欄に理由を表示する）
+function keepQueue(fn){ _keepQ=_keepQ.then(fn).then(()=>{ keepNow.err=''; },x=>{ keepNow.err=x&&x.name==='QuotaExceededError'?'空き容量が足りないため、バックアップを保管できませんでした。':'このブラウザでは、バックアップを保管できません。'; }).then(keepDraw); return _keepQ; }
+const keepId=()=>'k'+newDocId();
+function keepCapture(kind,what){ return {kind,what:what||'',at:Date.now(),body:docFingerprint(),uid:S.uid,docId:S.docId||null,type:S.diagramType,name:exportDiagramName()||'',gen:clipDocGen,fresh:keepNow.fresh===clipDocGen,empty:!S.nodes.length,path:HOST==='claude'?host.path:'',thumb:figThumb()}; }
+function keepNewDoc(){ keepNow.fresh=clipDocGen; }   // 白紙から作った図。S.docId は前の図のまま残るので、docId で探さない
+function keepSaved(what){ try{ const c=keepCapture('save',what); keepQueue(()=>keepPut(c)); }catch(_){} }
+function keepAuto(what){ const c=keepCapture('auto',what); return keepQueue(()=>keepPut(c)); }
+async function keepIdentify(c){
+  const k=keepNow, begin=(id,saved,parent)=>Object.assign(k,{id,gen:c.gen,type:c.type,saved,parent,item:null});
+  if(k.id&&k.gen===c.gen&&k.type===c.type){
+    if(c.kind!=='save'||k.saved===c.docId) return;
+    if(!k.saved) k.saved=c.docId; else begin(keepId(),c.docId,{id:k.id,at:c.at}); return;
+  }
+  k.last=null; k.pick=null;
+  const d=c.docId&&!c.fresh?await keepFind(c.docId,c.type):null; if(!d){ begin(keepId(),c.fresh?null:c.docId,null); return; }
+  begin(d.id,c.docId,d.parent||null); k.item=d.item; k.last=await keepTx('readonly',s=>keepAsk(s('bodies').get(d.item)))||null;
+}
+async function keepFind(docId,type){ const ds=await keepTx('readonly',s=>keepAsk(s('docs').index('docId').getAll(docId))); return ds.filter(d=>d.type===type).sort((a,b)=>b.at-a.at)[0]||null; }
+async function keepPut(c){
+  await keepIdentify(c); const k=keepNow, same=c.body===k.last;
+  if(same&&c.kind!=='save'&&!c.open) return;
+  const thumb=await c.thumb, doc={id:k.id,docId:k.saved,parent:k.parent,at:c.at,name:c.name,type:c.type,path:c.path,thumb,item:k.item};
+  await keepTx('readwrite',async s=>{
+    if(same&&k.item){ const it=await keepAsk(s('items').get(k.item)); if(it){ if(c.kind==='save') s('items').put({...it,kind:'save',at:c.at,what:c.what}); s('docs').put(doc); return; } }
+    const it={id:keepId(),doc:k.id,at:c.at,kind:c.kind,what:c.what||keepSummary(k.last,c.body),size:c.body.length,uid:c.uid,docId:c.docId,appVer:APP_VER,name:c.name,type:c.type};
+    s('items').put(it); s('bodies').put(c.body,it.id); s('docs').put({...doc,item:it.id}); k.item=it.id;
+  });
+  k.last=c.body; await keepPrune(); k.rows=await keepRows();
+}
+// 上限: 図ごとに 100 件、全体は図の状態の合計 6,000 万文字まで。古い順に削除する
+async function keepPrune(){
+  await keepTx('readwrite',async s=>{
+    const all=(await keepAsk(s('items').getAll())).sort((a,b)=>b.at-a.at), n={}, live=new Set(); let sum=0;
+    all.forEach(it=>{ n[it.doc]=(n[it.doc]||0)+1; sum+=it.size; if(it.id===keepNow.item||(n[it.doc]<=KEEP_MAX&&sum<=KEEP_CHARS)){ live.add(it.doc); return; } s('items').delete(it.id); s('bodies').delete(it.id); });
+    (await keepAsk(s('docs').getAllKeys())).forEach(id=>{ if(!live.has(id)) s('docs').delete(id); });
+  });
+}
+function keepRows(){
+  return keepTx('readonly',async s=>{
+    const out=[]; let id=keepNow.id, lim=Infinity, p=keepNow.parent;
+    for(let i=0;id&&i<30;i++){ out.push(...(await keepAsk(s('items').index('doc').getAll(id))).filter(r=>r.at<=lim)); if(i){ const d=await keepAsk(s('docs').get(id)); p=d&&d.parent; } if(!p) break; id=p.id; lim=Math.min(lim,p.at); }
+    return out.sort((a,b)=>b.at-a.at);
+  });
+}
+// 図が入れ替わった時: 開いた図は、その時点を保管する（上書きする前の内容に戻せる）。白紙から作った図は、変更があるまで保管しない
+function keepWatch(){
+  const seen=clipDocGen+'|'+S.diagramType; if(keepNow.seen===seen||savedFingerprint===null) return; keepNow.seen=seen; keepNow.rows=[];
+  const c=keepCapture('auto','図を読み込み'), blank=S.hi<1; c.open=true;
+  keepQueue(async()=>{ if(!c.fresh&&!c.empty){ await keepPut(c); keepNow.rows=await keepRows(); return; } await keepIdentify(c); if(!keepNow.item&&blank) keepNow.last=c.body; keepNow.rows=await keepRows(); });
+}
+// 5 分ごとの保管。操作の途中（ドラッグ・文字の入力）は、終わるまで待つ
+let _keepWait=0;
+function keepTick(){
+  clearTimeout(_keepWait); if(!ui.keepAuto||savedFingerprint===null||!S.nodes.length) return null;
+  if(S.drag||ganttDragState||mindDragState||svgEditorActive()){ _keepWait=setTimeout(keepTick,4000); return null; }
+  return keepAuto('');
+}
+setInterval(keepTick,KEEP_EVERY); uiFollowers.push(keepWatch);
+let _keepOpen=false; uiFollowers.push(()=>{ const on=paneShown('backup'); if(on&&!_keepOpen) keepDraw(); _keepOpen=on; });
+// 前回の保管との違いを、1 行の文にする
+const KEEP_NOUN={gantt_milestone:'マイルストーン',gantt_summary:'フェーズ'};
+const keepNoun=(n,type)=>type==='gantt'?KEEP_NOUN[n.type]||'タスク':type==='orgchart'||type==='mindmap'?'ノード':'シェイプ';
+function keepSummary(a,b){
+  if(!a) return '図を作成'; a=JSON.parse(a); b=JSON.parse(b);
+  const out={add:[],del:[],mod:[]}, diff=(x,y,noun,name)=>{ const m=new Map((x||[]).map(v=>[v.id,v])), hit={add:{},del:{},mod:{}}, put=(k,v)=>{ const n=noun(v); (hit[k][n]=hit[k][n]||[]).push(v); };
+    (y||[]).forEach(v=>{ const o=m.get(v.id); m.delete(v.id); if(!o) put('add',v); else if(JSON.stringify(o)!==JSON.stringify(v)) put('mod',v); }); m.forEach(v=>put('del',v));
+    Object.entries({add:'追加',del:'削除',mod:'変更'}).forEach(([k,w])=>Object.entries(hit[k]).forEach(([n,vs])=>out[k].push(n+(name&&vs.length===1&&name(vs[0])?'「'+name(vs[0])+'」':' '+vs.length+' 件')+'を'+w))); };
+  diff(a.lanes,b.lanes,()=>'レーン',l=>l.name); diff(a.nodes,b.nodes,n=>keepNoun(n,b.diagramType)); diff(a.edges,b.edges,()=>b.diagramType==='gantt'?'依存線':'接続線');
+  const all=[...out.add,...out.del,...out.mod], ne=(...ks)=>ks.some(k=>JSON.stringify(a[k])!==JSON.stringify(b[k]));
+  if(ne('diagramName')) all.push('図の名称を変更'); if(b.diagramType==='gantt'&&ne('gantt')) all.push('工程表の設定を変更'); if(ne('orientation')) all.push('図の向きを変更'); if(ne('style','stepNums','mindLayout','mindBranch')) all.push('デザインを変更');
+  if(Object.keys(b).some(k=>k.startsWith('print')&&ne(k))) all.push('印刷設定を変更'); return all.length?all.slice(0,2).join('・')+(all.length>2?' ほか':''):'図の設定を変更';
+}
+function keepWhen(at){ const d=new Date(at), p=x=>String(x).padStart(2,'0'), t=new Date(), day=n=>new Date(t.getFullYear(),t.getMonth(),t.getDate()-n).getTime(), md=(d.getFullYear()!==t.getFullYear()?d.getFullYear()+'年':'')+(d.getMonth()+1)+'月'+d.getDate()+'日', time=d.getHours()+':'+p(d.getMinutes()); return {time,day:at>=day(0)?'今日':at>=day(1)?'昨日':md,full:md+' '+time,stamp:d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())}; }
+// ── 欄の表示 ──
+function keepDraw(){
+  if(!paneShown('backup')) return; const box=uiEl('pane-backup'), k=keepNow;
+  redrawKeeping(box,()=>{
+    box.textContent=''; let day='';
+    if(k.err) box.append(dom('div',{class:'pnote kp-err'},k.err));
+    else if(!k.rows.length) box.append(dom('div',{class:'empty'},'保管した図はありません。図を保存した時と、5 分ごとに、図の状態をこのパソコンのブラウザに保管します。'));
+    const list=dom('div',{class:'kp-list'}); k.rows.forEach(r=>{ const w=keepWhen(r.at); if(w.day!==day){ day=w.day; list.append(dom('div',{class:'kp-day'},day)); } list.append(keepRow(r,w)); }); box.append(list);
+    box.append(dom('label',{class:'kp-sw'},dom('input',{type:'checkbox',class:'swt',role:'switch',checked:ui.keepAuto,'data-k':'auto',onchange:ev=>{ ui.keepAuto=ev.target.checked; uiSave(); }}),'5 分ごとに自動保管'));
+  });
+}
+function keepRow(r,w){
+  const on=keepNow.pick===r.id, save=r.kind==='save', b=dom('button',{class:'kp-row'+(on?' cur':''),'aria-pressed':String(on),'data-k':r.id,onclick:()=>keepShow(r)},dom('span',{class:'kp-top'},dom('b',{},w.time),dom('i',{class:'kp-tag '+(save?'save':'auto')},save?'保存':'自動')),dom('span',{class:'kp-what'},r.what+(r.memo?'・'+r.memo:'')));
+  if(!on) return b;
+  return dom('div',{class:'kp-pick'},b,dom('input',{class:'fin',value:r.memo||'',maxlength:60,placeholder:'メモを入力','aria-label':w.full+' の図のメモ','data-k':'memo',onchange:ev=>keepMemo(r,ev.target.value)}));
+}
+function keepMemo(r,v){ v=v.trim().slice(0,60); keepQueue(async()=>{ await keepTx('readwrite',async s=>{ const it=await keepAsk(s('items').get(r.id)); if(it){ if(v) it.memo=v; else delete it.memo; s('items').put(it); } }); keepNow.rows=await keepRows(); }); }
+async function keepState(r){ const b=await keepTx('readonly',s=>keepAsk(s('bodies').get(r.id))); if(!b) throw new Error('保管した図が見つかりません'); return Object.assign(JSON.parse(b),{uid:r.uid,docId:r.docId,appVer:r.appVer}); }
+// 保管した図を、図の範囲に表示する
+async function keepShow(r){
+  let st; try{ st=await keepState(r); }catch(x){ hint('保管した図を表示できません: '+(x.message||x)); return; }
+  if(!paneShown('backup')) return; const w=keepWhen(r.at), pic=statePicture(structuredClone(st));
+  const band=dom('div',{class:'fv-band'},dom('b',{},w.full+' の図を表示中'),dom('span',{},'表示中は編集できません'),dom('span',{class:'fv-act'},dom('button',{class:'fb pri',onclick:()=>keepRestore(r,st)},'この図に戻す'),dom('button',{class:'fb',onclick:()=>keepExport(r,st)},'別名で保存'),dom('button',{class:'fb',onclick:figClose},'閉じる')));
+  figOpen({pane:'backup',label:w.full+' の図',note:w.full+' の図を表示中は編集できません',band,figs:[{pic,mini:S.diagramType!=='gantt'}],onClose:()=>{ keepNow.pick=null; keepDraw(); }});
+  keepNow.pick=r.id; keepDraw();
+}
+// この図に戻す。履歴に入る項目だけを入れ替える（Ctrl+Z 1 回で、戻す前の図になる）。戻す前の図も保管する
+async function keepRestore(r,st){
+  const w=keepWhen(r.at), put=stateDraw(structuredClone(st),snapData);
+  if(put===snapData()){ figClose(); hint('今の図は、'+w.full+' の図と同じです'); return; }
+  keepAuto(''); figClose(); S.sel=[]; S.uid=Math.max(S.uid,st.uid||0); restore(put); snap(); keepAuto(w.full+' の図に復元');
+  toast('図を戻しました','',w.full+' の図'); hint(w.full+' の図に戻しました（Ctrl+Z で取り消せます）');
+}
+// 別名で保存。今の図・上書き先・未保存の判定は変えない
+function stateHtml(st,docId){ const t=document.title; return stateDraw(structuredClone(st),()=>{ S.docId=docId; S.uid=st.uid||S.uid; try{ return {html:buildSaveHtml(st.diagramName||'ダイアグラム').html,thumb:figThumb()}; } finally{ document.title=t; } }); }
+async function keepExport(r,st){
+  const w=keepWhen(r.at), docId=newDocId(), file=(st.diagramName||'ダイアグラム').replace(/[\\/:*?"<>|]/g,'_')+'_'+w.stamp+'.html'; let nm='', path='', x;
+  try{
+    const fs=HOST==='claude'?await hostFs():null;
+    if(fs){ path=await hostPick({mode:'save',name:file,title:'図を保存する場所を選択',yes:'保存'}); if(!path) return hint('保存を中止しました'); x=stateHtml(st,docId); await fs.writeFile(path,x.html,'utf8'); nm=path; }
+    else if(HOST!=='claude'&&FSA_OK){ const h=await window.showSaveFilePicker({id:'bdm-save',suggestedName:file,types:[{description:'ダイアグラム (HTML)',accept:{'text/html':['.html']}}]}); x=stateHtml(st,docId); await fhWrite(h,x.html); await fhSave(docId,h); nm=h.name; }
+    else { x=stateHtml(st,docId); await dl(new Blob([x.html],{type:'text/html;charset=utf-8'}),file); nm=file; }
+  }catch(err){ if(err&&(err.name==='AbortError'||err.code==='declined')) hint('保存を中止しました'); else toast('保存に失敗しました','ng',HOST==='claude'?hostErr(err):saveErrText(err)); return; }
+  toast('保存しました','',nm); hint('保存しました: '+nm+'（表示中の図と上書き先は変わりません）'); keepFork(r,st,{docId,path,thumb:await x.thumb,what:w.full+' の図を別名で保存'});
+}
+// 別名で保存した図も、次に開いた時に履歴を続けて表示できるように登録する
+function keepFork(r,st,o){ return keepQueue(()=>keepTx('readwrite',async s=>{ const id=keepId(), at=Date.now(), body=await keepAsk(s('bodies').get(r.id)); if(!body) return; const {memo,...it}=r;
+  const n={...it,id:keepId(),doc:id,at,kind:'save',what:o.what,docId:o.docId}; s('items').put(n); s('bodies').put(body,n.id); s('docs').put({id,docId:o.docId,parent:{id:r.doc,at:r.at},at,name:st.diagramName||'',type:st.diagramType,path:o.path,thumb:o.thumb,item:n.id}); })); }
 // ── 印刷設定の窓 ──
 function openPrintSet(){ uiEl('print-pop').style.display=''; syncPrintPaperUI(); quickSync(); }
 function closePrintSet(){ uiEl('print-pop').style.display='none'; if(S.pbPreview) togglePageBreakPrev(); quickSync(); }
@@ -23611,11 +23919,11 @@ async function hostSaveDoc(as){
         if(!p){ hint('保存を中止しました（変更は保存されていません）'); return; }
         S.docId=newDocId();
       }
-      await fs.writeFile(p,buildSaveHtml(name).html,'utf8'); host.path=p; markSaved();
+      await fs.writeFile(p,buildSaveHtml(name).html,'utf8'); host.path=p; markSaved(); keepSaved(asked?'名前をつけて保存':'上書き保存');
       toast(asked?'保存しました':'上書き保存しました','',asked?p:''); hint((asked?'保存しました: ':'上書き保存しました: ')+p+(asked?'（以後は Ctrl+S でこのファイルに上書きします）':'')); return;
     }
     const r=buildSaveHtml(name), nm=await hostDownloadOnly(new Blob([r.html],{type:'text/html;charset=utf-8'}),r.safe+'.html');
-    markSaved(); toast('保存しました','',nm); hint('保存しました: '+nm+'（続きは「インポート」で開けます）');
+    markSaved(); keepSaved('名前をつけて保存'); toast('保存しました','',nm); hint('保存しました: '+nm+'（続きは「インポート」で開けます）');
   }catch(e){
     if(e&&e.code==='declined'){ hint('保存を中止しました（変更は保存されていません）'); return; }
     toast('保存に失敗しました','ng',hostErr(e)); hint('保存に失敗しました: '+hostErr(e));
