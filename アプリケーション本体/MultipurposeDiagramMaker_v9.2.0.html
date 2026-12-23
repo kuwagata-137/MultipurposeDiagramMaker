@@ -420,6 +420,43 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .ck .b button.pri{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:600}
 .ck .b button.pri:hover{background:#1d4ed8}
 #check-list .ol-h{padding-left:10px}
+/* 経路確認 */
+.rt{display:block;box-sizing:border-box;width:calc(100% - 24px);margin:0 12px 6px;padding:8px 9px;border:1px solid #e2e8f0;border-radius:6px;background:#f8fafc;font:inherit;font-size:12px;line-height:1.5;text-align:left;color:#1e293b;cursor:pointer}
+.rt:hover{border-color:#93c5fd}
+.rt.cur{border-color:#2563eb;background:#dbeafe}
+.rt:focus-visible{outline:2px solid #60a5fa;outline-offset:1px}
+.rt .t{display:flex;align-items:baseline;gap:8px}
+.rt .t b{flex:1;min-width:0;overflow-wrap:anywhere}
+.rt .t em{font-style:normal;font-size:11px;color:#64748b;white-space:nowrap}
+.rt .c{display:block;font-size:11px;color:#475569;overflow-wrap:anywhere}
+#pane-route .none{padding:0 12px 4px;font-size:12px;color:#64748b}
+.fbtn{width:100%;height:30px;padding:0 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font:inherit;font-size:12px;color:#1e293b;cursor:pointer}
+.fbtn:hover:not(:disabled){background:#f1f5f9}
+.fbtn:disabled{opacity:.45;cursor:default}
+/* 発表表示 */
+body.show #app-title-bar,body.show #side-nav,body.show #sidebar,body.show #right-sidebar,body.show #dock,body.show #sheet,body.show #stage-bar,body.show #mini,body.show #hint,body.show #print-pop,body.show .quick-fmt,body.show .gstick-btn{display:none!important}
+body.show #g-nodes,body.show #g-edges,body.show #g-group-bands{opacity:.3}
+body.show #canvas-wrap *{pointer-events:none}
+body.show #canvas-box{--sheet-h:0px!important}
+#show-card{position:absolute;top:104px;right:40px;width:min(420px,40%);padding:20px 24px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;box-shadow:0 16px 40px rgba(15,23,42,.24);box-sizing:border-box;max-height:calc(100% - 200px);overflow:auto;z-index:60}
+#show-card.left{right:auto;left:40px}
+#show-card .no{font-size:15px;font-weight:700;color:#1d4ed8;overflow-wrap:anywhere}
+#show-card h2{margin:8px 0 0;font-size:26px;line-height:1.35;color:#0f172a;overflow-wrap:anywhere}
+#show-card p{margin:12px 0 0;font-size:17px;line-height:1.7;color:#334155;white-space:pre-wrap;overflow-wrap:anywhere}
+#show-bar{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 32px);padding:6px 12px;border-radius:26px;background:#0f172a;color:#fff;box-shadow:0 8px 24px rgba(15,23,42,.35);z-index:61}
+#show-bar>button{height:38px;padding:0 12px;border:0;border-radius:19px;background:transparent;color:#fff;font:inherit;font-size:15px;white-space:nowrap;cursor:pointer}
+#show-bar>button:hover:not(:disabled){background:#334155}
+#show-bar>button:disabled{opacity:.4;cursor:default}
+#show-bar button:focus-visible{outline:2px solid #60a5fa;outline-offset:1px}
+#show-bar .sep{width:1px;height:18px;background:#475569}
+#show-bar .dots{display:flex;align-items:center;gap:2px}
+#show-bar .dots button{width:16px;height:24px;padding:0;border:0;background:radial-gradient(circle,#475569 5px,transparent 5.5px);cursor:pointer}
+#show-bar .dots .past{background-image:radial-gradient(circle,#94a3b8 5px,transparent 5.5px)}
+#show-bar .dots .on{width:30px;background:linear-gradient(#60a5fa,#60a5fa) center/26px 10px no-repeat;border-radius:5px}
+#show-bar .gauge{width:200px;height:8px;border-radius:4px;background:#475569;overflow:hidden}
+#show-bar .gauge i{display:block;height:100%;background:#60a5fa}
+@media(max-width:760px){#show-card{top:72px;right:16px;padding:14px 16px;width:min(300px,60%)}#show-card.left{left:16px}#show-card h2{font-size:20px}#show-card p{font-size:14px}#show-bar .dots,#show-bar .gauge{display:none}}
+#pane-route .ck-cap{padding:9px 12px 5px}
 #check-sum{padding:11px 12px 9px;font-size:12px;line-height:1.6}
 /* 全体縮小図 */
 #canvas-box{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}
@@ -1318,6 +1355,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 <div class="uimenu" id="menu-out" style="display:none">
     <button type="button" onclick="expPDF()"><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg><span>印刷 (PDF)</span></button>
     <button type="button" onclick="openPrintSet()"><svg class="ic" aria-hidden="true"><use href="#i-page"/></svg><span>印刷設定</span></button>
+    <hr>
+    <button type="button" id="btn-show" onclick="showStart()"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>発表表示</span></button>
     <hr>
     <button type="button" onclick="expPNG()"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg><span>PNG</span></button>
     <button type="button" id="btn-excel" disabled onclick="expExcel()"><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg><span>Excel</span></button>
@@ -10348,6 +10387,21 @@ function polylineMid(P){
   return [P[0][0],P[0][1]];
 }
 let _edgeD={};
+// 接続線の文字の欄（背景の四角と文字）。v9.2.0: 経路確認の強調表示でも使うため、renderOneEdge から分けた
+function edgeLabelBox(label,mx,my,stroke,color){
+  const g=e('g',{}), rect=(w,h)=>g.appendChild(e('rect',{x:mx-w/2,y:my-h/2,width:w,height:h,rx:3,fill:'#ffffff','fill-opacity':1,stroke,'stroke-width':1}));
+  const text=(x,y,fs,t)=>{ const el=e('text',{x,y,'text-anchor':'middle','dominant-baseline':'middle','font-size':String(fs),fill:color,'pointer-events':'none'}); el.textContent=t; g.appendChild(el); };
+  if(tV()){   // v7.00: 組織図は横向きでも線ラベルを横書き（線上の人数など）
+    // v8.14: 長い文字は折り返し、欄の大きさを行数に合わせて広げる（従来は 1 行に伸び続け、長い文がはみ出していた）
+    const sc=S.diagramType==='statechart', fs=sc?13:11, lh=lineH(fs), lines=wrapText(label,EDGE_LABEL_MAX_W,fs);
+    const w=Math.max(36,Math.ceil(Math.max(0,...lines.map(l=>textW(l,fs))))+14), h=Math.max(sc?24:20,lines.length*lh+8), y0=my-(lines.length-1)*lh/2;
+    rect(w,h); lines.forEach((ln,i)=>text(mx,y0+i*lh,fs,ln)); return {g,w,h};
+  }
+  // 縦書き（横モード）＝列で折り返し、列が増えたぶん欄を横へ広げる
+  const fs=11, ch=16, cw=vcol(fs), cols=wrapTextByCount(label,Math.max(1,Math.floor(EDGE_LABEL_MAX_W/ch))), th=Math.max(1,...cols.map(c=>[...c].length))*ch;
+  const w=Math.max(20,cols.length*cw+6), h=Math.max(28,th+10), x0=mx+(cols.length-1)*cw/2, y0=my-th/2+ch/2;
+  rect(w,h); cols.forEach((col,ci)=>[...col].forEach((c,i)=>text(x0-ci*cw,y0+i*ch,fs,c))); return {g,w,h};
+}
 function renderEdges(){
   _edgeD={};
   const g=document.getElementById('g-edges'); g.innerHTML='';
@@ -10567,39 +10621,9 @@ function renderEdges(){
     _edgeLabelGeom[ed.id]={mx,my};   // v8.15追補: 編集欄をラベルの実描画位置へ重ねるための控え
     if(_editingEdgeLabel===ed.id){ /* v8.15追補: 編集中は旧ラベル・○を描かない（編集欄が唯一の表示） */ }
     else if(ed.label){
-      const _sc=S.diagramType==='statechart';
       // 移動可能なラベルグループ（背景は不透明）
-      const lg=e('g',{cursor:'move'});
-      if(tV()){   // v7.00: 組織図は横向きでも線ラベルを横書き（線上の人数など）
-        // v8.14: 長い文字は折り返し、欄の大きさを行数に合わせて広げる。
-        //   従来は1行に伸び続け、幅も文字数×固定幅の当て推量だったため長い文がはみ出していた。
-        const _fsn=_sc?13:11, _llh=lineH(_fsn);
-        const lines=wrapText(ed.label,EDGE_LABEL_MAX_W,_fsn);
-        const lw=Math.max(36,Math.ceil(Math.max(0,...lines.map(l=>textW(l,_fsn))))+14);
-        const lhBox=Math.max(_sc?24:20,lines.length*_llh+8);
-        _edgeLabelGeom[ed.id].w=lw; _edgeLabelGeom[ed.id].h=lhBox;   // v8.22: 改ページ位置がラベルを切らないように実寸を控える
-        lg.appendChild(e('rect',{x:mx-lw/2,y:my-lhBox/2,width:lw,height:lhBox,rx:3,fill:'#ffffff','fill-opacity':1,stroke:isSel?'#2563eb':'#cbd5e1','stroke-width':1}));
-        const _ly0=my-(lines.length-1)*_llh/2;
-        lines.forEach((ln,li)=>{
-          const t=e('text',{x:mx,y:_ly0+li*_llh,'text-anchor':'middle','dominant-baseline':'middle','font-size':String(_fsn),fill:'#475569','pointer-events':'none'});
-          t.textContent=ln; lg.appendChild(t);
-        });
-      } else {
-        // 縦書き（横モード）＝列で折り返し、列が増えたぶん欄を横へ広げる。
-        const _fsn=11, charH=16, colW=vcol(_fsn);
-        const cols=wrapTextByCount(ed.label,Math.max(1,Math.floor(EDGE_LABEL_MAX_W/charH)));
-        const totalH=Math.max(1,...cols.map(c=>[...c].length))*charH;
-        const lw=Math.max(20,cols.length*colW+6), lh=Math.max(28,totalH+10);
-        _edgeLabelGeom[ed.id].w=lw; _edgeLabelGeom[ed.id].h=lh;   // v8.22: 改ページ位置がラベルを切らないように実寸を控える
-        lg.appendChild(e('rect',{x:mx-lw/2,y:my-lh/2,width:lw,height:lh,rx:3,fill:'#ffffff','fill-opacity':1,stroke:isSel?'#2563eb':'#cbd5e1','stroke-width':1}));
-        const _sx=mx+(cols.length-1)*colW/2, _sy=my-totalH/2+charH/2;
-        cols.forEach((col,ci)=>{
-          [...col].forEach((ch,i)=>{
-            const t=e('text',{x:_sx-ci*colW,y:_sy+i*charH,'text-anchor':'middle','dominant-baseline':'middle','font-size':String(_fsn),fill:'#475569','pointer-events':'none'});
-            t.textContent=ch; lg.appendChild(t);
-          });
-        });
-      }
+      const {g:lg,w:_lw,h:_lh}=edgeLabelBox(ed.label,mx,my,isSel?'#2563eb':'#cbd5e1','#475569'); lg.setAttribute('cursor','move');
+      _edgeLabelGeom[ed.id].w=_lw; _edgeLabelGeom[ed.id].h=_lh;   // v8.22: 改ページ位置がラベルを切らないように実寸を控える
       lg.addEventListener('mousedown',ev=>{ev.stopPropagation();
         labelDragState={edgeId:ed.id,startMouse:svgPt(ev),ox:ed.labelDX||0,oy:ed.labelDY||0,sx:mx,sy:my,moved:false};});   // v8.31追補㉓: sx,sy＝掴んだときのラベルの中心
       lg.addEventListener('click',ev=>{ev.stopPropagation();
@@ -13390,6 +13414,7 @@ function handDeleteTarget(t){
 // v8.26: 左右同時押しの切替。chordSuppress＝切替直後に来る contextmenu／click／dblclick を1回だけ無効にする
 let chordSuppress=false;
 function chordToggleMode(){
+  if(showOn()) return;
   chordSuppress=true;
   // 進行中の操作を中止。図のデータを直接書き換えている最中（移動・リサイズ・切り欠き・山・厚み・ガント・マインドマップ）は
   // 直前の履歴へ戻す＝mouseup で snap されないので履歴は増えない。
@@ -17146,15 +17171,19 @@ async function expPDF(){
 }
 function expPNG(){
   const {svg,W,H}=withExportView(()=>buildExportSvg());   // v4.30: 白背景＋図面名タイトル帯付き
-  const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}));
-  const img=new Image(); const sc=2;
-  img.onload=()=>{
-    const c=document.createElement('canvas');
-    c.width=W*sc; c.height=H*sc;
-    const ctx=c.getContext('2d'); ctx.scale(sc,sc); ctx.drawImage(img,0,0);
-    URL.revokeObjectURL(url); c.toBlob(b=>dl(b,S.diagramType==='gantt'?'gantt_chart.png':(S.diagramType==='mindmap'?'mindmap.png':(S.diagramType==='uml'?'uml_class.png':'diagram.png'))));
-  };
-  img.src=url;
+  svgToPng(svg,W,H).then(b=>dl(b,S.diagramType==='gantt'?'gantt_chart.png':(S.diagramType==='mindmap'?'mindmap.png':(S.diagramType==='uml'?'uml_class.png':'diagram.png'))));
+}
+function svgToPng(svg,W,H){   // 2 倍の解像度の PNG（Blob）
+  return new Promise((ok,ng)=>{
+    const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'})), img=new Image(), sc=2;
+    img.onerror=()=>{ URL.revokeObjectURL(url); ng(new Error('画像を作成できませんでした')); };
+    img.onload=()=>{
+      const c=document.createElement('canvas'); c.width=W*sc; c.height=H*sc;
+      const ctx=c.getContext('2d'); ctx.scale(sc,sc); ctx.drawImage(img,0,0);
+      URL.revokeObjectURL(url); c.toBlob(ok);
+    };
+    img.src=url;
+  });
 }
 // v9.0.0: AI の書き出し（MDM の export.*）の間はダウンロードせず Blob を受け取る（_dlCapture）
 function dl(blob,name){if(_dlCapture){_dlCapture.push({blob,name});return;}if(HOST==='claude'){hostDownload(blob,name);return;}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
@@ -20463,8 +20492,9 @@ mdmDef('import.text',{title:'テキストから作図',description:'Mermaid（fl
   run:a=>{ mdmGuardReplace(a,'テキスト作図'); if(!a.text.trim()) throw mdmErr('text が空です');
     const res=text2DiagramCore(a.format,a.text); if(!res.ok) throw mdmErr(res.error||'生成できませんでした');
     lanePanel(); return {diagramType:S.diagramType,nodeCount:res.nodeCount,edgeCount:res.edgeCount,warnings:res.warnings||[]}; }});
-mdmDef('export.png',{title:'PNG に書き出す',description:'メニューの PNG 出力と同じ画像（2 倍の解像度・図面名の帯と凡例つき）を base64 で返します。',
-  run:async()=>{ const it=await mdmCapture(()=>expPNG()); return {fileName:it.name,mime:'image/png',base64:await mdmB64(it.blob)}; }});
+mdmDef('export.png',{title:'PNG に書き出す',description:'メニューの PNG 出力と同じ画像（2 倍の解像度・図面名の帯と凡例つき）を base64 で返します。フローチャートでは route に経路の番号（flow.routes の no）を指定すると、その経路を強調した画像を返します。',params:mdmP({route:_mI('経路の番号（フローチャートだけ）')}),
+  run:async a=>{ if(a.route!=null){ mdmRouteNeed(); const d=routeData(), r=d.routes[a.route-1]; if(!r) throw mdmErr('経路が見つかりません: '+a.route+'（flow.routes で確かめてください）'); return {fileName:outName(r.name.replace(' ',''),'png'),mime:'image/png',base64:await mdmB64(await routeImage(r,d))}; }
+    const it=await mdmCapture(()=>expPNG()); return {fileName:it.name,mime:'image/png',base64:await mdmB64(it.blob)}; }});
 mdmDef('export.svg',{title:'SVG に書き出す',description:'図を SVG の文字列で返します。',
   run:async()=>{ const it=await mdmCapture(()=>expSVG()); return {fileName:it.name,mime:'image/svg+xml',text:await it.blob.text()}; }});
 mdmDef('export.excel',{title:'Excel に書き出す（ガント）',description:'ガント工程表を Excel（.xlsx）にして base64 で返します。',
@@ -20524,7 +20554,7 @@ const MDM_COVERAGE={
     setMode:'選択・接続・ハンドの操作モード＝人がマウスで操作するための切り替え（AI は ops.apply で直接つなぐ）',
     toggleSidebar:'左側の欄の表示・非表示＝画面の見え方だけ',palNameToggle:'パレットの名称の表示・非表示＝画面の見え方だけ',uiPane:'左側の欄の切り替え＝画面の見え方だけ',uiDock:'右側の欄の切り替え＝画面の見え方だけ',uiDockToggle:'右側の欄の開閉＝画面の見え方だけ',
     uiMenu:'メニューを開くだけ（中の項目がそれぞれの命令）',checkAiRun:'人が Claude に点検を頼む操作（図の形の点検は doc.check）',checkAiAsk:'点検の指摘を添付資料として用意するだけ',openCommand:'機能検索を開く（AI は mdm_list_commands と doc.get で探す）',miniToggle:'全体縮小図の表示・非表示＝画面の見え方だけ',
-    openPrintSet:'印刷設定の窓を開くだけ（値は doc.set）',closePrintSet:'印刷設定の窓を閉じる',selectAll:'人の選択（AI は ids で指定する）',
+    openPrintSet:'印刷設定の窓を開くだけ（値は doc.set）',showStart:'会議で図を見せるための画面表示だけ（工程の順番は flow.steps）',closePrintSet:'印刷設定の窓を閉じる',selectAll:'人の選択（AI は ids で指定する）',
     toggleDTypeMenu:'図種メニューを開くだけ（図種は doc.new）',togglePageBreakPrev:'改ページ位置の画面表示だけ（印刷の中身は export.pdf）',
     renderPageBreaks:'改ページ位置の再描画（倍率欄の入力に追従するだけ）',mindToggleFocus:'画面の絞り込み表示（データは変わらない）',
     openSearch:'検索欄を開く（AI は doc.get で探す）',closeSearch:'検索欄を閉じる',searchUpdate:'検索欄の入力に追従するだけ',searchNav:'検索結果へ画面を送るだけ（AI は view.focus）',
@@ -21715,6 +21745,7 @@ function uiMenuState(id){
   const n=S.sel.filter(i=>S.nodes.some(x=>x.id===i)).length, dis=(on,f)=>el.querySelectorAll('button').forEach(b=>{ if((b.getAttribute('onclick')||'').startsWith(on)) b.disabled=f; });
   if(id==='menu-edit'){ ['copySelection','uiDuplicate','brushStart'].forEach(k=>dis(k,!n)); dis('uiDelete',!S.sel.length); dis('groupSel',n<2); dis('ungroupSel',!S.nodes.some(x=>x.groupId&&S.sel.includes(x.id))); if(!uiCanDup()) dis('uiDuplicate',true); }
   if(id==='menu-zoom') zoomMenuState();
+  if(id==='menu-out'){ const b=uiEl('btn-show'), ok=isFlowDiagram(); b.disabled=!ok||!S.nodes.some(n=>isFlowNode(n)&&!FLOW_ENDS.has(n.type)); b.title=ok?'工程を 1 つずつ大きく表示する（← → キーで移動）':'発表表示は、スイムレーン図とフローチャートだけで使用できます'; }
   if(id==='menu-align'){ dis('uiAlign',n<2||!alignOk()); if(n<3) ['hspace','vspace'].forEach(k=>dis("uiAlign('"+k,true)); }
 }
 function uiMenu(id,btn){
@@ -21862,17 +21893,18 @@ function markBox(g,b,k){
 }
 function markFocus(g,f){
   g.appendChild(e('rect',{x:0,y:0,width:Math.max(SVG_W,1),height:Math.max(SVG_H,1),fill:'#fff','fill-opacity':.74}));
-  (f.nodes||[]).forEach(id=>{ const src=document.querySelector('#g-nodes [data-nid="'+CSS.escape(id)+'"]'); if(!src) return; const c=src.cloneNode(true); c.removeAttribute('data-nid'); c.querySelectorAll('.ui-only').forEach(x=>x.remove()); g.appendChild(c); });
+  (f.nodes||[]).forEach(id=>markCopy(g,id));
 }
-function markDraw(){
-  const g=uiEl('g-mark'); if(!g) return; g.textContent=''; if(!marks.size) return;
-  const k=1/Math.max(.35,Math.min(zoomLevel,1.5)), all=[...marks.values()], f=all.filter(m=>m.focus);
+function markCopy(g,id){ const src=document.querySelector('#g-nodes [data-nid="'+CSS.escape(id)+'"]'); if(!src) return; const c=src.cloneNode(true); c.removeAttribute('data-nid'); c.querySelectorAll('.ui-only').forEach(x=>x.remove()); g.appendChild(c); }
+function markDraw(){ const g=uiEl('g-mark'); if(!g) return; g.textContent=''; if(marks.size) markPaint(g,[...marks.values()],1/Math.max(.35,Math.min(zoomLevel,1.5))); }
+function markPaint(g,all,k){
+  const f=all.filter(m=>m.focus);
   if(f.length) markFocus(g,{nodes:f.flatMap(m=>m.focus.nodes||[])});
   all.forEach(m=>{
     (m.edges||[]).forEach(x=>{ const p=markEdgePath(x.id,x.color,x.w||3,x.dash); if(p) g.appendChild(p); });
     (m.boxes||[]).forEach(b=>markBox(g,b,k));
-    (m.badges||[]).forEach(b=>{ const n=markNode(b.id); if(!n) return; const r=(String(b.no).length>2?13:11)*k; g.appendChild(e('circle',{cx:n.x,cy:n.y,r,fill:b.color||'#2563eb',stroke:'#fff','stroke-width':1.5*k})); const t=e('text',{x:n.x,y:n.y+4*k,'text-anchor':'middle','font-size':11*k,'font-weight':700,fill:'#fff','font-family':TEXT_FONT}); t.textContent=b.no; g.appendChild(t); });
     if(m.draw) m.draw(g,k);
+    (m.badges||[]).forEach(b=>{ const n=markNode(b.id); if(!n) return; const r=(String(b.no).length>2?13:11)*k; g.appendChild(e('circle',{cx:n.x,cy:n.y,r,fill:b.color||'#2563eb',stroke:'#fff','stroke-width':1.5*k})); const t=e('text',{x:n.x,y:n.y+4*k,'text-anchor':'middle','font-size':11*k,'font-weight':700,fill:'#fff','font-family':TEXT_FONT}); t.textContent=b.no; g.appendChild(t); });
   });
 }
 // 図の下の欄。SHEETS に {name,ok(),draw(head,body)} を登録し、sheetOpen(id) で開く
@@ -22092,12 +22124,12 @@ function ckOpposite(label){
 }
 // 工程のつながり。グループ枠につないだ線は、枠の中の工程とのつながりとして数える。ステップ図の部品は、並び順につながっているものとする
 function ckGraph(){
-  const steps=flowReading(S.nodes.filter(isFlowNode)), ids=new Set(steps.map(n=>n.id)), out=new Map(steps.map(n=>[n.id,new Set()])), inn=new Map(steps.map(n=>[n.id,new Set()])), linked=new Set(), flows=new Map();
-  const ends=id=>ids.has(id)?[id]:S.nodes.some(n=>n.id===id&&n.type==='group_box')?steps.filter(n=>(flowGroupOf(n)||{}).id===id).map(n=>n.id):[], join=(a,b)=>{ if(a!==b){ out.get(a).add(b); inn.get(b).add(a); } };
-  S.edges.forEach(x=>{ const a=ends(x.from), b=ends(x.to); [...a,...b].forEach(i=>linked.add(i)); a.forEach(i=>b.forEach(j=>join(i,j))); });
+  const steps=flowReading(S.nodes.filter(isFlowNode)), ids=new Set(steps.map(n=>n.id)), out=new Map(steps.map(n=>[n.id,new Set()])), inn=new Map(steps.map(n=>[n.id,new Set()])), linked=new Set(), flows=new Map(), links=[];
+  const ends=id=>ids.has(id)?[id]:S.nodes.some(n=>n.id===id&&n.type==='group_box')?steps.filter(n=>(flowGroupOf(n)||{}).id===id).map(n=>n.id):[], join=(a,b,x)=>{ if(a!==b){ out.get(a).add(b); inn.get(b).add(a); links.push({from:a,to:b,edge:x||null}); } };
+  S.edges.forEach(x=>{ const a=ends(x.from), b=ends(x.to); [...a,...b].forEach(i=>linked.add(i)); a.forEach(i=>b.forEach(j=>join(i,j,x))); });
   steps.forEach(n=>{ if(!n.flowId) return; if(flows.has(n.flowId)) join(flows.get(n.flowId),n.id); flows.set(n.flowId,n.id); });
   const walk=(from,near)=>{ const seen=new Set(from), q=[...from]; while(q.length) near(q.pop()).forEach(i=>{ if(!seen.has(i)){ seen.add(i); q.push(i); } }); return seen; };
-  return {steps,out,inn,linked:steps.filter(n=>linked.has(n.id)),reach:id=>walk([].concat(id),i=>out.get(i)),part:id=>walk([id],i=>[...out.get(i),...inn.get(i)])};
+  return {steps,out,inn,links,linked:steps.filter(n=>linked.has(n.id)),reach:id=>walk([].concat(id),i=>out.get(i)),back:ids=>walk(ids,i=>inn.get(i)),part:id=>walk([id],i=>[...out.get(i),...inn.get(i)])};
 }
 // 独立した手順（1 つのグループ枠の中だけでつながり、枠の中の工程がすべてつながっている流れ）に含まれる工程の id
 function ckOwnFlows(g){
@@ -22113,7 +22145,7 @@ function ckBreaks(g){
   const starts=accept(first,first[0]), goals=accept(last,last.at(-1));
   const seen=g.reach(starts.map(n=>n.id)), rest=starts.length?g.linked.filter(n=>!seen.has(n.id)):[], left=new Set(rest.map(n=>n.id)), lost=[];
   const heads=[...rest.filter(n=>![...g.inn.get(n.id)].some(i=>left.has(i))),...rest]; heads.forEach(n=>{ if(!left.has(n.id)) return; lost.push(n); g.reach(n.id).forEach(i=>left.delete(i)); });
-  return {dead:last.filter(n=>!goals.includes(n)),lost};
+  return {dead:last.filter(n=>!goals.includes(n)),lost,starts,goals};
 }
 const ckJoin=(a,b,label)=>({text:ckName(a)+'から'+ckName(b)+'へ接続線を追加',edges:[{from:a.id,to:b.id,label:label||''}]});
 function ckBetween(a,n,b,line){ return {text:ckName(a)+'と'+ckName(b)+'の間に接続',edges:[{from:a.id,to:n.id,label:line.label||''},{from:n.id,to:b.id}],cut:[line.id]}; }
@@ -22344,6 +22376,158 @@ function stageBar(on,at){
   const t=f&&[...b.querySelectorAll('button')].find(x=>x.dataset.k===f); if(t) (t.disabled?uiEl('stage-now'):t).focus();
 }
 uiFollowers.push(outlineSync);
+// ── v9.2.0: 経路確認 ──
+//   経路＝開始から完了までの進み方（同じ工程を 2 回通らない）。繰り返し＝前の工程へ戻る接続線がつくる輪
+const ROUTE_MAX=60, ROUTE_WALK_MAX=30000, ROUTE_SAVE_ASK=10, _route={hi:null,key:'',data:null};
+const routeLabel=l=>String(l.edge&&l.edge.label||'').replace(/\s+/g,' ').trim();
+// 工程ごとの、次の工程への接続線。グループ枠につないだ線は、枠の中の最初の工程（枠から出る線は最後の工程）とつながるものとする
+function routeLinks(g){
+  const boxed=(id,l,end)=>l.edge&&l.edge[end]!==id, box=id=>(flowGroupOf(S.nodes.find(n=>n.id===id))||{}).id, inner=l=>!boxed(l.from,l,'from')&&!boxed(l.to,l,'to')&&box(l.from)===box(l.to);
+  const inners=g.links.filter(inner), heads=new Set(inners.map(l=>l.to)), tails=new Set(inners.map(l=>l.from)), yes=l=>CK_PAIRS.some(p=>p[0]===routeLabel(l))?0:1;
+  const out=new Map(g.steps.map(n=>[n.id,[]])); g.links.forEach(l=>{ if(!(boxed(l.to,l,'to')&&heads.has(l.to))&&!(boxed(l.from,l,'from')&&tails.has(l.from))) out.get(l.from).push(l); });
+  out.forEach(ls=>ls.sort((a,b)=>yes(a)-yes(b))); return out;
+}
+function routePaths(out,starts,goals,canEnd){
+  const goal=new Set(goals), list=[], on=new Set(), ids=[], links=[]; let walked=0, more=false;
+  const go=id=>{
+    if(more||++walked>ROUTE_WALK_MAX||list.length>=ROUTE_MAX){ more=true; return; }
+    ids.push(id); on.add(id); if(goal.has(id)) list.push({ids:[...ids],links:[...links]});
+    else out.get(id).forEach(l=>{ if(on.has(l.to)||!canEnd.has(l.to)) return; links.push(l); go(l.to); links.pop(); });
+    ids.pop(); on.delete(id);
+  };
+  starts.forEach(id=>{ if(canEnd.has(id)) go(id); }); return {list,more};
+}
+function routeLoops(out,starts){   // 流れをたどり、たどっている途中の工程へ戻る接続線を集める
+  const seen=new Set(), ids=[], links=[], list=[];
+  const go=id=>{
+    seen.add(id); ids.push(id);
+    out.get(id).forEach(l=>{ const i=ids.indexOf(l.to); if(i>=0) list.push({ids:ids.slice(i),links:[...links.slice(i),l]}); else if(!seen.has(l.to)){ links.push(l); go(l.to); links.pop(); } });
+    ids.pop();
+  };
+  [...starts,...out.keys()].forEach(id=>{ if(!seen.has(id)) go(id); }); return list;
+}
+function routeData(){
+  const g=ckGraph(), out=routeLinks(g), by=new Map(g.steps.map(n=>[n.id,n])), name=id=>stepName(by.get(id)), b=ckBreaks(g);
+  const starts=(b.starts.length?b.starts:g.linked.filter(n=>FLOW_ENDS.has(n.type)).slice(0,1)).map(n=>n.id), goals=b.goals.map(n=>n.id), canEnd=g.back(goals), paths=routePaths(out,starts,goals,canEnd), loops=routeLoops(out,starts);
+  const cond=l=>name(l.from)+'：'+(routeLabel(l)||'→ '+name(l.to)), conds=r=>r.links.filter(l=>out.get(l.from).length>1).map(cond), keyOf=(t,r)=>t+r.links.map(l=>l.edge?l.edge.id:l.from+'>'+l.to).join()+'|'+r.ids[0];
+  const routes=paths.list.map((r,i)=>({...r,key:keyOf('r',r),no:i+1,name:'経路 '+(i+1),conds:[...(starts.length>1?['開始：'+name(r.ids[0])]:[]),...conds(r),...(goals.length>1?['完了：'+name(r.ids.at(-1))]:[])]}));
+  const back=r=>{ const turn=r.links.filter(l=>out.get(l.from).length>1).at(-1); return turn?turn.from:r.ids.at(-1); };
+  const ring=loops.map(r=>({...r,key:keyOf('l',r),name:name(r.ids[0])+' ⇄ '+name(back(r)),conds:conds(r)}));
+  const reach=g.reach(starts), used=new Set([...g.steps.filter(n=>reach.has(n.id)&&canEnd.has(n.id)).map(n=>n.id),...loops.filter(r=>reach.has(r.ids[0])).flatMap(r=>r.ids)]);
+  return {routes,loops:ring,off:g.steps.filter(n=>!used.has(n.id)),more:paths.more,starts,goals};
+}
+const routeFind=key=>_route.data&&[..._route.data.routes,..._route.data.loops].find(r=>r.key===key);
+const routeMarks=r=>({focus:{nodes:r.ids},edges:r.links.filter(l=>l.edge).map(l=>({id:l.edge.id,color:CK_BLUE,w:3})),boxes:r.ids.map(id=>({id,color:CK_BLUE,w:2,pad:3})),badges:r.ids.map((id,i)=>({id,no:i+1})),
+  draw:g=>r.links.forEach(l=>{ const p=routeLabel(l)&&_edgeLabelGeom[l.edge.id]; if(p) g.appendChild(edgeLabelBox(l.edge.label,p.mx,p.my,CK_BLUE,'#1d4ed8').g); })});
+function routeMark(){ const r=paneShown('route')&&uiPaneOk('route')&&routeFind(_route.key); markSet('route',r?routeMarks(r):null); }
+function routePick(key){
+  _route.key=_route.key===key?'':key; const r=routeFind(_route.key); S.sel=[]; render();
+  if(r){ const b=boundsOf(r.ids.map(markNode).filter(Boolean)), w=uiEl('canvas-wrap'), fit=(b.w+80)*zoomLevel<w.clientWidth&&(b.h+80)*zoomLevel<w.clientHeight, s=markNode(r.ids[0]); centerOnRect(fit?b:isV()?{x:b.x,y:s.y+w.clientHeight/2/zoomLevel-60,w:b.w,h:0}:{x:s.x+w.clientWidth/2/zoomLevel-60,y:b.y,w:0,h:b.h}); }
+  redrawKeeping(uiEl('pane-route'),routeDraw); routeMark();
+}
+function boundsOf(ns){ const x=Math.min(...ns.map(n=>n.x)), y=Math.min(...ns.map(n=>n.y)); return {x,y,w:Math.max(...ns.map(n=>n.x+n.w))-x,h:Math.max(...ns.map(n=>n.y+n.h))-y}; }
+function routeCard(r,side){
+  const on=_route.key===r.key; return dom('button',{class:'rt'+(on?' cur':''),'aria-pressed':String(on),dataset:{k:r.key},onclick:()=>routePick(r.key)},dom('span',{class:'t'},dom('b',{},r.name),side?dom('em',{},side):null),dom('span',{class:'c'},r.conds.join('／')||'分岐なし'));
+}
+function routeDraw(){
+  const box=uiEl('pane-route'), d=_route.data, cap=t=>dom('div',{class:'ck-cap'},t); box.textContent='';
+  if(!S.nodes.some(isFlowNode)){ box.append(dom('div',{class:'empty'},'工程を配置すると、開始から完了までの経路を表示します。')); return; }
+  box.append(cap('開始から完了までの経路 '+d.routes.length+(d.more?' 件以上':' 件')),...d.routes.map(r=>routeCard(r,r.ids.length+' 工程')));
+  if(d.more) box.append(dom('div',{class:'pnote'},'経路が多いため、先頭の '+d.routes.length+' 件だけを表示しています。'));
+  if(!d.routes.length) box.append(dom('div',{class:'pnote'},'開始から完了まで続く経路がありません。接続線を確認してください。'));
+  box.append(cap('繰り返し '+d.loops.length+' 件'),...(d.loops.length?d.loops.map(r=>routeCard(r)):[dom('div',{class:'none'},'なし')]));
+  box.append(cap('経路にない工程'+(d.off.length?' '+d.off.length+' 件':'')),...(d.off.length?d.off.map(n=>dom('button',{class:'ol-r'+(S.sel.includes(n.id)?' cur':''),title:stepName(n),dataset:{k:'o'+n.id,id:n.id},onclick:()=>{ _route.key=''; uiShowNode(n.id); routeRefresh(true); }},dom('i',{style:'background:'+laneDot(n)}),dom('span',{},stepName(n)))):[dom('div',{class:'none'},'なし')]));
+  box.append(dom('div',{class:'pad'},dom('button',{class:'fbtn',disabled:!d.routes.length,onclick:routeSave},'経路ごとに画像を保存')));
+}
+function routeRefresh(force){
+  if(!paneShown('route')||!uiPaneOk('route')){ routeMark(); return; }
+  const fresh=_route.hi!==S.hist[S.hi]; if(!fresh&&!force) return; if(fresh){ _route.hi=S.hist[S.hi]; _route.data=routeData(); if(!routeFind(_route.key)) _route.key=''; }
+  redrawKeeping(uiEl('pane-route'),routeDraw); routeMark();
+}
+// 経路を強調した画像。下端に、経路の番号と条件を書く
+function routeImage(r){
+  const {svg,W,H}=withExportView(()=>{ const x=buildExportSvg(), g=e('g',{}); markPaint(g,[routeMarks(r)],1); x.svg.appendChild(g); return x; });
+  const vb=svg.getAttribute('viewBox').split(' ').map(Number), lines=wrapText(r.name+'　'+(r.conds.join('／')||'分岐なし'),W-32,14), h=lines.length*22+20, y=vb[1]+vb[3];
+  svg.setAttribute('viewBox',[vb[0],vb[1],vb[2],vb[3]+h].join(' ')); svg.setAttribute('height',vb[3]+h);
+  svg.appendChild(e('rect',{x:vb[0],y,width:vb[2],height:h,fill:'#eff6ff'}));
+  lines.forEach((t,i)=>{ const el=e('text',{x:16,y:y+25+i*22,'font-size':14,'font-weight':i?400:600,fill:'#1e3a8a','font-family':TEXT_FONT}); el.textContent=t; svg.appendChild(el); });
+  return svgToPng(svg,W,H+h);
+}
+function routeSave(){
+  const rs=_route.data.routes, run=async()=>{
+    try{ for(const r of rs){ dl(await routeImage(r),outName(r.name.replace(' ',''),'png')); await new Promise(f=>setTimeout(f,250)); } hint('経路ごとの画像を '+rs.length+' 件保存しました'); }
+    catch(err){ hint('経路の画像を保存できませんでした（'+err.message+'）'); }
+  };
+  if(rs.length<=ROUTE_SAVE_ASK){ run(); return; }
+  dlgOpen({id:'route-save',title:'経路ごとに画像を保存',w:400,body:dom('div',{},'画像を '+rs.length+' 件保存します。'),buttons:[{label:'保存',pri:true,run:()=>{ run(); }},{label:'キャンセル'}]});
+}
+uiFollowers.push(()=>routeRefresh(false));
+function mdmRouteNeed(){ if(S.diagramType!=='flowchart') throw mdmErr('経路確認は、フローチャートだけで使用できます（今の図種: '+S.diagramType+'）'); }
+mdmDef('flow.routes',{title:'経路確認',description:'フローチャートの、開始から完了までの経路（通過する工程の id・条件）、繰り返し、経路にない工程を返します。経路を強調した画像は export.png の route で取得できます。',
+  run:()=>{ mdmRouteNeed(); const d=routeData(), row=r=>({name:r.name,conditions:r.conds,ids:r.ids,steps:r.ids.map(i=>stepName(markNode(i)))}); return {routes:d.routes.map(r=>({no:r.no,...row(r)})),more:d.more,loops:d.loops.map(row),unreached:d.off.map(n=>({id:n.id,text:stepName(n)}))}; }});
+// ── v9.2.0: 発表表示 ──
+//   編集用の画面を隠し、工程を 1 つずつ大きく表示する。図のデータは変えない。終了した時に、元の倍率・表示位置・選択に戻す
+const SHOW_DOTS=24; let _show=null;
+const showOn=()=>!!_show;
+function showStepLanes(n){
+  if(!usesLanes()) return ''; const a=isCrosslaneType(n.type)?S.lanes.findIndex(l=>l.id===n.fromLid):-1, b=a<0?-1:S.lanes.findIndex(l=>l.id===n.toLid);
+  const ls=a>=0&&b>=0?S.lanes.slice(Math.min(a,b),Math.max(a,b)+1):[S.lanes[nodeLaneIdx(n)]]; return ls.filter(Boolean).map(l=>String(l.name||'').replace(/\s+/g,' ')).filter(Boolean).join('・');
+}
+// 補足説明: 説明有のシェイプの説明欄、工程情報の備考、その工程の近くにある補足情報（枠どうしの間隔がいちばん狭い工程のもの。離れた補足情報は含めない）
+const SHOW_NEAR=120, boxGap=(a,b)=>Math.hypot(Math.max(0,a.x-b.x-b.w,b.x-a.x-a.w),Math.max(0,a.y-b.y-b.h,b.y-a.y-a.h));
+function showNotes(n){
+  const steps=S.nodes.filter(isFlowNode), near=S.nodes.filter(o=>o.type==='supplement'&&boxGap(o,n)<=SHOW_NEAR&&!steps.some(t=>boxGap(o,t)<boxGap(o,n))).map(o=>o.text);
+  return [isNoteType(n.type)?n.note:'',n.info&&n.info.note,...near].map(t=>String(t||'').trim()).filter(Boolean);
+}
+function showStart(){
+  if(!isFlowDiagram()) return; const steps=flowSteps(); if(!steps.length){ hint('工程を配置すると、発表表示を使用できます'); return; }
+  const sel=S.sel.slice(), at=steps.findIndex(s=>s.n.id===sel[0]), w=uiEl('canvas-wrap'); closeSvgEditor(); uiMenuClose(); setMode('select'); clearPal();
+  _show={ids:steps.map(s=>s.n.id),i:Math.max(0,at),hi:S.hist[S.hi],zoom:zoomLevel,x:w.scrollLeft,y:w.scrollTop,sel,full:false}; S.sel=[]; document.body.classList.add('show');
+  uiEl('canvas-box').append(dom('div',{id:'show-card',class:'ui-dyn',role:'status','aria-live':'polite'}),dom('div',{id:'show-bar',class:'ui-dyn',role:'toolbar','aria-label':'発表表示'}));
+  render(); showFit(); showDraw();
+  const el=document.documentElement; if(el.requestFullscreen) el.requestFullscreen().then(()=>{ if(_show) _show.full=true; else document.exitFullscreen(); }).catch(()=>{});   // 全画面にできない環境では、ウインドウの中で表示する
+}
+function showEnd(){
+  if(!_show) return; const s=_show, w=uiEl('canvas-wrap'); _show=null; document.body.classList.remove('show'); ['show-card','show-bar'].forEach(i=>uiEl(i).remove()); markSet('show',null);
+  S.sel=s.sel.filter(id=>S.nodes.some(n=>n.id===id)||S.edges.some(x=>x.id===id)); zoomLevel=s.zoom; render();
+  const back=()=>{ if(_show) return; afterPaneToggle(); w.scrollLeft=s.x; w.scrollTop=s.y; }; back();   // 全画面の解除で作図領域の大きさが変わるため、解除の後にもう一度合わせる
+  if(document.fullscreenElement) document.exitFullscreen().then(()=>requestAnimationFrame(back)).catch(()=>{});
+}
+function showFit(){   // 文字を読める大きさのうち、レーン全体（横に流れる図は高さ）が入る倍率
+  const w=uiEl('canvas-wrap'), b=usesLanes()?{w:SVG_W,h:SVG_H}:contentBBox(), z=isV()?w.clientWidth/(b.w+(usesLanes()?0:80)):w.clientHeight/(b.h+(usesLanes()?0:80)); zoomLevel=Math.max(1,Math.min(1.6,z)); applyZoom();
+}
+function showDraw(move){   // move＝工程の移動（動きを付ける）。開始時と画面の大きさが変わった時は、すぐに位置を合わせる
+  const s=_show, id=s.ids[s.i], n=markNode(id), notes=showNotes(n), lane=showStepLanes(n), last=s.i===s.ids.length-1, bar=uiEl('show-bar'), had=bar.contains(document.activeElement)&&document.activeElement.dataset.k;
+  markSet('show',{boxes:[{id,color:'rgba(59,130,246,.35)',w:9,pad:12},{id,color:'#2563eb',w:4,pad:7}],draw:g=>markCopy(g,id)});
+  uiEl('show-card').replaceChildren(dom('div',{class:'no'},'工程 '+(s.i+1)+' / '+s.ids.length+(lane?'　'+lane:'')),dom('h2',{},stepName(n)),...notes.map(t=>dom('p',{},t)));
+  const dots=s.ids.length>SHOW_DOTS?dom('span',{class:'gauge'},dom('i',{style:'width:'+((s.i+1)/s.ids.length*100)+'%'})):dom('span',{class:'dots'},s.ids.map((x,i)=>dom('button',{class:i===s.i?'on':i<s.i?'past':'',tabIndex:-1,title:(i+1)+' '+stepName(markNode(x)),'aria-label':(i+1)+' 番目の工程',onclick:()=>showGo(i)})));
+  bar.replaceChildren(dom('button',{dataset:{k:'prev'},disabled:!s.i,onclick:()=>showGo(s.i-1)},'‹ 前の工程'),dots,dom('button',{dataset:{k:'next'},disabled:last,onclick:()=>showGo(s.i+1)},'次の工程 ›'),dom('i',{class:'sep'}),dom('button',{dataset:{k:'end'},onclick:showEnd},'終了'));
+  if(had){ const b=[...bar.querySelectorAll('button')].find(x=>x.dataset.k===had); if(b&&!b.disabled) b.focus(); }
+  showCenter(n,move);
+}
+function showCenter(n,move){   // 工程を画面の中央に表示し、説明の札が工程に重なる時は、札を左側へ移す
+  const w=uiEl('canvas-wrap'), hd=usesLanes()?headerSize()*zoomLevel:0, card=uiEl('show-card'), v=isV(), to=(at,view,max)=>Math.max(0,Math.min(max,at-view/2));
+  const x=to((n.x+n.w/2)*zoomLevel-(v?0:hd/2),w.clientWidth,w.scrollWidth-w.clientWidth), y=to((n.y+n.h/2)*zoomLevel-(v?hd/2:0),w.clientHeight,w.scrollHeight-w.clientHeight);
+  w.scrollTo({left:x,top:y,behavior:move&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});
+  card.classList.remove('left'); const p=16, r={l:n.x*zoomLevel-x-p,r:(n.x+n.w)*zoomLevel-x+p,t:n.y*zoomLevel-y-p,b:(n.y+n.h)*zoomLevel-y+p}, c={l:card.offsetLeft,t:card.offsetTop,r:card.offsetLeft+card.offsetWidth,b:card.offsetTop+card.offsetHeight};
+  card.classList.toggle('left',r.r>c.l&&r.l<c.r&&r.b>c.t&&r.t<c.b);
+}
+function showGo(i){ if(!_show||i<0||i>=_show.ids.length||i===_show.i) return; _show.i=i; showDraw(true); }
+const SHOW_KEYS={ArrowRight:1,ArrowDown:1,PageDown:1,ArrowLeft:-1,ArrowUp:-1,PageUp:-1};
+function showKey(ev){   // 発表中は、図の編集のキー操作を受け付けない
+  if(!_show) return; ev.stopImmediatePropagation(); const k=ev.key, el=document.activeElement, onBtn=el&&el.closest&&el.closest('#show-bar button'); if(ev.ctrlKey||ev.altKey||ev.metaKey){ if(/^[a-z]$/i.test(k)) ev.preventDefault(); return; }
+  if((k===' '||k==='Enter')&&onBtn) return;
+  const d=SHOW_KEYS[k]||(k===' '||k==='Enter'?(ev.shiftKey?-1:1):0); if(d){ ev.preventDefault(); showGo(_show.i+d); return; }
+  if(k==='Home'||k==='End'){ ev.preventDefault(); showGo(k==='Home'?0:_show.ids.length-1); } else if(k==='Escape'){ ev.preventDefault(); showEnd(); }
+}
+function showSync(){   // 発表中に AI 連携などで図が変わった時は、工程を数え直す
+  if(!_show||_show.hi===S.hist[S.hi]) return; const id=_show.ids[_show.i], ids=isFlowDiagram()?flowSteps().map(s=>s.n.id):[]; if(!ids.length){ showEnd(); return; }
+  Object.assign(_show,{hi:S.hist[S.hi],ids,i:Math.max(0,ids.includes(id)?ids.indexOf(id):Math.min(_show.i,ids.length-1))}); showDraw();
+}
+uiFollowers.push(showSync);
+window.addEventListener('keydown',showKey,true);
+document.addEventListener('fullscreenchange',()=>{ if(!_show) return; if(!document.fullscreenElement&&_show.full) showEnd(); });
+window.addEventListener('resize',()=>{ if(_show){ showFit(); showDraw(); } });
 // ── 印刷設定の窓 ──
 function openPrintSet(){ uiEl('print-pop').style.display=''; syncPrintPaperUI(); quickSync(); }
 function closePrintSet(){ uiEl('print-pop').style.display='none'; if(S.pbPreview) togglePageBreakPrev(); quickSync(); }
@@ -22405,7 +22589,7 @@ function openCommand(){
 // ── 保存する写しから、画面の見え方と、図の文字が入る欄を消す（保存ファイルは毎回同じ見え方で始まる）──
 function uiCleanClone(r){
   const q=s=>r.querySelector(s), hide=s=>r.querySelectorAll(s).forEach(x=>{ x.style.display='none'; });
-  r.querySelectorAll('#cmd-box,.ui-dyn,.flow-pv,#lane-choice,#mini svg').forEach(x=>x.remove());
+  r.querySelectorAll('#cmd-box,.ui-dyn,.flow-pv,#lane-choice,#mini svg').forEach(x=>x.remove()); if(q('body')) q('body').classList.remove('show');
   hide('.uimenu,#print-pop,#dock,#fmt-pane,#right-sidebar,#mini,#info-pane,#task-pane,#sheet,#stage-bar');
   r.querySelectorAll('.dyn,#g-mark').forEach(x=>{ x.textContent=''; }); const bx=q('#canvas-box'), sh=q('#sheet'); if(bx) bx.removeAttribute('style'); if(sh) sh.style.height='';
   const sv=q('#diagram-svg'); if(sv) sv.classList.remove('pal-put');
