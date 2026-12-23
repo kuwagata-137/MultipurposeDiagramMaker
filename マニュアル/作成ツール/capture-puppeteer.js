@@ -321,10 +321,13 @@ async function retype(sel, v) { await page.click(sel); await page.$eval(sel, el 
 //   anno   … 注釈の配列（pageHelpers の draw を参照）
 //   noAnnoInClip … 注釈の外接矩形を切り抜きに含めない
 //   within … 切り抜きをこの対象の範囲に収める（例 '#canvas-wrap'＝サイドバーの端を写さない）
+//   quick  … true＝簡易書式（選択したシェイプの上のボタン列）も写す。省略＝切り抜きでは隠す（途中で切れて写るため）
 //   fmt    … 'png'|'jpeg' を明示
 async function shot(name, opts = {}) {
   let annoBox = null;
   if (opts.anno && opts.anno.length) annoBox = await page.evaluate((a) => window.__mnl.draw(a), opts.anno);
+  const quickVisible = (v) => ev((v) => { const q = document.querySelector('.quick-fmt'); if (q) q.style.visibility = v; }, v);
+  if (opts.clip && !opts.quick) await quickVisible('hidden');
   await wait(60);
   const vw = page.viewportSize ? page.viewportSize().width : (page.viewport() || {}).width;
   const vh = page.viewportSize ? page.viewportSize().height : (page.viewport() || {}).height;
@@ -351,6 +354,7 @@ async function shot(name, opts = {}) {
   if (B.kind === 'puppeteer') so.captureBeyondViewport = false;   // true（既定）だと、撮る間だけ画面の大きさが変わり、スクロール位置とホバーの表示がずれる
   await page.screenshot(so);
   await page.evaluate(() => window.__mnl.clear());
+  await quickVisible('');
   manifest[name] = { file, w: clip ? clip.width : vw, h: clip ? clip.height : vh, dsf: DSF };
   console.log('  ' + file + '  ' + manifest[name].w + '×' + manifest[name].h);
 }
@@ -469,7 +473,7 @@ sections.m04 = async () => {
   await wait(250);
   await shot('m04_place_drag', {
     clip: [{ sel: '#ps-diamond' }, { d: [qx - 120, qy - 80, 200, 160] }], pad: 10,
-    anno: [{ arrow: [[a0[0] + 40, a0[1]], [q[0] - 40, q[1]]] }, { cursor: q }],
+    anno: [{ arrow: [[a0[0] + 14, a0[1]], [q[0] - 40, q[1]]] }, { cursor: q }],
   });
   await page.mouse.up(); await wait(250);
   // ---- 重ねて置き換え ----
@@ -716,7 +720,7 @@ async function captureTitleBar() {
   const mask = { box: { c: [0, 52, VW, 40] }, pad: 0, sw: 0, fill: '#fff', rx: 0 };   // 下の画面を白で隠し、番号を読みやすくする
   await shot('m03_02_bar_a', {
     clip: ['#ab-brand', '#btn-fmt', { c: [0, 0, 10, 80] }], pad: 6, noAnnoInClip: true,
-    anno: [mask, bar('#dtype-label', 1), bar('#diagram-name', 2),
+    anno: [mask, { ...bar('#dtype-label', 1), at: 'l' }, bar('#diagram-name', 2),
       bar([{ sel: '#app-title-bar .ab', text: '元に戻す' }, { sel: '#app-title-bar .ab', text: 'やり直す' }], 3),
       bar(['#btn-select', '#btn-hand'], 4), bar('#btn-edit', 5), bar('#btn-arrange', 6), bar('#btn-align', 7), bar('#btn-brush', 8), bar('#btn-fmt', 9)],
   });
@@ -793,11 +797,13 @@ sections.m03 = async () => {
     clip: ['#side-nav', '#sidebar'], pad: 0,
     anno: [
       { box: [{ sel: '#side-nav .nv[data-pane=file]' }, { sel: '#side-nav .nv[data-pane=check]' }], n: 1, at: 'b', inset: true, pad: 1, bdy: 34 },
-      { box: '#palette', n: 2, at: 'tr', inset: true, pad: 0 },
-      { box: '#gap-row', n: 3, at: 'br', inset: true, pad: 1, bdy: 30 },
-      { box: '#btn-hide-sidebar', n: 4, at: 'l', out: true, pad: 2 },
+      { box: '#palette', n: 2, at: 'l', pad: 0, r: 10 },
+      { box: '#btn-pal-name', n: 3, at: 'l', pad: 1, r: 10 },
+      { box: '#gap-row', n: 4, at: 'br', inset: true, pad: 1, bdy: 30 },
+      { box: '#btn-hide-sidebar', n: 5, at: 'b', pad: 1, r: 9, bdy: 9 },
     ],
   });
+  await captureSidebarStates();
   await B.setSize(VW, VH); await wait(300);
   for (const [nm, p, sel] of [['file', 'file', '#grp-ai'], ['design', 'design', '#btn-mini']]) {
     await pane(p); await park();
@@ -815,6 +821,21 @@ sections.m03 = async () => {
   await shot('m03_08_mini', { clip: '#canvas-box', pad: 0, fmt: 'jpeg', anno: [{ box: '#mini', n: 1, at: 'l', out: true, pad: 3 }, { box: '#mini-x', n: 2, at: 't', out: true, pad: 2 }] });
   await captureCommandSearch();
 };
+
+// パレットの 2 つの表示（縮小表示・名称の表示）と、見出しバーの保存状態
+async function captureSidebarStates() {
+  await park();
+  await shot('m03_13_pal_small', { clip: '#sidebar', pad: 0 });
+  await click('#btn-pal-name'); await park(); await wait(200);
+  await shot('m03_13_pal_name', { clip: '#sidebar', pad: 0 });
+  await click('#btn-pal-name'); await park(); await wait(200);
+  await clean(); await wait(300);
+  await shot('m03_14_saved', { clip: '#ab-doc', pad: 5, within: '#app-title-bar' });
+  await click({ node: '終了' }); await page.keyboard.press('ArrowDown'); await wait(400);
+  await ev(() => { S.sel = []; render(); });
+  await shot('m03_14_dirty', { clip: '#ab-doc', pad: 5, within: '#app-title-bar' });
+  await clean();
+}
 
 // 機能検索（操作の名前・シェイプの文字）
 async function captureCommandSearch() {
@@ -864,8 +885,13 @@ sections.m05 = async () => {
   });
   // 手順2: ○＋を押す → 線がカーソルに付いてくる。接続先の○＋はカーソルにいちばん近い辺に出るので、線が入る側
   //   （ここでは左辺）に寄せて置く＝手順3でつながる辺と○＋の位置をそろえる（右寄りに置くと逆側に出る）
+  //   スイムレーン図とフローチャートでは、○＋を押すと選択欄が開く。既にあるシェイプにつなぐ時は［既存シェイプに接続］を押す
   const tgt = { ...Bn, at: 'l', dx: 12 };
-  await click({ sel: '.qc-icon[opacity="1"]' });
+  const LINK = '.flow-menu [data-act=link]';
+  await click({ sel: '.qc-icon[opacity="1"]' }); await wait(200);
+  await move({ sel: LINK, at: 'c', dx: 60 }); await wait(150);
+  await shot('m05_qc_menu', { clip: [...area, '.flow-menu'], pad: 12, within: '#canvas-wrap', anno: [{ box: LINK, n: 2, at: 'l', out: true, pad: 1 }, { cursor: { sel: LINK, at: 'c', dx: 60 } }] });
+  await click(LINK);
   await move(tgt);
   await wait(250);
   await shot('m05_qc_2', { clip: area, pad: 20, within: '#canvas-wrap', anno: [{ cursor: tgt }] });
@@ -879,7 +905,7 @@ sections.m05 = async () => {
   // ---- 5.3 接続先の辺を ○＋ で指定 ----
   await ev(() => { S.edges = []; snap(); render(); markSaved(); });
   await move({ ...A, at: 'b', dy: 10, dx: -45 }); await wait(200);
-  await click({ sel: '.qc-icon[opacity="1"]' });
+  await click({ sel: '.qc-icon[opacity="1"]' }); await wait(200); await click(LINK);
   await move({ ...Bn, at: 't', dy: 6, dx: -40 }); await wait(200);
   const tq = await pt({ sel: '.qc-icon[opacity="1"]', at: 'c' });
   await page.mouse.move(tq[0], tq[1], { steps: 4 }); await wait(250);
@@ -2510,6 +2536,65 @@ async function captureCheck() {
       { box: '#btn-check-run', n: 4, at: 'r', out: true, pad: 1 },
       { box: '#btn-check-ai', n: 5, at: 'r', out: true, pad: 1 },
     ],
+  });
+}
+
+// ---------- 4.3 連続作図・工程挿入・削除時の接続維持、3.3.14 簡易書式 ----------
+sections.flow = async () => {
+  await captureFlowNext();
+  await captureFlowInsert();
+  await captureFlowRemove();
+  await captureQuickFormat();
+};
+async function typeName(text) { await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control'); await page.keyboard.type(text); await wait(150); }
+async function captureFlowNext() {
+  await open('swimlane'); await lanes3();
+  const [px, py] = await lanePt(0, 60);
+  await ev(([x, y]) => { addNode('terminal', x, y, { text: '開始' }); S.sel = []; snap(); render(); markSaved(); }, [px, py]);
+  const area = { d: await ev(() => [laneX(S.lanes[0].id) - 4, 0, S.lanes[0].w * 3 + 8, headerSize() + 470]) };
+  const stage = (name, anno) => shot(name, { clip: area, pad: 0, within: '#canvas-wrap', anno });
+  await move({ node: '開始', at: 'b', dy: 8, dx: -30 }); await wait(200);
+  await click({ sel: '.qc-icon[opacity="1"]' }); await wait(250);
+  await stage('m04_flow_1', [
+    { box: { sel: '.flow-pv' }, n: 1, at: 'l', out: true, pad: 3 },
+    { box: '.flow-menu', n: 2, at: 'tr', out: true, pad: 2, bdy: 16 }]);
+  await page.keyboard.press('1'); await wait(250); await typeName('申請書を作成');
+  await stage('m04_flow_2', [{ box: { node: '申請書を作成' }, n: 3, at: 'l', out: true, pad: 4 }, { box: '.flow-tag', n: 4, at: 'r', out: true, pad: 3 }]);
+  await page.keyboard.press('Enter'); await wait(300);
+  await page.keyboard.press('ArrowRight'); await wait(200);
+  await stage('m04_flow_3', [{ box: { sel: '.flow-pv' }, n: 5, at: 'b', out: true, pad: 3 }, { box: '.flow-menu .flow-lanes', n: 6, at: 'r', out: true, pad: 2 }]);
+  await page.keyboard.press('1'); await wait(250); await typeName('内容を確認');
+  await page.keyboard.press('Enter'); await wait(300);
+  await page.keyboard.press('4'); await wait(250); await page.keyboard.press('Enter'); await wait(300);
+  await park(); await ev(() => hint('')); await wait(150);
+  await stage('m04_flow_4');
+}
+const approvalArea = () => ev(() => [laneX(S.lanes[0].id) - 4, headerSize() + 90, S.lanes[0].w * 3 + 8, 390]);
+async function captureFlowInsert() {
+  await open('swimlane'); await sampleApproval();
+  const area = { d: await approvalArea() };
+  const p = await ev(() => { const a = S.nodes.find(n => n.text === '内容を確認'), b = S.nodes.find(n => n.text === '承認する?'); return [a.x + a.w / 2, (a.y + a.h + b.y) / 2]; });
+  await drag('#ps-sys_input', { dp: p }, { hold: true }); await wait(300);
+  await shot('m04_ins_1', { clip: area, pad: 0, within: '#canvas-wrap', anno: [{ cursor: { dp: p } }] });
+  await page.mouse.up(); await wait(400); await park(); await wait(150);
+  await shot('m04_ins_2', { clip: area, pad: 0, within: '#canvas-wrap', anno: [{ box: '.flow-tag', n: 1, at: 'r', out: true, pad: 3 }] });
+}
+async function captureFlowRemove() {
+  await open('swimlane'); await sampleApproval();
+  await click({ node: '内容を確認' }); await park(); await wait(150);
+  const area = { d: await approvalArea() };
+  await shot('m04_del_1', { clip: area, pad: 0, within: '#canvas-wrap' });
+  await page.keyboard.press('Delete'); await wait(400);
+  await shot('m04_del_2', { clip: area, pad: 0, within: '#canvas-wrap', anno: [{ box: '.flow-tag', n: 1, at: 'r', out: true, pad: 3 }] });
+}
+async function captureQuickFormat() {
+  await open('swimlane'); await sampleApproval();
+  await click({ node: '内容を確認' }); await park(); await wait(200);
+  const q = (k) => ({ sel: '.quick-fmt [data-q=' + k + ']' });
+  const mark = (t, n) => ({ box: t, n, at: 't', out: true, pad: 0, r: 9, sw: 2, rx: 4 });
+  await shot('m13_quick', {
+    clip: [{ sel: '.quick-fmt' }, { node: '内容を確認', pad: 12 }], pad: 12, quick: true,
+    anno: [mark(q('type'), 1), mark([q('fill'), q('font')], 2), mark(q('size'), 3), mark(q('dash'), 4), mark(q('brush'), 5), mark(q('dup'), 6), mark(q('del'), 7)],
   });
 }
 

@@ -77,6 +77,9 @@ AI（Claude など）がアプリのすべての機能を使えるようにす�
 | `edit.replaceType` | シェイプの種類の入れ替え | ○ | id,type |
 | `edit.duplicate` | 複製 | ○ | ids,dx,dy |
 | `edit.replaceText` | 文字の置換 | ○ | find,replace,ids |
+| `flow.next` | 次の工程を作成して接続（位置は自動。スイムレーン図・フローチャート。v9.2.0） | ○ | from,type,text,lane,side,label |
+| `flow.insert` | 接続線の途中に工程を挿入（v9.2.0） | ○ | edge,type,text,x,y |
+| `flow.remove` | 工程を削除して、前後の工程を接続（v9.2.0） | ○ | ids |
 | `layout.auto` | 整列 | ○ |  |
 | `layout.align` | シェイプ揃え（端・中心・等間隔。レーンをまたぐ向きはレーンごと。v9.1.0） | ○ | ids,mode |
 | `layout.gapInsert` / `layout.gapAdjust` | スペース挿入／スペース調整 | ○ | axis,at,size |
