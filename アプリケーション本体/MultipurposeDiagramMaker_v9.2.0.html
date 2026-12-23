@@ -347,7 +347,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .lk{border:0;background:transparent;color:#475569;font:inherit;font-size:11px;font-weight:400;padding:5px 7px;border-radius:4px;cursor:pointer;white-space:nowrap}
 .lk:hover{background:#e2e8f0;color:#0f172a}
 .npane{display:none}
-#sidebar[data-pane="file"] .npane[data-pane="file"],#sidebar[data-pane="shape"] .npane[data-pane="shape"],#sidebar[data-pane="lane"] .npane[data-pane="lane"],#sidebar[data-pane="gantt"] .npane[data-pane="gantt"],#sidebar[data-pane="mind"] .npane[data-pane="mind"],#sidebar[data-pane="uml"] .npane[data-pane="uml"],#sidebar[data-pane="design"] .npane[data-pane="design"],#sidebar[data-pane="check"] .npane[data-pane="check"],#sidebar[data-pane="help"] .npane[data-pane="help"]{display:block}
+#sidebar[data-pane="outline"] .npane[data-pane="outline"],#sidebar[data-pane="compare"] .npane[data-pane="compare"],#sidebar[data-pane="backup"] .npane[data-pane="backup"],#sidebar[data-pane="progress"] .npane[data-pane="progress"],#sidebar[data-pane="route"] .npane[data-pane="route"],#sidebar[data-pane="file"] .npane[data-pane="file"],#sidebar[data-pane="shape"] .npane[data-pane="shape"],#sidebar[data-pane="lane"] .npane[data-pane="lane"],#sidebar[data-pane="gantt"] .npane[data-pane="gantt"],#sidebar[data-pane="mind"] .npane[data-pane="mind"],#sidebar[data-pane="uml"] .npane[data-pane="uml"],#sidebar[data-pane="design"] .npane[data-pane="design"],#sidebar[data-pane="check"] .npane[data-pane="check"],#sidebar[data-pane="help"] .npane[data-pane="help"]{display:block}
 .sbtn .ic{width:16px;height:16px;vertical-align:-3px;margin-right:7px;color:#475569}
 .sbtn.on{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
 .sbtn.on .ic{color:#fff}
@@ -407,8 +407,39 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .ck i{font-style:normal;display:inline-block;background:#fef3c7;color:#92400e;border-radius:4px;padding:0 6px;font-size:11px;margin-right:6px}
 #check-sum{padding:11px 12px 9px;font-size:12px;line-height:1.6}
 /* 全体縮小図 */
-#canvas-box{position:relative;flex:1;min-width:0;display:flex}
-#mini{position:absolute;right:22px;bottom:22px;width:190px;background:#fff;border:1px solid #64748b;border-radius:6px;overflow:hidden;z-index:12;box-shadow:0 3px 10px rgba(15,23,42,.18);touch-action:none}
+#canvas-box{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}
+/* 図の下の欄（v9.2.0。工程一覧表・一覧編集） */
+#sheet{position:relative;flex:none;height:240px;display:flex;flex-direction:column;min-height:0;background:#fff;border-top:1px solid #cbd5e1;font-size:12px;color:#1e293b}
+#sheet-grip{position:absolute;left:0;right:0;top:-3px;height:6px;cursor:ns-resize;z-index:6}
+#sheet-grip:hover{background:rgba(37,99,235,.35)}
+#sheet-head{display:flex;align-items:center;gap:8px;height:38px;padding:0 8px 0 12px;border-bottom:1px solid #e2e8f0;flex:none}
+#sheet-head b{font-size:13px}
+#sheet-head .sp{flex:1}
+#sheet-body{flex:1;min-height:0;display:flex}
+#sheet-body .tbl{flex:1;min-width:0;overflow:auto}
+#sheet-body .side{flex:none;width:300px;overflow:auto;border-left:1px solid #e2e8f0;padding:10px 12px}
+.gridt{border-collapse:separate;border-spacing:0;width:100%;font-size:12px}
+.gridt th{position:sticky;top:0;z-index:2;background:#f1f5f9;color:#334155;font-weight:700;text-align:left;padding:6px 8px;border-bottom:1px solid #cbd5e1;border-right:1px solid #e2e8f0;white-space:nowrap}
+.gridt td{padding:5px 8px;border-bottom:1px solid #e2e8f0;border-right:1px solid #e2e8f0;vertical-align:middle}
+.gridt .num{text-align:right;font-variant-numeric:tabular-nums}
+.gridt tr.cur td{background:#eff6ff}
+.gridt td.ed{padding:0}
+.gridt td.ed input,.gridt td.ed select{width:100%;min-width:64px;height:28px;padding:0 8px;border:1px solid transparent;background:transparent;font:inherit;color:inherit;box-sizing:border-box}
+.gridt td.ed input:hover,.gridt td.ed select:hover{border-color:#cbd5e1}
+.gridt td.ed input:focus,.gridt td.ed select:focus{border-color:#2563eb;background:#fff;outline:none}
+/* 図の上に重ねる帯・窓（v9.2.0） */
+.dlg{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.45)}
+.dlg-box{display:flex;flex-direction:column;max-width:calc(100vw - 48px);max-height:calc(100vh - 48px);background:#fff;border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,.28);font-size:13px;color:#1e293b}
+.dlg-head{display:flex;align-items:center;gap:10px;padding:14px 18px 12px;border-bottom:1px solid #e2e8f0;font-size:15px;font-weight:700;flex:none}
+.dlg-body{padding:14px 18px;overflow:auto;min-height:0;line-height:1.7}
+.dlg-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid #e2e8f0;flex:none}
+.dlg-foot .fb{min-height:32px;min-width:84px;font-size:13px}
+.fin{width:100%;height:30px;padding:0 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font:inherit;font-size:12px;color:#1e293b;box-sizing:border-box}
+.fin:focus{outline:2px solid #60a5fa;outline-offset:-1px;border-color:#60a5fa}
+.pad{padding:8px 12px}
+.empty{padding:12px;color:#64748b;line-height:1.7}
+#info-pane,#task-pane{flex:1 1 auto;min-height:0;overflow:auto;padding:0 12px 14px}
+#mini{position:absolute;right:22px;bottom:calc(22px + var(--sheet-h,0px));width:190px;background:#fff;border:1px solid #64748b;border-radius:6px;overflow:hidden;z-index:12;box-shadow:0 3px 10px rgba(15,23,42,.18);touch-action:none}
 #mini svg{display:block;cursor:grab}
 #mini svg:active{cursor:grabbing}
 #mini-x{position:absolute;right:2px;top:2px;border:0;background:rgba(255,255,255,.92);color:#475569;font-size:11px;border-radius:4px;padding:2px 6px;cursor:pointer;opacity:0}
@@ -1151,6 +1182,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   <symbol id="i-org" viewBox="0 0 24 24"><path d="M9 3h6v4H9zM3 16h6v4H3zM15 16h6v4h-6zM12 7v5M6 16v-4h12v4"/></symbol>
   <symbol id="i-lane" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM9.5 4v16M15 4v16"/></symbol>
   <symbol id="i-pal" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c2 0 2-2 1-3s0-3 2-3h3a3 3 0 0 0 3-3c0-5-4-9-9-9zM8 11h.01M12 7h.01M16 10h.01"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 5h3M10 5h10M4 12h3M10 12h10M4 19h3M10 19h10"/></symbol>
+  <symbol id="i-diff" viewBox="0 0 24 24"><path d="M3 4h8v16H3zM13 4h8v16h-8zM5.5 9h3M15.5 9h3M17 7.5v3M5.5 15h3M15.5 15h3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 8v4.5l3 2"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M4 4v16h16M7 15l4-4 3 3 5-7M15 7h4v4"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><path d="M6 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 8v5a3 3 0 0 0 3 3h7M8 6h7a3 3 0 0 1 3 3v1"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M3 5h18v11H3zM8 20h8M12 16v4M10 8l5 2.5-5 2.5z"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 11h7M9 14h7M9 17h4"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 6l2 2 3-4M4 16l2 2 3-4M13 6h7M13 17h7"/></symbol>
   <symbol id="i-gantt" viewBox="0 0 24 24"><path d="M4 5h9M8 12h9M12 19h8M3 3v18"/></symbol>
   <symbol id="i-mind" viewBox="0 0 24 24"><path d="M9 9h6v6H9zM3 4h4v3H3zM17 4h4v3h-4zM3 17h4v3H3zM17 17h4v3h-4zM7 6l3 3M17 6l-3 3M7 18l3-3M17 18l-3-3"/></symbol>
@@ -1277,13 +1315,18 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   <!-- v9.1.0: 縦メニュー＝左側の欄（#sidebar）の中身を切り替える。表示中の項目をもう一度押すと欄を閉じる -->
   <nav id="side-nav" aria-label="メニュー">
     <button type="button" class="nv" data-pane="file" onclick="uiPane('file')"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><span>ファイル</span></button>
+    <button type="button" class="nv" data-pane="backup" onclick="uiPane('backup')"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span>バック<br>アップ</span></button>
     <button type="button" class="nv" data-pane="shape" onclick="uiPane('shape')"><svg class="ic" aria-hidden="true"><use href="#i-shape"/></svg><span>シェイプ</span></button>
     <button type="button" class="nv" data-pane="lane" onclick="uiPane('lane')"><svg class="ic" aria-hidden="true"><use href="#i-lane"/></svg><span>レーン</span></button>
+    <button type="button" class="nv" data-pane="outline" onclick="uiPane('outline')"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><span>工程一覧</span></button>
     <button type="button" class="nv" data-pane="gantt" onclick="uiPane('gantt')"><svg class="ic" aria-hidden="true"><use href="#i-gantt"/></svg><span>工程表</span></button>
+    <button type="button" class="nv" data-pane="progress" onclick="uiPane('progress')"><svg class="ic" aria-hidden="true"><use href="#i-trend"/></svg><span>進捗確認</span></button>
     <button type="button" class="nv" data-pane="mind" onclick="uiPane('mind')"><svg class="ic" aria-hidden="true"><use href="#i-mind"/></svg><span>マップ</span></button>
     <button type="button" class="nv" data-pane="uml" onclick="uiPane('uml')"><svg class="ic" aria-hidden="true"><use href="#i-uml"/></svg><span>クラス図</span></button>
     <button type="button" class="nv" data-pane="design" onclick="uiPane('design')"><svg class="ic" aria-hidden="true"><use href="#i-pal"/></svg><span>デザイン</span></button>
     <button type="button" class="nv" data-pane="check" onclick="uiPane('check')"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>点検</span></button>
+    <button type="button" class="nv" data-pane="route" onclick="uiPane('route')"><svg class="ic" aria-hidden="true"><use href="#i-route"/></svg><span>経路確認</span></button>
+    <button type="button" class="nv" data-pane="compare" onclick="uiPane('compare')"><svg class="ic" aria-hidden="true"><use href="#i-diff"/></svg><span>新旧比較</span></button>
     <span class="nv-fill"></span>
     <button type="button" class="nv" data-pane="help" onclick="uiPane('help')"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg><span>操作一覧</span></button>
   </nav>
@@ -1492,6 +1535,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       </div>
       <div class="pnote">［再点検］は、図の形だけを確かめます。［Claudeで点検］は、図の内容を Claude に送ります。どちらも図は変更しません。</div>
     </div>
+    <!-- v9.2.0: 中身を JS で作る欄（保存する写しでは空にする＝class dyn） -->
+    <div class="npane dyn" data-pane="outline" id="pane-outline"></div>
+    <div class="npane dyn" data-pane="backup" id="pane-backup"></div>
+    <div class="npane dyn" data-pane="progress" id="pane-progress"></div>
+    <div class="npane dyn" data-pane="route" id="pane-route"></div>
+    <div class="npane dyn" data-pane="compare" id="pane-compare"></div>
     <div class="npane" data-pane="help">
       <table class="keys"><tr><td>ダブルクリック</td><td>文字の編集</td></tr><tr><td>右クリック</td><td>操作メニューを表示</td></tr><tr><td>Ctrl+右クリック</td><td>すぐに削除</td></tr><tr><td>辺に近づけて○＋を押す</td><td>その辺から接続</td></tr><tr><td>何もない所で右クリック</td><td>接続・配置を取り消す</td></tr><tr><td>左右同時押し</td><td>選択とハンドの切替</td></tr><tr><td>Ctrl+K</td><td>機能検索</td></tr><tr><td>Ctrl+F</td><td>検索と置換</td></tr><tr><td>Ctrl+S</td><td>上書き保存</td></tr><tr><td>Ctrl+Z ／ Ctrl+Y</td><td>元に戻す ／ やり直す</td></tr><tr><td>Ctrl+C ／ Ctrl+V</td><td>コピー ／ 貼り付け</td></tr><tr><td>Ctrl+D</td><td>複製</td></tr><tr><td>Ctrl+ドラッグ</td><td>複製しながら移動</td></tr><tr><td>Ctrl+A</td><td>すべて選択</td></tr><tr><td>Ctrl+G</td><td>グループ化</td></tr><tr><td>Ctrl+Shift+G</td><td>グループ解除</td></tr><tr><td>矢印キー</td><td>1px 移動（Shift で 10px）</td></tr><tr><td>Alt+ドラッグ</td><td>吸着せずに移動</td></tr><tr><td>Delete</td><td>削除</td></tr><tr><td>V ／ C</td><td>選択 ／ 接続モード</td></tr><tr><td>Esc</td><td>操作の取り消し</td></tr><tr><td>Ctrl+ホイール</td><td>図の拡大と縮小</td></tr><tr><td>工程表: ← →</td><td>選択したタスクを1日移動</td></tr><tr><td>マインドマップ: Tab</td><td>子のノードを追加</td></tr><tr><td>マインドマップ: Enter</td><td>同じ階層にノードを追加</td></tr><tr><td>マインドマップ: Space</td><td>枝の折りたたみ</td></tr></table>
     </div>
@@ -1559,7 +1608,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <!-- v8.22: 改ページプレビュー。class 'ui-only' なので buildExportSvg が clone から落とす
            ＝印刷・PNG・SVG には載らない。pointer-events:none で操作も奪わない -->
       <g id="g-pagebreak" class="ui-only" style="pointer-events:none"></g>
-      <g id="g-gap" class="ui-only" style="pointer-events:none"></g><!-- v8.25: 隙間挿入の点線・帯（書き出しには載らない） -->
+      <g id="g-mark" class="ui-only" style="pointer-events:none"></g><g id="g-gap" class="ui-only" style="pointer-events:none"></g><!-- v8.25: 隙間挿入の点線・帯（書き出しには載らない） -->
       <g id="g-dividers"></g>
       <!-- v8.10: レーン見出しは最前面の独立レイヤに描き、スクロール量ぶん平行移動して固定表示する -->
 
@@ -1568,11 +1617,15 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   </div>
   <!-- v9.1.0: 全体縮小図（図がキャンバスに収まらない時だけ表示する。書き出しには入らない） -->
   <div id="mini" style="display:none"><button type="button" id="mini-x" onclick="miniToggle()">閉じる</button></div>
+  <!-- v9.2.0: 図の下の欄。中身は sheetOpen が作る -->
+  <div id="sheet" style="display:none"><div id="sheet-grip" title="ドラッグで欄の高さを変更"></div><div id="sheet-head" class="dyn"></div><div id="sheet-body" class="dyn"></div></div>
   </div>
   <!-- v9.1.0: 右側の欄。中身は 3 つの切替（同時には 1 つだけ表示） -->
   <div id="dock" style="display:none">
     <div id="dock-grip" title="ドラッグで欄の幅を変更"></div>
     <div id="dock-tabs">
+      <button type="button" data-tab="info" onclick="uiDock('info')">工程情報</button>
+      <button type="button" data-tab="task" onclick="uiDock('task')">対策一覧</button>
       <button type="button" data-tab="fmt" onclick="uiDock('fmt')">書式</button>
       <button type="button" data-tab="claude" onclick="uiDock('claude')">Claudeに指示する</button>
       <button type="button" data-tab="reserve" onclick="uiDock('reserve')">リザーブ</button>
@@ -1607,6 +1660,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <div class="fr"><button type="button" class="fb" onclick="brushStart()"><svg class="ic" aria-hidden="true"><use href="#i-brush"/></svg>書式コピー</button><button type="button" class="fb" id="fmt-type" onclick="uiTypeMenu(this)"><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg>種類変更</button><button type="button" class="fb" id="fmt-dup" onclick="uiDuplicate()"><svg class="ic" aria-hidden="true"><use href="#i-dup"/></svg>複製</button></div>
       </div>
     </div>
+    <div id="info-pane" class="dyn" style="display:none"></div>
+    <div id="task-pane" class="dyn" style="display:none"></div>
     <div id="right-sidebar" style="display:none">
     <div class="ph" style="display:flex;align-items:center;justify-content:space-between">
       <span>リザーブ</span><span id="mind-reserve-count" style="color:#94a3b8;letter-spacing:0;text-transform:none">0件</span>
@@ -3404,7 +3459,7 @@ function changeDiagramType(newType){   // v7.07以降は未使用（図種切替
 //   （フロー図で「表示」を押すとマインドマップ専用の欄が出てしまう）。rsbHidden は隠す操作の有無だけを
 //   持ち、実表示は毎回ここで導出する。保存も履歴も対象外＝常に「表示」で起動（メニューバーと同じ扱い）。
 let rsbHidden=false;
-let ui={side:true,pane:'shape',dock:'',dockW:300,mini:true,palName:false,palGantt:true,use:{}};   // v9.1.0: 画面の見え方（中身と決まりは「画面の枠組み」の節）
+let ui={side:true,pane:'shape',dock:'',dockW:300,sheetH:240,mini:true,palName:false,palGantt:true,use:{}};   // v9.1.0: 画面の見え方（中身と決まりは「画面の枠組み」の節）
 function syncRightSidebar(){
   // v9.1.0: 右側の欄（#dock）の［リザーブ］。マインドマップを開いたとき、ほかの欄を表示していなければ開く（人が閉じていれば開かない）
   if(S.diagramType==='mindmap'){ if(!rsbHidden&&!ui.dock) ui.dock='reserve'; } else if(ui.dock==='reserve') ui.dock='';
@@ -10250,7 +10305,9 @@ function polylineMid(P){
   }
   return [P[0][0],P[0][1]];
 }
+let _edgeD={};
 function renderEdges(){
+  _edgeD={};
   const g=document.getElementById('g-edges'); g.innerHTML='';
   _edgeLabelGeom={};   // v8.15追補: ラベル実描画中心の控えを毎描画リセット
   _edgeLabelPath={};   // v8.31追補㉓: ラベルの基準の線も同じく作り直す
@@ -10417,7 +10474,7 @@ function renderEdges(){
   }
   // エッジ描画ヘルパー
   function renderOneEdge(dat){
-    const{ed,sx,sy,ex,ey,pd,exitSide,entrySide}=dat;
+    const{ed,sx,sy,ex,ey,pd,exitSide,entrySide}=dat; _edgeD[ed.id]=pd;   // v9.2.0: 図の上の表示（markEdgePath）が同じ線をなぞるための控え
     const isSel=S.sel.includes(ed.id),_ec=ocEdgeColor(ed,isSel),col=isSel?'#2563eb':(_ec||'#475569'),mk=isSel?'url(#arrB)':(_ec?ocArrow(_ec):'url(#arr)');   // v8.34: 接続線の色
     if(isSel){   // 再接続ハンドル用に描画端点を格納（手動経路はポリライン端、自動は連結点）
       const _fp=(dat.manual&&dat.drawPts)?dat.drawPts[0]:[sx,sy];
@@ -17448,10 +17505,10 @@ function migrateLegacyEdgeRouting(savedVer){
 // v9.0.0: よそから来た図（読み込むファイル・貼り付け・AI の命令）を、決まった形の値だけにする。API キーを扱う画面なので、
 //   細工したファイルから画面を操作されないようにする（守りは 2 段＝ここと、HTML に入れる直前の ghEsc）。ふつうの値は 1 字も変わらない。
 //   値の「種類」まで見る＝文字のはずの所に配列を入れると、記号の検査をすり抜けて文字として HTML に入る（2026-12-13 に実際に突けた）
-const SAN_KEYS=new Set(['id','from','to','lid','fromLid','toLid','phaseId','groupId','flowId','flowKind','lifelineId','orgWrap','parentId','type','startDate','endDate','date','start','end','dateText','key','scale','wrap','variant','textAlign','noteAlign','align']);
+const SAN_KEYS=new Set(['id','from','to','lid','fromLid','toLid','phaseId','groupId','flowId','flowKind','lifelineId','orgWrap','parentId','type','startDate','endDate','date','start','end','dateText','key','scale','wrap','variant','textAlign','noteAlign','align','due','pri','planDate']);
 const SAN_COLORS=new Set(['bg','hd','color','stroke','fill','textColor']);
-const SAN_NUMS=new Set(['x','y','w','h','sw','fillT','strokeT','progress','row','fontSize','noteFontSize','thick','colWidth','cols','mainPos','crossX','crossW','nameW','descW','assigneeW','visibleUnits']);
-const SAN_TEXTS=new Set(['text','note','label','name','title','role','value','desc','assignee','fromLabel','toLabel','r3Label','r4Label']);
+const SAN_NUMS=new Set(['x','y','w','h','sw','fillT','strokeT','progress','row','fontSize','noteFontSize','thick','colWidth','cols','mainPos','crossX','crossW','nameW','descW','assigneeW','visibleUnits','min','count']);
+const SAN_TEXTS=new Set(['text','note','label','name','title','role','value','desc','assignee','fromLabel','toLabel','r3Label','r4Label','system','docs','who']);
 const SAN_BAD=/[<>"'`&\\]/g, SAN_COLOR_OK=/^(#[0-9a-f]{3,8}|[a-z]{3,25}|(rgb|hsl)a?\([\d\s.,%\/-]+\))$/i, SAN_DEPTH=10;
 function sanitizeDoc(st){
   const walk=(o,d)=>{
@@ -21509,11 +21566,11 @@ function clMaskForSave(){
 //   ・ui は画面の見え方だけの状態。図のデータ・履歴・保存ファイルには入れない（ブラウザに覚える＝UI_KEY）。保存する写しからは uiCleanClone が消す
 //   ・図を変える操作は命令の登録簿（MDM）を通す＝画面・MCP・「Claudeに指示する」が同じ処理になり、1 回の操作が Ctrl+Z 1 回で戻る
 // ════════════════════════════════════════════════════════════════════════════
-const UI_KEY='mdm-ui', UI_PANES={file:'ファイル',shape:'シェイプ',lane:'レーン',gantt:'工程表',mind:'マインドマップ',uml:'クラス図',design:'デザイン',check:'作図点検',help:'操作一覧'};
+const UI_KEY='mdm-ui', UI_PANES={file:'ファイル',backup:'バックアップ',shape:'シェイプ',lane:'レーン',outline:'工程一覧',gantt:'工程表',progress:'進捗確認',mind:'マインドマップ',uml:'クラス図',design:'デザイン',check:'作図点検',route:'経路確認',compare:'新旧比較',help:'操作一覧'};
 const UI_DOCK_MIN=260, UI_DOCK_MAX=560;
 const uiEl=id=>document.getElementById(id);
 const uiIcon=n=>'<svg class="ic" aria-hidden="true"><use href="#i-'+n+'"/></svg>';
-function uiSave(){ try{ localStorage.setItem(UI_KEY,JSON.stringify({side:ui.side,pane:ui.pane,dock:ui.dock==='reserve'?'':ui.dock,dockW:ui.dockW,mini:ui.mini,palName:ui.palName,palGantt:ui.palGantt,use:ui.use})); }catch(e){} }
+function uiSave(){ try{ localStorage.setItem(UI_KEY,JSON.stringify({side:ui.side,pane:ui.pane,dock:ui.dock==='reserve'?'':ui.dock,dockW:ui.dockW,sheetH:ui.sheetH,mini:ui.mini,palName:ui.palName,palGantt:ui.palGantt,use:ui.use})); }catch(e){} }
 function uiLoad(){
   let o=null; try{ o=JSON.parse(localStorage.getItem(UI_KEY)||'null'); }catch(e){}
   if(!o||typeof o!=='object') return;
@@ -21522,6 +21579,7 @@ function uiLoad(){
   Object.keys(PAL_OFTEN).forEach(t=>{ const u=o.use&&o.use[t]; if(u) DIAGRAM_TYPES[t].palette.forEach(k=>{ if(Number.isFinite(u[k])) (ui.use[t]=ui.use[t]||{})[k]=u[k]; }); });
   if(typeof o.pane==='string'&&Object.hasOwn(UI_PANES,o.pane)) ui.pane=o.pane;
   if(o.dock==='fmt'||o.dock==='claude') ui.dock=o.dock;
+  if(Number.isFinite(o.sheetH)) ui.sheetH=Math.max(140,Math.min(900,o.sheetH));
   if(Number.isFinite(o.dockW)) ui.dockW=Math.max(UI_DOCK_MIN,Math.min(UI_DOCK_MAX,o.dockW));
 }
 function uiInit(){
@@ -21539,19 +21597,22 @@ function uiInit(){
   w.addEventListener('scroll',()=>{ miniView(); flowTagPlace(); quickSync(); },{passive:true});
   if(window.ResizeObserver) new ResizeObserver(uiAfterRender).observe(w);
   w.addEventListener('mousedown',brushDown,true);
-  miniInit(); quickInit(w); palInit();
+  miniInit(); quickInit(w); palInit(); sheetInit();
   const nm=uiEl('diagram-name'); nm.addEventListener('mouseenter',()=>{ nm.title=nm.scrollWidth>nm.clientWidth?nm.value:''; });   // 画面の幅が足りず名称が切れる時は、全文を吹き出しに出す
   ['input','change','click'].forEach(t=>document.addEventListener(t,saveStateSoon,true));   // 図を描き直さない変更（図の名称・印刷の設定など）
   if(ui.dock==='claude'){ cl.open=true; clBuild(); clRender(); }
   uiSyncType(); uiSyncSide(); uiSyncDock(); uiSelNow();
 }
 // ── 左側の欄（縦メニュー） ──
-function uiPaneOk(p){ return p==='lane'?usesLanes():p==='gantt'?S.diagramType==='gantt':p==='mind'?S.diagramType==='mindmap':p==='uml'?S.diagramType==='uml':true; }
+const isFlowDiagram=()=>S.diagramType==='swimlane'||S.diagramType==='flowchart';
+const UI_PANE_OK={lane:()=>usesLanes(),gantt:()=>S.diagramType==='gantt',progress:()=>S.diagramType==='gantt',mind:()=>S.diagramType==='mindmap',uml:()=>S.diagramType==='uml',outline:isFlowDiagram,route:()=>S.diagramType==='flowchart'};
+function uiPaneOk(p){ return UI_PANE_OK[p]?UI_PANE_OK[p]():true; }
 function uiSyncSide(){
   const sb=uiEl('sidebar'), small=palSmall(); sb.style.display=ui.side?'':'none'; sb.dataset.pane=ui.pane; uiEl('side-title').textContent=UI_PANES[ui.pane];
   sb.classList.toggle('small',small&&ui.pane==='shape');
   uiEl('btn-pal-name').textContent=(S.diagramType==='gantt'?'名称・一覧を':'名称を')+(small?'表示':'非表示');
   document.querySelectorAll('#side-nav .nv').forEach(b=>{ const p=b.dataset.pane, on=ui.side&&p===ui.pane; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); b.style.display=uiPaneOk(p)?'':'none'; });
+  uiAfterRender();   // v9.2.0: 開いている欄の中身と、図の上の表示を合わせる
 }
 function uiSyncType(){
   if(!uiPaneOk(ui.pane)) ui.pane='shape';
@@ -21572,14 +21633,17 @@ function toggleSidebar(){
   if(ui.side) uiEndPalette();
   ui.side=!ui.side; uiSyncSide(); afterPaneToggle(); uiSave();
 }
-// ── 右側の欄（書式／Claudeに指示する／リザーブ）──
+// ── 右側の欄（工程情報／対策一覧／書式／Claudeに指示する／リザーブ）──
+const UI_DOCK_OK={info:()=>S.diagramType==='swimlane',task:()=>S.diagramType==='mindmap',reserve:()=>S.diagramType==='mindmap'};
 function uiSyncDock(){
+  if(UI_DOCK_OK[ui.dock]&&!UI_DOCK_OK[ui.dock]()) ui.dock='';
   const d=uiEl('dock'), t=ui.dock;
   d.style.display=t?'':'none'; d.style.width=ui.dockW+'px';
   uiEl('fmt-pane').style.display=t==='fmt'?'':'none';
   uiEl('claude-panel').style.display=t==='claude'?'':'none';
   uiEl('right-sidebar').style.display=t==='reserve'?'':'none';
-  d.querySelectorAll('#dock-tabs button[data-tab]').forEach(b=>{ b.classList.toggle('on',b.dataset.tab===t); if(b.dataset.tab==='reserve') b.style.display=S.diagramType==='mindmap'?'':'none'; });
+  uiEl('info-pane').style.display=t==='info'?'':'none'; uiEl('task-pane').style.display=t==='task'?'':'none';
+  d.querySelectorAll('#dock-tabs button[data-tab]').forEach(b=>{ const k=b.dataset.tab; b.classList.toggle('on',k===t); b.style.display=!UI_DOCK_OK[k]||UI_DOCK_OK[k]()?'':'none'; });
   uiEl('btn-fmt').classList.toggle('on',t==='fmt'); uiEl('btn-claude').classList.toggle('on',t==='claude');
 }
 function uiDock(t){
@@ -21589,7 +21653,7 @@ function uiDock(t){
   if(!!was!==!!t) afterPaneToggle();
   if(t==='claude'){ clBuild(); clRender(); const x=uiEl('cl-input'); if(x) x.focus(); }
   if(t==='fmt') uiSelNow();
-  uiSave();
+  uiAfterRender(); uiSave();
 }
 function uiDockToggle(t){ uiDock(ui.dock===t?'':t); }
 // ── 上部のボタンから開くメニュー ──
@@ -21709,8 +21773,123 @@ async function fmtGeom(k,v){
 }
 // ── 描画の後の追従（1 フレームに 1 回）──
 let _uiRaf=0;
-function uiAfterRender(){ if(!_uiRaf) _uiRaf=requestAnimationFrame(()=>{ _uiRaf=0; flowSync(); quickSync(); uiSelNow(); miniDraw(); saveStateSoon(); if(ui.side&&ui.pane==='check'&&_ckHi!==S.hist[S.hi]) checkRun(); if(ui.dock==='claude'&&_clHi!==S.hist[S.hi]){ _clHi=S.hist[S.hi]; if(clSyncOff()&&!cl.busy) clRender(); } }); }
+function uiAfterRender(){ if(!_uiRaf) _uiRaf=requestAnimationFrame(()=>{ _uiRaf=0; flowSync(); quickSync(); uiSelNow(); miniDraw(); saveStateSoon(); uiFollowers.forEach(f=>f()); markDraw(); if(ui.side&&ui.pane==='check'&&_ckHi!==S.hist[S.hi]) checkRun(); if(ui.dock==='claude'&&_clHi!==S.hist[S.hi]){ _clHi=S.hist[S.hi]; if(clSyncOff()&&!cl.busy) clRender(); } }); }
 let _clHi=null;
+// ── v9.2.0: 後から足した欄・窓・図の上の表示の土台 ──
+//   uiFollowers＝描画の後に 1 フレーム 1 回だけ呼ぶ関数の並び。各機能は、自分の欄が開いているかを確かめてから、中身が変わった時だけ描き直す
+const uiFollowers=[];
+const paneShown=p=>ui.side&&ui.pane===p, dockShown=t=>ui.dock===t;
+// 要素を作る。props の on… は処理、class・dataset・style（文字列）・その他は属性。文字はそのまま文字として入る（HTML にしない）
+function dom(tag,props,...kids){
+  const x=document.createElement(tag); if(tag==='button') x.type='button';
+  for(const [k,v] of Object.entries(props||{})){
+    if(v==null||v===false) continue;
+    if(k.startsWith('on')) x.addEventListener(k.slice(2),v); else if(k==='class') x.className=v; else if(k==='dataset') Object.assign(x.dataset,v);
+    else if(k==='value') x.value=v; else if(k==='checked'||k==='disabled'||k==='selected') x[k]=true; else x.setAttribute(k,v===true?'':v);
+  }
+  x.append(...kids.flat().filter(c=>c!=null&&c!==false)); return x;
+}
+function domIcon(name){ const s=e('svg',{class:'ic','aria-hidden':'true'}); s.appendChild(e('use',{href:'#i-'+name})); return s; }
+// 欄を描き直しても、入力中の位置を失わない（入力欄に data-k を付けておく）
+function redrawKeeping(box,draw){
+  const a=document.activeElement, k=a&&box.contains(a)?a.dataset.k:null, sc=[...box.querySelectorAll('.tbl,.scr')].map(x=>[x.scrollTop,x.scrollLeft]), top=box.scrollTop;
+  let sel=null; if(k) try{ sel=[a.selectionStart,a.selectionEnd]; }catch(_){}
+  draw(); box.scrollTop=top; [...box.querySelectorAll('.tbl,.scr')].forEach((x,i)=>{ if(sc[i]){ x.scrollTop=sc[i][0]; x.scrollLeft=sc[i][1]; } });
+  const n=k&&[...box.querySelectorAll('[data-k]')].find(x=>x.dataset.k===k); if(!n) return;
+  n.focus({preventScroll:true}); if(sel&&sel[0]!=null) try{ n.setSelectionRange(sel[0],sel[1]); }catch(_){}
+}
+// 図の上の表示（g-mark）。持ち主ごとに 1 つ。書き出し・保存ファイルには入らない
+//   {focus:{nodes:[id],edges:[id]}＝ほかを薄くする, edges:[{id,color,w,dash}], boxes:[{id か rect,color,tag,dash,fill}], badges:[{id,no,color}], draw:(g,k)=>…}
+const marks=new Map();
+function markSet(owner,m){ if(!m&&!marks.has(owner)) return; if(m) marks.set(owner,m); else marks.delete(owner); markDraw(); }
+function markNode(id){ return S.nodes.find(n=>n.id===id&&n.x!=null); }
+function markEdgePath(id,color,w,dash){ const d=_edgeD[id]; return d?e('path',{d,fill:'none',stroke:color,'stroke-width':w,...(dash?{'stroke-dasharray':dash}:{}),'marker-end':ocArrow(color)}):null; }
+function markTag(g,x,y,text,color,k){   // 札。x,y は左下の位置、k は画面の 1px にあたる図の長さ
+  const w=(textW(text,11)+14)*k, h=18*k, yy=Math.max(2*k,y-h);
+  g.appendChild(e('rect',{x,y:yy,width:w,height:h,rx:3*k,fill:color}));
+  const t=e('text',{x:x+7*k,y:yy+12.8*k,'font-size':11*k,'font-weight':600,fill:'#fff','font-family':TEXT_FONT}); t.textContent=text; g.appendChild(t);
+}
+function markBox(g,b,k){
+  const n=b.rect||markNode(b.id); if(!n) return;
+  const p=(b.pad==null?6:b.pad)*k; g.appendChild(e('rect',{x:n.x-p,y:n.y-p,width:n.w+2*p,height:n.h+2*p,rx:5*k,fill:b.fill||'none',stroke:b.color,'stroke-width':(b.w||2.5)*k,...(b.dash?{'stroke-dasharray':[6*k,4*k].join()}:{})}));
+  if(b.tag) markTag(g,n.x-p,n.y-p-3*k,b.tag,b.color,k);
+}
+function markFocus(g,f){
+  g.appendChild(e('rect',{x:0,y:0,width:Math.max(SVG_W,1),height:Math.max(SVG_H,1),fill:'#fff','fill-opacity':.74}));
+  (f.nodes||[]).forEach(id=>{ const src=document.querySelector('#g-nodes [data-nid="'+CSS.escape(id)+'"]'); if(!src) return; const c=src.cloneNode(true); c.removeAttribute('data-nid'); c.querySelectorAll('.ui-only').forEach(x=>x.remove()); g.appendChild(c); });
+}
+function markDraw(){
+  const g=uiEl('g-mark'); if(!g) return; g.textContent=''; if(!marks.size) return;
+  const k=1/Math.max(.35,Math.min(zoomLevel,1.5)), all=[...marks.values()], f=all.filter(m=>m.focus);
+  if(f.length) markFocus(g,{nodes:f.flatMap(m=>m.focus.nodes||[])});
+  all.forEach(m=>{
+    (m.edges||[]).forEach(x=>{ const p=markEdgePath(x.id,x.color,x.w||3,x.dash); if(p) g.appendChild(p); });
+    (m.boxes||[]).forEach(b=>markBox(g,b,k));
+    (m.badges||[]).forEach(b=>{ const n=markNode(b.id); if(!n) return; const r=(String(b.no).length>2?13:11)*k; g.appendChild(e('circle',{cx:n.x,cy:n.y,r,fill:b.color||'#2563eb',stroke:'#fff','stroke-width':1.5*k})); const t=e('text',{x:n.x,y:n.y+4*k,'text-anchor':'middle','font-size':11*k,'font-weight':700,fill:'#fff','font-family':TEXT_FONT}); t.textContent=b.no; g.appendChild(t); });
+    if(m.draw) m.draw(g,k);
+  });
+}
+// 図の下の欄。SHEETS に {name,ok(),draw(head,body)} を登録し、sheetOpen(id) で開く
+const SHEETS={}; let _sheet='', _sheetHi=null;
+const sheetShown=id=>_sheet===id;
+function sheetOpen(id){ if(!SHEETS[id]||!SHEETS[id].ok()) return; _sheet=id; _sheetHi=null; uiEl('sheet').style.display=''; sheetSize(ui.sheetH); sheetDraw(); afterPaneToggle(); }
+function sheetClose(){ if(!_sheet) return; _sheet=''; uiEl('sheet').style.display='none'; uiEl('sheet-head').textContent=''; uiEl('sheet-body').textContent=''; uiEl('canvas-box').style.setProperty('--sheet-h','0px'); afterPaneToggle(); }
+function sheetSize(h){ const max=Math.max(140,uiEl('canvas-box').clientHeight-160); ui.sheetH=Math.round(Math.max(140,Math.min(max,h||240))); uiEl('sheet').style.height=ui.sheetH+'px'; uiEl('canvas-box').style.setProperty('--sheet-h',ui.sheetH+'px'); }
+function sheetDraw(){
+  const d=SHEETS[_sheet], hd=uiEl('sheet-head'), bd=uiEl('sheet-body'); if(!d) return; _sheetHi=S.hist[S.hi];
+  redrawKeeping(bd,()=>{ hd.textContent=''; bd.textContent=''; const tools=dom('span',{style:'display:contents'}); hd.append(dom('b',{},d.name),tools,dom('button',{class:'lk',onclick:sheetClose},'閉じる')); d.draw(tools,bd); });
+}
+uiFollowers.push(()=>{ if(!_sheet) return; if(!SHEETS[_sheet].ok()) sheetClose(); else if(_sheetHi!==S.hist[S.hi]) sheetDraw(); else if(SHEETS[_sheet].select) SHEETS[_sheet].select(); });
+function sheetInit(){
+  const g=uiEl('sheet-grip');
+  g.addEventListener('pointerdown',ev=>{ if(ev.button!==0) return; ev.preventDefault(); g.setPointerCapture(ev.pointerId); const y0=ev.clientY, h0=ui.sheetH;
+    const mv=x=>sheetSize(h0+y0-x.clientY), up=()=>{ g.removeEventListener('pointermove',mv); g.removeEventListener('pointerup',up); g.removeEventListener('pointercancel',up); afterPaneToggle(); uiSave(); };
+    g.addEventListener('pointermove',mv); g.addEventListener('pointerup',up); g.addEventListener('pointercancel',up); });
+}
+// 窓。buttons は左から順（肯定の選択肢を左に置く）。run が false を返した時は閉じない。Esc は最後のボタンと同じ
+function dlgOpen(o){
+  dlgClose(o.id); const box=dom('div',{class:'dlg-box',role:'dialog','aria-modal':'true','aria-label':o.title,style:'width:'+(o.w||460)+'px'}), bg=dom('div',{class:'dlg ui-dyn',id:o.id+'-modal'},box), prev=document.activeElement;
+  const close=()=>{ if(!bg.isConnected) return; bg.remove(); if(o.onClose) o.onClose(); if(prev&&prev.isConnected&&prev!==document.body) prev.focus({preventScroll:true}); };
+  const go=async b=>{ if(b.run&&await b.run()===false) return; close(); };
+  const bs=(o.buttons||[]).map(b=>dom('button',{class:'fb'+(b.pri?' pri':''),onclick:()=>go(b),disabled:b.disabled,dataset:{b:b.label}},b.label));
+  box.append(dom('div',{class:'dlg-head'},o.title,o.headRight?dom('span',{style:'margin-left:auto;font-weight:400'},o.headRight):null),dom('div',{class:'dlg-body',style:o.bodyStyle||''},o.body)); if(bs.length) box.append(dom('div',{class:'dlg-foot'},o.footLeft?dom('span',{style:'margin-right:auto'},o.footLeft):null,...bs));
+  bg.addEventListener('keydown',ev=>{ ev.stopPropagation(); if(ev.isComposing) return; if(ev.key==='Escape'){ ev.preventDefault(); const l=(o.buttons||[]).at(-1); if(l) go(l); else close(); return; }
+    if(ev.key==='Tab'){ const f=[...box.querySelectorAll('button,input,select,textarea,a[href],[tabindex="0"]')].filter(x=>!x.disabled&&x.offsetParent); if(!f.length) return; const i=f.indexOf(document.activeElement); if(ev.shiftKey?i<=0:i===f.length-1){ ev.preventDefault(); f[ev.shiftKey?f.length-1:0].focus(); } } });
+  document.body.append(bg); const f=o.focus!=null?bs[o.focus]:box.querySelector('.dlg-body input,.dlg-body select,.dlg-body textarea')||bs.at(-1)||box.querySelector('button'); if(f) f.focus();
+  return {close,box,buttons:bs};
+}
+function dlgClose(id){ const m=uiEl(id+'-modal'); if(m) m.remove(); }
+// 表を Excel に出力する。sheets＝[{name,title,note,cols:[{h,w,num,fmt}],rows:[[…]],foot:[[…]]}]。文字は値として書く（式にしない）
+async function xlsxSaveTables(fileName,sheets){
+  const wb=new ExcelJS.Workbook(); wb.creator='MultipurposeDiagramMaker';
+  sheets.forEach(s=>{
+    const ws=wb.addWorksheet(s.name.replace(/[\\/?*[\]:]/g,'_').slice(0,31)), F={name:'游ゴシック',size:10}, line={style:'thin',color:{argb:'FFCBD5E1'}}, box={top:line,left:line,bottom:line,right:line}; let r=1;
+    if(s.title){ ws.getCell(r,1).value=s.title; ws.getCell(r,1).font={...F,size:14,bold:true}; r++; } if(s.note){ ws.getCell(r,1).value=s.note; ws.getCell(r,1).font={...F,color:{argb:'FF64748B'}}; r++; } if(r>1) r++;
+    const head=r; s.cols.forEach((c,i)=>{ const x=ws.getCell(r,i+1); x.value=c.h; x.font={...F,bold:true,color:{argb:'FFFFFFFF'}}; x.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1E293B'}}; x.border=box; x.alignment={vertical:'middle',horizontal:'center',wrapText:true}; ws.getColumn(i+1).width=c.w||14; });
+    const put=(row,bold)=>{ r++; row.forEach((v,i)=>{ const x=ws.getCell(r,i+1), c=s.cols[i]||{}; x.value=v==null||v===''?null:v; x.font={...F,bold:!!bold}; x.border=box; if(typeof v==='number'&&c.fmt) x.numFmt=c.fmt; x.alignment={vertical:'top',horizontal:c.num?'right':'left',wrapText:!c.num}; }); };
+    s.rows.forEach(w=>put(w)); (s.foot||[]).forEach(w=>put(w,true));
+    ws.views=[{state:'frozen',ySplit:head}]; ws.pageSetup={paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0};
+  });
+  const buf=await wb.xlsx.writeBuffer(); await dl(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fileName);
+}
+// 図の名称から、出力するファイルの名前を作る
+const outName=(suffix,ext)=>((uiEl('diagram-name').value||'図').trim().replace(/[\\/:*?"<>|]/g,'_')||'図')+'_'+suffix+'.'+ext;
+// ── v9.2.0: 工程の並びとつながり（工程一覧・作図点検・経路確認・発表表示・工程一覧表・業務手順書で共用）──
+//   工程＝グループ枠・書類・データ・補足情報・開始/終了のほかの、位置を持つシェイプ。順番は、流れの向き（縦の図は上から、横の図は左から）で決める
+const FLOW_ENDS=new Set(['terminal','initial','final','event']);
+const isFlowNode=n=>n.x!=null&&!isGroupType(n.type)&&!isOverlayShape(n.type)&&n.type!=='lifeline'&&n.type!=='activation';
+function flowReading(ns){
+  const v=isV(), m=n=>v?n.y+n.h/2:n.x+n.w/2, c=n=>v?n.x+n.w/2:n.y+n.h/2, r=ns.slice().sort((a,b)=>m(a)-m(b)), rows=[];
+  r.forEach(n=>{ const l=rows.at(-1); if(l&&m(n)-m(l[0])<=20) l.push(n); else rows.push([n]); });
+  return rows.flatMap(x=>x.sort((a,b)=>c(a)-c(b)));
+}
+function flowGroupOf(n){ const x=n.x+n.w/2, y=n.y+n.h/2; return S.nodes.filter(g=>g.type==='group_box'&&g.x<=x&&x<=g.x+g.w&&g.y<=y&&y<=g.y+g.h).sort((a,b)=>a.w*a.h-b.w*b.h)[0]||null; }
+function flowSteps(){ return flowReading(S.nodes.filter(n=>isFlowNode(n)&&!FLOW_ENDS.has(n.type))).map((n,i)=>({n,no:i+1,lane:S.lanes[nodeLaneIdx(n)]||null,group:flowGroupOf(n)})); }
+function flowGraph(){
+  const nodes=new Map(S.nodes.filter(isFlowNode).map(n=>[n.id,n])), out=new Map(), inn=new Map(); nodes.forEach((_,k)=>{ out.set(k,[]); inn.set(k,[]); });
+  S.edges.forEach(x=>{ if(nodes.has(x.from)&&nodes.has(x.to)&&x.from!==x.to){ out.get(x.from).push(x); inn.get(x.to).push(x); } });
+  return {nodes,out,inn};
+}
 function uiSelNow(force){
   if(ui.dock!=='fmt') return;
   const ns=S.sel.map(i=>S.nodes.find(n=>n.id===i)).filter(Boolean), es=S.sel.map(i=>S.edges.find(e=>e.id===i)).filter(Boolean), one=ns.length===1&&!es.length?ns[0]:null;
@@ -21910,7 +22089,8 @@ function openCommand(){
 function uiCleanClone(r){
   const q=s=>r.querySelector(s), hide=s=>r.querySelectorAll(s).forEach(x=>{ x.style.display='none'; });
   r.querySelectorAll('#cmd-box,.ui-dyn,.flow-pv,#lane-choice,#mini svg').forEach(x=>x.remove());
-  hide('.uimenu,#print-pop,#dock,#fmt-pane,#right-sidebar,#mini');
+  hide('.uimenu,#print-pop,#dock,#fmt-pane,#right-sidebar,#mini,#info-pane,#task-pane,#sheet');
+  r.querySelectorAll('.dyn,#g-mark').forEach(x=>{ x.textContent=''; }); const bx=q('#canvas-box'), sh=q('#sheet'); if(bx) bx.removeAttribute('style'); if(sh) sh.style.height='';
   const sv=q('#diagram-svg'); if(sv) sv.classList.remove('pal-put');
   hide('#hint'); ['#check-list','#check-sum','#fmt-target','#hint'].forEach(s=>{ const x=q(s); if(x) x.textContent=''; });
   const sb=q('#sidebar'); if(sb){ sb.style.display=''; sb.setAttribute('data-pane','shape'); sb.classList.remove('small'); }
