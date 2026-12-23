@@ -2676,6 +2676,30 @@ sections.keep = async () => {
     ],
   });
 };
+// ---------- 3.10 新旧比較 ----------
+sections.compare = async () => {
+  await open('swimlane', { size: [NW, 700] }); await sampleApproval();
+  const old = await ev(() => { const n = S.nodes.find(x => x.text === '申請書を作成'); addNode('doc', n.x + n.w + 14, n.y + n.h + 42, { text: '申請書' }); S.sel = []; snap(); render(); return JSON.parse(JSON.stringify(docState())); });
+  await ev(async () => {
+    const run = async (n, a) => { const r = await MDM.run(n, a); if (!r.ok) throw new Error(n + ': ' + r.error); }, id = t => S.nodes.find(n => n.text === t).id;
+    await run('ops.apply', { ops: [{ op: 'node.update', id: id('申請書を作成'), text: '申請内容を入力' }, { op: 'node.delete', id: id('申請書') }] });
+    await run('flow.insert', { edge: S.edges.find(x => x.to === id('終了')).id, type: 'sys_input', text: '支払データを登録' });
+    S.sel = []; render();
+  });
+  await click({ sel: '#side-nav .nv[data-pane=compare]' }); await wait(200);
+  await ev((s) => { cmpStart('経費精算_現行.html', s); hint(''); }, old); await park(); await wait(300);
+  await shot('m15_compare', {
+    anno: [
+      { box: '.cmp-src', n: 1, at: 'r', out: true, pad: 2, r: 11 },
+      { box: '.cmp-list', n: 2, at: 'r', out: true, pad: -4, r: 11 },
+      { box: '.cmp-two', n: 3, at: 'r', out: true, pad: 2, r: 11 },
+      { box: { sel: '.cmp-foot > .cmp-mode' }, n: 4, at: 'r', out: true, pad: 2, r: 11 },
+    ],
+  });
+  await click({ sel: '.cmp-mode', text: '並べて表示' }); await ev(() => hint('')); await park(); await wait(300);
+  await shot('m15_compare_side', { anno: [{ badge: 1, at: { sel: '.fv-title', i: 0, at: 'r', dx: -24 }, r: 11 }, { badge: 2, at: { sel: '.fv-title', i: 1, at: 'r', dx: -24 }, r: 11 }] });
+  await page.keyboard.press('Escape');
+};
 // このパソコンのブラウザに保管した図を、すべて消す（撮影用の一時プロファイルの中だけ）
 async function clearBackups() {
   await open(null);
