@@ -23,7 +23,15 @@ function fakeClaude(mode, perm) {
     readFile: async p => { if (!(p in FS)) throw err('ENOENT', p); return FS[p]; },
     writeFile: async (p, d) => { if (window.__busy) throw err('EBUSY', p); FS[p] = typeof d === 'string' ? d : d.slice(); },
   };
+  // Windows の選択画面の代役。__pick: 'OK:…'・'CANCEL'＝画面の結果、'wait'＝開いたまま、なし＝起動できない。__ps に渡された命令を残す
+  window.__ps = []; window.__killed = 0;
+  const spawn = (cmd, args) => {
+    const on = {}, out = [], fire = (e, ...a) => (on[e] || []).forEach(f => f(...a)), r = window.__pick; window.__ps.push({ cmd, args });
+    setTimeout(() => { if (r === undefined) return fire('error', new Error('EACCES: refused')); if (r === 'wait') return; for (const c of r.match(/[^]{1,7}/g)) out.forEach(f => f(c)); fire('exit', 0, null); fire('close', 0, null); }, 20);
+    return { pid: Promise.resolve(1), stdout: { on: (e, f) => out.push(f) }, stderr: { on() {} }, on: (e, f) => (on[e] = on[e] || []).push(f), kill: async () => { window.__killed++; fire('exit', null, 'SIGTERM'); fire('close', null, 'SIGTERM'); } };
+  };
   const desktop = mode === 'app' ? {
+    childProcess: { spawn },
     install: { state: async () => 'installed' }, app: { dock: { setIcon: async u => { window.__icon = u; return { written: true }; } } }, fs: fsApi,
     permissions: { state: async () => perm === 'ask' && !window.__asked ? 'prompt' : (perm === 'no' ? 'denied' : 'granted'), request: async () => { window.__asked++; return { 'full-access': 'granted' }; } },
     os: { info: async () => ({ platform: 'win32', homedir: 'C:\\Users\\t', tmpdir: 'C:\\Users\\t\\Temp' }) }, shell: { openPath: async p => { window.__opened.push(p); } },
@@ -51,6 +59,42 @@ function fakeClaude(mode, perm) {
   const draw = p => p.evaluate(async () => { doSelectDiagramType('swimlane'); await MDM.run('doc.new', { type: 'swimlane', name: '受注の流れ', force: true }); await MDM.run('ops.apply', { ops: [{ op: 'node.add', ref: 'a', type: 'rect', text: '受注する', lane: 0 }, { op: 'node.add', ref: 'b', type: 'rect', text: '出荷する', lane: 1 }, { op: 'edge.add', from: '@a', to: '@b' }] }); return isDirty(); });
   const btn = async (p, sel, t) => { const h = await p.evaluateHandle((s, t) => [...document.querySelectorAll(s)].find(x => x.offsetParent && x.textContent.includes(t)), sel, t); await h.click(); await sleep(120); };
   const curl = pathToFileURL(cfile).href;
+
+  const finish = () => { check('ページの誤りなし', !errs.length, errs); killChrome(br); cleanUp(TMP); console.log('\n合格 ' + pass + ' / 不合格 ' + failN); exitNow(failN ? 1 : 0); };
+
+  console.log('■ インストールした窓（Windows の選択画面）');
+  {
+    const w = await open(curl, fakeClaude, 'app'); await draw(w);
+    const D = await w.evaluate(() => Object.keys(window.__fs).find(k => k.endsWith('デスクトップ'))), Z = await w.evaluate(() => Object.keys(window.__fs).find(k => k.endsWith('図'))), SEP = D[2];
+    const F1 = Z + SEP + "受注 'A' 100%.html", F2 = Z + SEP + '絵.png';
+    const last = () => w.evaluate(() => { const x = window.__ps[window.__ps.length - 1] || { cmd: '', args: [''] }; return { cmd: x.cmd, args: x.args, text: x.args[x.args.length - 1].replace(/\x5cu([0-9a-f]{4})/g, (m, h) => String.fromCharCode(parseInt(h, 16))) }; });
+    const pick = (v, f, ...a) => w.evaluate(async (v, f, a) => { window.__pick = v; window[f](...a); }, v, f, a).then(() => sleep(300));
+    await pick('OK:' + encodeURIComponent(F1), 'saveAsWithPicker'); let l = await last();
+    check('名前をつけて保存＝Windows の選択画面・ページの中の画面は出さない', l.cmd === 'powershell.exe' && /SaveFileDialog/.test(l.text) && await w.evaluate(() => window.__ps.length === 1 && !document.getElementById('fs-modal') && !document.getElementById('pick-wait')), l.text);
+    check('名前・最初のフォルダー・種類・上書きの確認を渡す', l.text.includes("'受注の流れ.html'") && l.text.includes("'" + D + "'") && l.text.includes('*.html') && l.text.includes('OverwritePrompt=$true'), l.text);
+    check('命令は半角の文字だけ・二重引用符なし（文字化けと誤りを防ぐ）', l.args.every(x => /^[ -~]+$/.test(x) && !x.includes('"')));
+    check('選んだ場所に保存・保存済みになる', await w.evaluate(q => /swimlane-state/.test(window.__fs[q]) && host.path === q && !isDirty(), F1));
+    await w.evaluate(() => { S.nodes[0].text = '二回目'; render(); snap(); overwriteSave(); }); await sleep(200);
+    check('上書き保存は選択画面を開かない', await w.evaluate(q => window.__ps.length === 1 && !!window.__fs[q] && window.__fs[q].includes('二回目'), F1));
+    await w.evaluate(() => { S.nodes[0].text = '三回目'; render(); snap(); }); await pick('CANCEL', 'saveAsWithPicker');
+    check('選択画面のキャンセル＝保存しない・ほかの画面も出さない', await w.evaluate(q => isDirty() && !!window.__fs[q] && !window.__fs[q].includes('三回目') && !document.getElementById('fs-modal') && /中止/.test(document.getElementById('hint').textContent), F1));
+    await w.evaluate(() => { overwriteSave(); }); await sleep(200); await w.evaluate(() => doSelectDiagramType('flowchart'));
+    await pick('OK:' + encodeURIComponent(F1), 'openImportFile', true); l = await last();
+    check('インポート＝Windows の選択画面・前回のフォルダーから', /OpenFileDialog/.test(l.text) && l.text.includes("'" + Z + "'") && await w.evaluate(q => S.diagramType === 'swimlane' && S.nodes[0].text === '三回目' && host.path === q && !isDirty(), F1), l.text);
+    await pick('OK:' + encodeURIComponent(F2), 'expPNG'); await sleep(1200); l = await last();
+    check('PNG の書き出し＝Windows の選択画面', /SaveFileDialog/.test(l.text) && l.text.includes('*.png') && await w.evaluate(q => !!window.__fs[q] && window.__fs[q].length > 3000, F2), l.text);
+    await pick('wait', 'saveAsWithPicker'); const n0 = await w.evaluate(() => window.__ps.length);
+    await w.keyboard.down('Control'); await w.keyboard.press('s'); await w.keyboard.up('Control'); await sleep(80);
+    const wait = await w.evaluate(n => !!document.getElementById('pick-wait') && window.__ps.length === n && document.elementFromPoint(700, 450).closest('#pick-wait') !== null, n0);
+    check('開いている間は、図を操作できない・二重に開かない', wait); await shot(w, 'd06_wait');
+    if (wait) await btn(w, '#pick-wait button', 'キャンセル');
+    check('アプリ側のキャンセル＝選択画面を閉じる', await w.evaluate(() => window.__killed === 1 && !document.getElementById('pick-wait') && !document.getElementById('fs-modal')));
+    await pick('x', 'saveAsWithPicker');
+    check('Windows の選択画面を開けないときは、ページの中の画面と理由を出す', await w.evaluate(() => !!document.getElementById('fs-modal') && /Windows の選択画面を開けなかった/.test(document.getElementById('fs-modal').textContent)));
+    await w.close();
+  }
+
+  if (process.argv[2] === 'dialog') return finish();   // Windows の選択画面だけを確かめるとき
 
   console.log('■ Claude版のファイル');
   const raw = fs.readFileSync(cfile, 'utf8');
@@ -96,7 +140,7 @@ function fakeClaude(mode, perm) {
   let pn = await open(curl, fakeClaude, 'none'); await draw(pn); await pn.evaluate(() => overwriteSave());
   check('保存できないことを伝え、未保存のまま', await pn.evaluate(() => isDirty() && /保存できません/.test(document.getElementById('hint').textContent)), await pn.$eval('#hint', e => e.textContent));
 
-  console.log('■ インストールした窓（ファイルを直接読み書き）');
+  console.log('■ インストールした窓（ファイルを直接読み書き・Windows の選択画面を開けないとき）');
   let a = await open(curl, fakeClaude, 'app', 'ask');
   check('アイコンを渡す（PNG・256KB 未満）', await a.evaluate(() => /^data:image\/png/.test(window.__icon) && window.__icon.length < 256 * 1024));
   check('開いただけでは権限を求めない', await a.evaluate(() => window.__asked === 0));
@@ -145,6 +189,5 @@ function fakeClaude(mode, perm) {
   await w.evaluate(() => { localStorage.clear(); }); srv.closeAllConnections(); await new Promise(r => srv.close(r));
   await w.goto(base2, { waitUntil: 'load', timeout: 90000 }); check('つながらないときも開ける', await w.evaluate(() => !!window.MDM && HOST === 'web'));
 
-  check('ページの誤りなし', !errs.length, errs);
-  killChrome(br); cleanUp(TMP); console.log('\n合格 ' + pass + ' / 不合格 ' + failN); exitNow(failN ? 1 : 0);
+  finish();
 })().catch(e => { console.error(e); cleanUp(TMP); exitNow(1); });

@@ -33,7 +33,16 @@ MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.
 
 ## 現行ステータス
 
-- **最新版: `アプリケーション本体/MultipurposeDiagramMaker_v9.1.0.html`（2026-12-22／画面の再設計と AI 機能の改修）**（ユーザー依頼・見た目 3 案のモックと
+- **最新版: `アプリケーション本体/MultipurposeDiagramMaker_v9.1.1.html`（2026-12-23／Claude版の選択画面を Windows 標準に戻す）**（ユーザー指示
+  「Claude版では名前を付けて保存とインポートの時とかに表示されるダイアログがWindowsのものではなくなってしまった。元に戻してほしい。」。
+  ブランチ `feature/v9.1.1-windows-file-dialog`）
+  - インストールした窓の保存・インポート・書き出しは `hostPick`＝許可済みの `desktop.childProcess.spawn` で PowerShell を起動し、Windows の選択画面を開く
+    （`winPick`・`winPickScript`。Claude の `desktop` に OS の選択画面を開く機能が無いため）。開けないときと Windows 以外は、これまでの `fsDialog`（理由を表示）。
+    命令は半角の文字だけで組み立て、題名とパスは `\uXXXX` で渡す（値を直接埋め込まない）
+  - インストールしていない画面（claude.ai の中）の保存は、これまでどおり Claude の確認画面（`downloads.save`）
+  - テスト＝`disttest.js`（`dialog` を付けると選択画面の部分だけ）。本物の Windows の選択画面は、表示しないデスクトップで保存・取りやめ・読み込みを確認。
+    Claude にインストールした窓での動作は未確認。画面の拡大率が 100% を超えると、選択画面の文字がぼやける可能性がある
+- 旧: `アプリケーション本体/MultipurposeDiagramMaker_v9.1.0.html`（2026-12-22／画面の再設計と AI 機能の改修）（ユーザー依頼・見た目 3 案のモックと
   質問 U1〜U3 で決定。ブランチ `feature/v9.1.0-ui-ai`）
   - **画面**: 上部を 196px から 52px の 1 段に。左端の縦メニュー `#side-nav` がサイドバー `#sidebar[data-pane]` の内容を切り替え、右側の欄 `#dock` は
     書式／Claudeに指示する／リザーブ。状態は `ui`（ブラウザに記憶・図のデータと保存ファイルには入れない＝`uiCleanClone`）。
@@ -1582,7 +1591,7 @@ MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.
   依存しないため変更なし。空になった `#app-header` と、元から対応要素の無いデッドCSS `#app-title` は削除した。
   あわせて操作マニュアルを v8.12 として全面改訂＝v8.00 版から11版ぶん未反映だったものを反映し、スクリーンショットも
   44点すべて撮り直した）
-- 次の版: バグ修正・小規模改修なら v9.1.1／機能追加なら v9.2.0／大規模改修なら v10.0.0（ユーザーが版を指定したらそのとおり・
+- 次の版: バグ修正・小規模改修なら v9.1.2／機能追加なら v9.2.0／大規模改修なら v10.0.0（ユーザーが版を指定したらそのとおり・
   指定が無ければ 1 PR ごとに自動で 1 版上げる＝下の「運用」）
 
 ## 記録の役割分担（what は git・why は開発記録）
