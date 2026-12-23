@@ -269,11 +269,18 @@ body{font-family:'Segoe UI','Helvetica Neue',sans-serif;background:#e2e8f0;displ
 #app-title-bar{height:52px;background:#0f172a;color:#e2e8f0;display:flex;align-items:center;gap:1px;padding:0 8px 0 0;flex:none;font-size:12px;position:relative;z-index:70}
 #ab-brand{width:64px;flex:none;text-align:center;font-size:15px;font-weight:800;color:#fff;letter-spacing:.5px}
 #app-title-bar button{font-family:inherit}
-#dtype-label{font-size:12px;color:#e2e8f0;background:#1e293b;border:1px solid #334155;border-radius:6px;padding:7px 9px;margin-right:7px;cursor:pointer;white-space:nowrap;flex:none}
+/* v9.2.0: 図種と図の名称を 2 段にまとめた欄。右上に未保存の表示。名称の幅は文字数に合わせる */
+#ab-doc{display:flex;flex-direction:column;justify-content:center;gap:1px;flex:0 1 auto;min-width:150px;height:44px;padding:0 5px;margin-right:5px;background:#1e293b;border:1px solid #334155;border-radius:6px}
+#ab-doc>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#dtype-label{font-size:11px;line-height:14px;color:#cbd5e1;background:transparent;border:0;border-radius:4px;padding:2px 5px;cursor:pointer;white-space:nowrap;flex:none}
 #dtype-label::after{content:' ▾';color:#94a3b8}
-#dtype-label:hover{background:#334155}
-#app-title-bar #diagram-name{flex:0 1 200px;width:200px;min-width:84px;padding:6px 9px;border:1px solid #cbd5e1;border-radius:6px;font-family:inherit;font-size:13px;color:#1e293b;background:#fff;outline:none}
-#app-title-bar #diagram-name::placeholder{color:#64748b}
+#dtype-label:hover{background:#334155;color:#fff}
+#save-state{visibility:hidden;padding-right:4px;font-size:11px;font-weight:700;line-height:14px;color:#fde68a;white-space:nowrap}
+#ab-doc.dirty #save-state{visibility:visible}
+#app-title-bar #diagram-name{field-sizing:content;min-width:0;height:22px;padding:0 4px;border:1px solid transparent;border-radius:4px;font-family:inherit;font-size:14px;font-weight:700;color:#fff;background:transparent;text-overflow:ellipsis;outline:none}
+#app-title-bar #diagram-name::placeholder{font-weight:400;color:#64748b}
+#app-title-bar #diagram-name:hover{border-color:#64748b}
+#app-title-bar #diagram-name:focus,#app-title-bar #diagram-name:placeholder-shown{color:#1e293b;background:#fff}
 #app-title-bar #diagram-name:focus{border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.45)}
 .ab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:44px;height:44px;padding:0 5px;border:0;border-radius:6px;background:transparent;color:#cbd5e1;font-size:11px;line-height:1.2;white-space:nowrap;cursor:pointer;flex:none}
 .ab:hover,.ab.open{background:#1e293b;color:#fff}
@@ -469,6 +476,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #palette{padding:8px}
 /* v8.25: スペース挿入の行（シェイプ一覧の下）。左＝モード切替・右＝向き切替（残り幅）
    v8.30: 2 段の grid＝左列 1 行目「スペース挿入」・2 行目「スペース調整」、右列は向き切替が 2 行ぶん（両モード共通の向き） */
+#pal-foot{padding:0 8px 8px}
+#pal-foot .sbtn{margin:0;padding:5px 2px;text-align:center;font-size:11px}
 #gap-row{display:grid;grid-template-columns:1fr 42px;gap:4px;margin:0 8px 8px;padding-top:7px;border-top:1px dashed #e2e8f0;align-items:stretch}
 #gap-row .ps{margin:0}
 #btn-gap-main,#btn-gap-adjust{min-width:0;white-space:nowrap;padding:6px 6px}
@@ -478,6 +487,21 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .ps{display:flex;align-items:center;gap:7px;padding:6px 8px;margin-bottom:3px;border:1px solid #e2e8f0;border-radius:5px;cursor:pointer;font-size:12px;color:#374151;background:#f9fafb;transition:all .12s}
 .ps:hover{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}
 .ps.on{background:#dbeafe;border-color:#3b82f6;color:#1d4ed8}
+/* v9.2.0: パレットの縮小表示。アイコンを 2 列に並べ、名称はカーソルを合わせた時に表示する */
+#sidebar.small{width:112px}
+.small #side-head{padding:0 1px 0 9px}
+.small #side-head .lk{padding:5px 4px}
+.pal-cap{padding:0 0 5px;font-size:11px;font-weight:600;color:#475569}
+.small .pal-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.small .pal-grid+.pal-cap{padding-top:12px}
+.small .pal-grid .ps{position:relative;justify-content:center;min-width:0;height:36px;margin:0;padding:0}
+.small .pal-grid .ps svg{transform:scale(1.4)}
+.small .pn{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.small #gap-row{grid-template-columns:1fr}
+.small #gap-row .ps{grid-column:1;grid-row:auto;flex-direction:row;justify-content:center;gap:4px;padding:6px 2px;font-size:11px}
+.small #gap-row .ps svg{display:none}
+.small #gantt-list-sec{display:none!important}
+.pal-tip{position:fixed;z-index:290;padding:5px 10px;border-radius:12px;background:#0f172a;color:#fff;font-size:12px;line-height:16px;white-space:nowrap;pointer-events:none}
 
 #lane-sec{flex:1;display:flex;flex-direction:column;overflow:hidden;border-top:1px solid #e2e8f0}
 #lane-list{flex:1;overflow-y:auto;padding:6px 8px}
@@ -1151,8 +1175,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 <!-- v9.1.0: 上部 1 段（案A と案B の組み合わせ・質問 U1）。旧メニューバー（#toolbar）のボタンの移動先は 開発資料/改修仕様書.md の 20 章 -->
 <div id="app-title-bar">
   <span id="ab-brand" title="MultipurposeDiagramMaker">MDM</span>
-  <button type="button" class="diagram-type-label" id="dtype-label" onclick="toggleDTypeMenu(event)" title="図種を切り替えて新しい図を作成"></button>
-  <input id="diagram-name" type="text" placeholder="図の名称を入力" aria-label="図の名称" oninput="onDiagramNameInput(this.value)"/>
+  <div id="ab-doc">
+    <div><button type="button" class="diagram-type-label" id="dtype-label" onclick="toggleDTypeMenu(event)" title="図種を切り替えて新しい図を作成"></button><span id="save-state" title="保存していない変更があります（Ctrl+S で上書き保存）">● 未保存</span></div>
+    <input id="diagram-name" type="text" placeholder="図の名称を入力" aria-label="図の名称" oninput="onDiagramNameInput(this.value)"/>
+  </div>
   <div id="dtype-menu" style="display:none"></div>
   <span class="ab-sep"></span>
   <button type="button" class="ab" onclick="undo()" title="元に戻す (Ctrl+Z)"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg><span>元に戻す</span></button>
@@ -1284,6 +1310,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     </div>
     <div class="npane" data-pane="shape">
       <div id="palette"></div>
+      <div id="pal-foot"><button type="button" class="sbtn" id="btn-pal-name" onclick="palNameToggle()">名称を表示</button></div>
     <!-- v8.25: スペース挿入（サイドバー・案A＝ユーザー承認 2026-09-07）。左＝モード切替（点線の位置でクリック=80px／ドラッグ=幅指定）、
          右＝挿入する向き（↕縦＝下へ押し出す／↔横＝右へ押し出す）。フロー図系のみ表示・レーン図は向きをレーンに沿う方向に固定
          v8.30: 2 行目に「スペース調整」＝点線の位置の両側で最も近いシェイプどうしの間隔をそろえる（詰まっていれば広げる）。
@@ -3330,7 +3357,7 @@ function toggleDTypeMenu(ev){
   });
   // ラベルの下に表示
   const lbl=document.getElementById('dtype-label');
-  const r=lbl.getBoundingClientRect();
+  const r=(lbl.closest('#ab-doc')||lbl).getBoundingClientRect();   // v9.2.0: 図の名称に重ねず、2 段の欄の下に表示する
   const bar=document.getElementById('app-title-bar').getBoundingClientRect();
   menu.style.left=(r.left-bar.left)+'px';
   menu.style.top=(r.bottom-bar.top+4)+'px';
@@ -3374,7 +3401,7 @@ function changeDiagramType(newType){   // v7.07以降は未使用（図種切替
 //   （フロー図で「表示」を押すとマインドマップ専用の欄が出てしまう）。rsbHidden は隠す操作の有無だけを
 //   持ち、実表示は毎回ここで導出する。保存も履歴も対象外＝常に「表示」で起動（メニューバーと同じ扱い）。
 let rsbHidden=false;
-let ui={side:true,pane:'shape',dock:'',dockW:300,mini:true};   // v9.1.0: 画面の見え方（中身と決まりは「画面の枠組み」の節）
+let ui={side:true,pane:'shape',dock:'',dockW:300,mini:true,palName:false,palGantt:true,use:{}};   // v9.1.0: 画面の見え方（中身と決まりは「画面の枠組み」の節）
 function syncRightSidebar(){
   // v9.1.0: 右側の欄（#dock）の［リザーブ］。マインドマップを開いたとき、ほかの欄を表示していなければ開く（人が閉じていれば開かない）
   if(S.diagramType==='mindmap'){ if(!rsbHidden&&!ui.dock) ui.dock='reserve'; } else if(ui.dock==='reserve') ui.dock='';
@@ -3434,19 +3461,8 @@ function applyDiagramType(){
   buildPalette();
 }
 
-function buildPalette(){
-  const dt=getDT();
-  const pal=document.getElementById('palette');
-  pal.innerHTML='';
-  dt.palette.forEach(type=>{
-    const div=document.createElement('div');
-    div.className='ps';
-    div.id='ps-'+type;
-    div.dataset.type=type;
-    div.setAttribute('onmousedown','palDragStart(event,this.dataset.type)');
-    div.setAttribute('onclick','palClick(this.dataset.type)');
-    // アイコンSVG
-    const icons={
+// パレットのアイコン（v9.2.0: 縮小表示の 2 か所で使うため、組み立ての処理から分けた）
+const PAL_ICONS={
       rect:'<svg width="22" height="15"><rect x="1" y="1" width="20" height="13" rx="2" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/></svg>',
       note:'<svg width="22" height="15"><rect x="1" y="1" width="20" height="13" rx="2" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/><line x1="1" y1="9" x2="21" y2="9" stroke="#3b82f6" stroke-width=".8" opacity=".7"/></svg>',
       sys_input:'<svg width="22" height="15"><rect x="1" y="1" width="20" height="13" rx="2" fill="#e0e7ff" stroke="#6366f1" stroke-width="1.5"/><line x1="4.5" y1="1" x2="4.5" y2="14" stroke="#6366f1" stroke-width="1"/><line x1="17.5" y1="1" x2="17.5" y2="14" stroke="#6366f1" stroke-width="1"/></svg>',
@@ -3483,11 +3499,61 @@ function buildPalette(){
       mind_note:'<svg width="22" height="15"><path d="M1,1.5 h15 l5,5 v7 h-20 Z" fill="#fefce8" stroke="#ca8a04" stroke-width="1.2"/><path d="M16,1.5 v5 h5 Z" fill="#fde68a" stroke="#ca8a04" stroke-width="1"/></svg>',
       uml_class:'<svg width="22" height="15"><rect x="2" y="1" width="18" height="13" rx="1.5" fill="#fffbeb" stroke="#d97706" stroke-width="1.4"/><line x1="2" y1="5.5" x2="20" y2="5.5" stroke="#d97706" stroke-width=".8"/><line x1="2" y1="10" x2="20" y2="10" stroke="#d97706" stroke-width=".8"/></svg>',
       uml_interface:'<svg width="22" height="15"><rect x="2" y="1" width="18" height="13" rx="1.5" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/><line x1="2" y1="6.5" x2="20" y2="6.5" stroke="#2563eb" stroke-width=".8"/><text x="11" y="5" text-anchor="middle" font-size="4.5" fill="#2563eb">«I»</text></svg>',
-    };
-    const label=dt.palLabels[type]||SD[type]?.text||type;
-    div.innerHTML=(icons[type]||'')+label;
-    pal.appendChild(div);
-  });
+};
+// ── v9.2.0: パレットの縮小表示（アイコンだけを 2 列に並べ、図を広く表示する）──
+//   先頭の「使用頻度上位」は、シェイプの種類が多い図種だけに出す。並びが操作の途中で変わらないよう、起動時と図種を切り替えた時に決める。
+//   表示の切り替えと使用回数は画面の状態（ui）＝図のデータと保存ファイルには入れない。
+//   工程表は、同じ欄にタスク一覧（名称が必要）があるため、初めは縮小しない
+const PAL_OFTEN={swimlane:['rect','sys_input','diamond','doc'],flowchart:['rect','sys_input','diamond','doc'],bpmn:['rect','gateway_xor','event','doc']};
+function palSmall(){ return S.diagramType==='gantt'?!ui.palGantt:!ui.palName; }
+function palOften(){
+  const first=PAL_OFTEN[S.diagramType]; if(!first) return [];
+  const types=getDT().palette, use=ui.use[S.diagramType]||{}, score=t=>(use[t]||0)+(first.includes(t)?3:0);   // 1、2 回使っただけで初めの 4 種類を外さない
+  const top=[...types].sort((a,b)=>score(b)-score(a)).slice(0,first.length);
+  return types.filter(t=>top.includes(t));
+}
+function palUsed(type){
+  const u=ui.use[S.diagramType]=ui.use[S.diagramType]||{}; u[type]=(u[type]||0)+1;
+  if(u[type]>200) Object.keys(u).forEach(k=>{ u[k]=Math.floor(u[k]/2); });   // 以前の回数を半分にして、最近使う種類が上位に入れるようにする
+  uiSave();
+}
+function palLabel(type){ return getDT().palLabels[type]||SD[type]?.text||type; }
+function palTile(type,often){
+  const div=document.createElement('div'), nm=document.createElement('span');
+  div.className='ps'; if(!often) div.id='ps-'+type;
+  div.dataset.type=type;
+  div.setAttribute('onmousedown','palDragStart(event,this.dataset.type)');
+  div.setAttribute('onclick','palClick(this.dataset.type)');
+  div.innerHTML=PAL_ICONS[type]||''; nm.className='pn'; nm.textContent=palLabel(type); div.append(nm);
+  return div;
+}
+function buildPalette(){
+  const pal=document.getElementById('palette'), often=palSmall()?palOften():[];
+  const list=(cap,types,isOften)=>{
+    if(cap){ const c=document.createElement('div'); c.className='pal-cap'; c.textContent=cap; pal.append(c); }
+    const g=document.createElement('div'); g.className='pal-grid'; types.forEach(t=>g.append(palTile(t,isOften))); pal.append(g); };
+  palTipHide(); pal.innerHTML='';
+  if(often.length) list('使用頻度上位',often,true);
+  list(often.length?'すべて':'',getDT().palette,false);
+  palMark();
+}
+// 配置待ちの種類を選択色にする（縮小表示では「使用頻度上位」と「すべて」の両方）
+function palMark(){ document.querySelectorAll('#palette .ps').forEach(p=>p.classList.toggle('on',p.dataset.type===activePal)); }
+function palNameToggle(){
+  if(S.diagramType==='gantt') ui.palGantt=!ui.palGantt; else ui.palName=!ui.palName;
+  buildPalette(); uiSyncSide(); afterPaneToggle(); uiSave();
+}
+let _palTip=null;
+function palTipHide(){ if(_palTip){ _palTip.remove(); _palTip=null; } }
+function palTipShow(tile){
+  palTipHide(); const r=tile.getBoundingClientRect(); _palTip=document.createElement('div');
+  _palTip.className='pal-tip ui-dyn'; _palTip.textContent=palLabel(tile.dataset.type); document.body.append(_palTip);
+  _palTip.style.left=(r.right+8)+'px'; _palTip.style.top=(r.top+r.height/2-_palTip.offsetHeight/2)+'px';
+}
+function palInit(){
+  const pal=document.getElementById('palette');
+  pal.addEventListener('mouseover',ev=>{ const t=ev.target.closest('.ps'); if(t&&palSmall()) palTipShow(t); });
+  pal.addEventListener('mouseout',palTipHide); pal.addEventListener('mousedown',palTipHide,true);
 }
 
 // ── 縦横切替 ──
@@ -11882,8 +11948,7 @@ function palClick(type){
   endCommandsForPalette();   // v8.25（v8.30: 調整も）／v8.31追補④: グループ枠の 1 点目・○＋の接続先選択も終える
   if(activePal===type){clearPal();hint('シェイプをパレットからドラッグ、またはクリックしてキャンバスに配置');return}
   activePal=type;
-  document.querySelectorAll('.ps').forEach(p=>p.classList.remove('on'));
-  document.getElementById('ps-'+type)?.classList.add('on');
+  palMark();
   if(flowOk()) document.getElementById('diagram-svg').classList.add('pal-put');
   if(S.mode!=='select')setMode('select');   // v8.10: 接続・ハンドツール中にパレットを触ったら選択モードへ戻す
   const label=getDT().palLabels[type]||SD[type]?.text||type;
@@ -11956,6 +12021,7 @@ function palDragStart(ev,type){
     //   いたが、横スクロール中は svg の矩形がサイドバーの下まで伸びる（left が負）ため、パレット上で離しても配置されていた。
     // v8.29: 条件を placePtAtClient に関数化（クリック配置の確定と共用・判定は不変）
     const p=placePtAtClient(evU.clientX,evU.clientY);
+    if(p) palUsed(type);
     if(p&&!flowTryInsert(type,p.px,p.py,evU.altKey)) placeShape(type,p.px,p.py);
   };
   // v8.32: ガントの挿入プレビュー中は Esc でドラッグをやめる（置かない・プレビューを消す）
@@ -14063,6 +14129,7 @@ document.addEventListener('mouseup',ev=>{   // v8.15追補: 繋ぎ替え確定�
     const p=placePtAtClient(ev.clientX,ev.clientY);
     // v8.31追補⑱: ドラッグで囲んでいてキャンバスの外で離した＝置かない。押した位置は 1 点目として残す（2 回クリックの 2 点目待ちと同じ）
     if(!p){ if(st.drag&&groupDrawState) hint('キャンバスの外なので置いていません。対角をクリックして確定（右クリックで1点目を取消・Esc で中止）'); return; }   // v8.31追補㉗: 要約
+    if(st.type!=='group_box'||groupDrawState) palUsed(st.type);   // グループ枠は 2 点目で 1 回と数える
     if(st.type==='group_box') groupBoxClick(p.px,p.py);
     else if(st.nid) ganttPlace(st.type,p.px,p.py,st.nid);   // v8.33追補: フェーズの配置待ちにバー・タスク名を押した
     else if(!flowTryInsert(st.type,p.px,p.py,ev.altKey)) placeShape(st.type,p.px,p.py);
@@ -15489,10 +15556,17 @@ function docState(){
 function docFingerprint(){ return JSON.stringify(docState()); }
 let savedFingerprint=null;   // null＝基準がまだ無い（起動直後・新規作成ダイアログ表示中）
 let savedSeq=0;              // 保存が成立した回数。内容が同一でも増えるので「保存できたか」の判定に使う
-function markSaved(){ try{ savedFingerprint=docFingerprint(); }catch(e){ savedFingerprint=null; } savedSeq++; }
+function markSaved(){ try{ savedFingerprint=docFingerprint(); }catch(e){ savedFingerprint=null; } savedSeq++; saveStateSync(); }
 function isDirty(){
   try{ return savedFingerprint!==null && docFingerprint()!==savedFingerprint; }
   catch(e){ return false; }   // 判定できないことを理由にタブを閉じられなくしない
+}
+// v9.2.0: 見出しバーの「● 未保存」。図の内容を文字列にして比べる処理は重いので、描画と入力のたびではなく、間隔をあけて 1 回だけ調べる
+let _saveStateTimer=0;
+function saveStateSoon(){ if(!_saveStateTimer) _saveStateTimer=setTimeout(saveStateSync,200); }
+function saveStateSync(){
+  clearTimeout(_saveStateTimer); _saveStateTimer=0;
+  document.getElementById('ab-doc').classList.toggle('dirty',isDirty());
 }
 // ダブルクリックで開いた場合の自分自身のファイル名（file:// のときだけ得られる。それ以外は空）
 function curFileName(){
@@ -20342,7 +20416,7 @@ const MDM_COVERAGE={
   },
   excluded:{
     setMode:'選択・接続・ハンドの操作モード＝人がマウスで操作するための切り替え（AI は ops.apply で直接つなぐ）',
-    toggleSidebar:'左側の欄の表示・非表示＝画面の見え方だけ',uiPane:'左側の欄の切り替え＝画面の見え方だけ',uiDock:'右側の欄の切り替え＝画面の見え方だけ',uiDockToggle:'右側の欄の開閉＝画面の見え方だけ',
+    toggleSidebar:'左側の欄の表示・非表示＝画面の見え方だけ',palNameToggle:'パレットの名称の表示・非表示＝画面の見え方だけ',uiPane:'左側の欄の切り替え＝画面の見え方だけ',uiDock:'右側の欄の切り替え＝画面の見え方だけ',uiDockToggle:'右側の欄の開閉＝画面の見え方だけ',
     uiMenu:'メニューを開くだけ（中の項目がそれぞれの命令）',checkAiRun:'人が Claude に点検を頼む操作（図の形の点検は doc.check）',checkAiAsk:'点検の指摘を添付資料として用意するだけ',openCommand:'機能検索を開く（AI は mdm_list_commands と doc.get で探す）',miniToggle:'全体縮小図の表示・非表示＝画面の見え方だけ',
     openPrintSet:'印刷設定の窓を開くだけ（値は doc.set）',closePrintSet:'印刷設定の窓を閉じる',selectAll:'人の選択（AI は ids で指定する）',
     toggleDTypeMenu:'図種メニューを開くだけ（図種は doc.new）',togglePageBreakPrev:'改ページ位置の画面表示だけ（印刷の中身は export.pdf）',
@@ -21435,18 +21509,19 @@ const UI_KEY='mdm-ui', UI_PANES={file:'ファイル',shape:'シェイプ',lane:'
 const UI_DOCK_MIN=260, UI_DOCK_MAX=560;
 const uiEl=id=>document.getElementById(id);
 const uiIcon=n=>'<svg class="ic" aria-hidden="true"><use href="#i-'+n+'"/></svg>';
-function uiSave(){ try{ localStorage.setItem(UI_KEY,JSON.stringify({side:ui.side,pane:ui.pane,dock:ui.dock==='reserve'?'':ui.dock,dockW:ui.dockW,mini:ui.mini})); }catch(e){} }
+function uiSave(){ try{ localStorage.setItem(UI_KEY,JSON.stringify({side:ui.side,pane:ui.pane,dock:ui.dock==='reserve'?'':ui.dock,dockW:ui.dockW,mini:ui.mini,palName:ui.palName,palGantt:ui.palGantt,use:ui.use})); }catch(e){} }
 function uiLoad(){
   let o=null; try{ o=JSON.parse(localStorage.getItem(UI_KEY)||'null'); }catch(e){}
   if(!o||typeof o!=='object') return;
   if(typeof o.side==='boolean') ui.side=o.side;
-  if(typeof o.mini==='boolean') ui.mini=o.mini;
+  ['mini','palName','palGantt'].forEach(k=>{ if(typeof o[k]==='boolean') ui[k]=o[k]; });
+  Object.keys(PAL_OFTEN).forEach(t=>{ const u=o.use&&o.use[t]; if(u) DIAGRAM_TYPES[t].palette.forEach(k=>{ if(Number.isFinite(u[k])) (ui.use[t]=ui.use[t]||{})[k]=u[k]; }); });
   if(typeof o.pane==='string'&&Object.hasOwn(UI_PANES,o.pane)) ui.pane=o.pane;
   if(o.dock==='fmt'||o.dock==='claude') ui.dock=o.dock;
   if(Number.isFinite(o.dockW)) ui.dockW=Math.max(UI_DOCK_MIN,Math.min(UI_DOCK_MAX,o.dockW));
 }
 function uiInit(){
-  uiLoad();
+  uiLoad(); buildPalette();   // v9.2.0: 起動の途中で作ったパレットを、覚えていた表示（縮小・使用回数）に合わせる
   document.querySelectorAll('.uimenu').forEach(m=>{
     m.addEventListener('click',ev=>{ if(ev.target.closest('button')) uiMenuClose(); },true);
     m.addEventListener('keydown',uiMenuKey);
@@ -21460,14 +21535,18 @@ function uiInit(){
   w.addEventListener('scroll',()=>{ miniView(); flowTagPlace(); quickSync(); },{passive:true});
   if(window.ResizeObserver) new ResizeObserver(uiAfterRender).observe(w);
   w.addEventListener('mousedown',brushDown,true);
-  miniInit(); quickInit(w);
+  miniInit(); quickInit(w); palInit();
+  const nm=uiEl('diagram-name'); nm.addEventListener('mouseenter',()=>{ nm.title=nm.scrollWidth>nm.clientWidth?nm.value:''; });   // 画面の幅が足りず名称が切れる時は、全文を吹き出しに出す
+  ['input','change','click'].forEach(t=>document.addEventListener(t,saveStateSoon,true));   // 図を描き直さない変更（図の名称・印刷の設定など）
   if(ui.dock==='claude'){ cl.open=true; clBuild(); clRender(); }
   uiSyncType(); uiSyncSide(); uiSyncDock(); uiSelNow();
 }
 // ── 左側の欄（縦メニュー） ──
 function uiPaneOk(p){ return p==='lane'?usesLanes():p==='gantt'?S.diagramType==='gantt':p==='mind'?S.diagramType==='mindmap':p==='uml'?S.diagramType==='uml':true; }
 function uiSyncSide(){
-  const sb=uiEl('sidebar'); sb.style.display=ui.side?'':'none'; sb.dataset.pane=ui.pane; uiEl('side-title').textContent=UI_PANES[ui.pane];
+  const sb=uiEl('sidebar'), small=palSmall(); sb.style.display=ui.side?'':'none'; sb.dataset.pane=ui.pane; uiEl('side-title').textContent=UI_PANES[ui.pane];
+  sb.classList.toggle('small',small&&ui.pane==='shape');
+  uiEl('btn-pal-name').textContent=(S.diagramType==='gantt'?'名称・一覧を':'名称を')+(small?'表示':'非表示');
   document.querySelectorAll('#side-nav .nv').forEach(b=>{ const p=b.dataset.pane, on=ui.side&&p===ui.pane; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); b.style.display=uiPaneOk(p)?'':'none'; });
 }
 function uiSyncType(){
@@ -21476,10 +21555,10 @@ function uiSyncType(){
 }
 function uiPane(p,keep){
   if(ui.side&&ui.pane===p&&!keep){ toggleSidebar(); return; }
-  const was=ui.side;
+  const w=uiEl('sidebar').offsetWidth;
   if(p!=='shape') uiEndPalette();
   ui.pane=p; ui.side=true; uiSyncSide();
-  if(!was) afterPaneToggle();
+  if(uiEl('sidebar').offsetWidth!==w) afterPaneToggle();   // v9.2.0: 縮小表示の「シェイプ」とほかの欄は幅が違う
   if(p==='check') checkRun();
   uiSave();
 }
@@ -21626,7 +21705,7 @@ async function fmtGeom(k,v){
 }
 // ── 描画の後の追従（1 フレームに 1 回）──
 let _uiRaf=0;
-function uiAfterRender(){ if(!_uiRaf) _uiRaf=requestAnimationFrame(()=>{ _uiRaf=0; flowSync(); quickSync(); uiSelNow(); miniDraw(); if(ui.side&&ui.pane==='check'&&_ckHi!==S.hist[S.hi]) checkRun(); if(ui.dock==='claude'&&_clHi!==S.hist[S.hi]){ _clHi=S.hist[S.hi]; if(clSyncOff()&&!cl.busy) clRender(); } }); }
+function uiAfterRender(){ if(!_uiRaf) _uiRaf=requestAnimationFrame(()=>{ _uiRaf=0; flowSync(); quickSync(); uiSelNow(); miniDraw(); saveStateSoon(); if(ui.side&&ui.pane==='check'&&_ckHi!==S.hist[S.hi]) checkRun(); if(ui.dock==='claude'&&_clHi!==S.hist[S.hi]){ _clHi=S.hist[S.hi]; if(clSyncOff()&&!cl.busy) clRender(); } }); }
 let _clHi=null;
 function uiSelNow(force){
   if(ui.dock!=='fmt') return;
@@ -21830,7 +21909,8 @@ function uiCleanClone(r){
   hide('.uimenu,#print-pop,#dock,#fmt-pane,#right-sidebar,#mini');
   const sv=q('#diagram-svg'); if(sv) sv.classList.remove('pal-put');
   hide('#hint'); ['#check-list','#check-sum','#fmt-target','#hint'].forEach(s=>{ const x=q(s); if(x) x.textContent=''; });
-  const sb=q('#sidebar'); if(sb){ sb.style.display=''; sb.setAttribute('data-pane','shape'); }
+  const sb=q('#sidebar'); if(sb){ sb.style.display=''; sb.setAttribute('data-pane','shape'); sb.classList.remove('small'); }
+  const pl=q('#palette'), dn=q('#ab-doc'); if(pl) pl.innerHTML=''; if(dn) dn.classList.remove('dirty');
   const d=q('#dock'); if(d) d.style.width=''; const m=q('#mini'); if(m) m.style.width=''; const w=q('#canvas-wrap'); if(w) w.classList.remove('brush');
   r.querySelectorAll('.nv.on,#dock-tabs .on,#btn-fmt.on,#btn-brush.on,#btn-claude.on,.ab.open').forEach(x=>x.classList.remove('on','open'));
 }
@@ -22114,7 +22194,7 @@ function flowKey(ev){
 async function flowPick(type){
   const f=_flow; if(!f) return; uiMenuClose();
   const a={from:f.src,type}; if(f.pinned) a.side=f.side; if(f.lane) a.lane=f.lane;
-  const r=await uiRun('flow.next',a); if(r.ok) flowEditName(r.result.id);
+  const r=await uiRun('flow.next',a); if(r.ok){ palUsed(type); flowEditName(r.result.id); }
 }
 // 名称入力。Enter で次の工程の選択欄へ進み、Esc で終了する。作成と名称入力は、1 回の「元に戻す」で戻る
 function flowEditName(id){
