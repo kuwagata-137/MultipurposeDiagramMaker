@@ -289,7 +289,8 @@ body{font-family:'Segoe UI','Helvetica Neue',sans-serif;background:#e2e8f0;displ
 .ab:disabled{opacity:.4;cursor:default}
 .ab.mini{min-width:16px;padding:0 3px;margin-left:-3px}
 .ab.zm{min-width:24px;font-size:15px}
-#zoom-label{min-width:38px;text-align:center;color:#cbd5e1;flex:none}
+#zoom-label{min-width:42px;height:28px;padding:0 4px;border:0;border-radius:4px;background:transparent;font:inherit;text-align:center;color:#cbd5e1;flex:none;cursor:pointer}
+#zoom-label:hover{background:#1e293b;color:#fff}
 .ab-sep{width:1px;height:28px;background:#334155;margin:0 4px;flex:none}
 .ab-fill{flex:1 1 0}
 #btn-cmd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 1 180px;min-width:78px;height:32px;padding:0 9px;margin:0 4px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#cbd5e1;font-size:12px;cursor:pointer;white-space:nowrap;overflow:hidden}
@@ -427,6 +428,24 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .gridt td.ed input,.gridt td.ed select{width:100%;min-width:64px;height:28px;padding:0 8px;border:1px solid transparent;background:transparent;font:inherit;color:inherit;box-sizing:border-box}
 .gridt td.ed input:hover,.gridt td.ed select:hover{border-color:#cbd5e1}
 .gridt td.ed input:focus,.gridt td.ed select:focus{border-color:#2563eb;background:#fff;outline:none}
+/* 工程一覧（v9.2.0） */
+#pane-outline .fin{margin-bottom:0}
+.ol-h{display:flex;align-items:center;gap:4px;width:100%;border:0;background:transparent;padding:8px 12px 5px 8px;font:inherit;font-size:12px;font-weight:700;color:#1e293b;text-align:left;cursor:pointer}
+.ol-h:hover,.ol-r:hover{background:#f1f5f9}
+.ol-h i{width:12px;flex:none;font-style:normal;color:#64748b;font-size:10px;text-align:center}
+.ol-h b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ol-h span{font-size:11px;font-weight:400;color:#64748b;white-space:nowrap}
+.ol-r{display:flex;align-items:center;gap:8px;width:calc(100% - 16px);margin:0 8px;padding:5px 8px;border:1px solid transparent;border-radius:4px;background:transparent;font:inherit;font-size:12px;color:#1e293b;text-align:left;cursor:pointer}
+.ol-r i{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(15,23,42,.18)}
+.ol-r span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ol-r.end{color:#64748b}
+.ol-r.cur{background:#dbeafe;border-color:#93c5fd}
+.ol-r:focus-visible,.ol-h:focus-visible{outline:2px solid #60a5fa;outline-offset:-2px}
+#stage-bar{position:absolute;left:50%;bottom:calc(16px + var(--sheet-h,0px));transform:translateX(-50%);display:flex;align-items:center;gap:4px;max-width:calc(100% - 24px);padding:5px;border-radius:20px;background:#0f172a;color:#e2e8f0;box-shadow:0 6px 20px rgba(15,23,42,.35);font-size:12px;z-index:20;box-sizing:border-box}
+#stage-bar button{height:28px;padding:0 12px;border:0;border-radius:14px;background:transparent;color:inherit;font:inherit;white-space:nowrap;cursor:pointer}
+#stage-bar button:hover:not(:disabled){background:#334155}
+#stage-bar button:disabled{opacity:.4;cursor:default}
+#stage-bar #stage-now{background:#2563eb;color:#fff;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* 図の上に重ねる帯・窓（v9.2.0） */
 .dlg{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.45)}
 .dlg-box{display:flex;flex-direction:column;max-width:calc(100vw - 48px);max-height:calc(100vh - 48px);background:#fff;border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,.28);font-size:13px;color:#1e293b}
@@ -1182,6 +1201,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   <symbol id="i-org" viewBox="0 0 24 24"><path d="M9 3h6v4H9zM3 16h6v4H3zM15 16h6v4h-6zM12 7v5M6 16v-4h12v4"/></symbol>
   <symbol id="i-lane" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM9.5 4v16M15 4v16"/></symbol>
   <symbol id="i-pal" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c2 0 2-2 1-3s0-3 2-3h3a3 3 0 0 0 3-3c0-5-4-9-9-9zM8 11h.01M12 7h.01M16 10h.01"/></symbol>
+  <symbol id="i-width" viewBox="0 0 24 24"><path d="M3 4v16M21 4v16M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 5h3M10 5h10M4 12h3M10 12h10M4 19h3M10 19h10"/></symbol>
   <symbol id="i-diff" viewBox="0 0 24 24"><path d="M3 4h8v16H3zM13 4h8v16h-8zM5.5 9h3M15.5 9h3M17 7.5v3M5.5 15h3M15.5 15h3"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 8v4.5l3 2"/></symbol>
@@ -1235,7 +1255,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   <span class="ab-fill"></span>
   <button type="button" id="btn-cmd" onclick="openCommand()" title="操作とシェイプを検索 (Ctrl+K)"><span>機能検索</span><kbd>Ctrl+K</kbd></button>
   <button type="button" class="ab zm ab-w2" onclick="zoomOut()" title="縮小" aria-label="縮小">－</button>
-  <span id="zoom-label" class="ab-w2">100%</span>
+  <button type="button" id="zoom-label" class="ab-w2" onclick="uiMenu('menu-zoom',this)" title="表示倍率を選択" aria-haspopup="menu">100%</button>
   <button type="button" class="ab zm ab-w2" onclick="zoomIn()" title="拡大" aria-label="拡大">＋</button>
   <button type="button" class="ab ab-w1" id="btn-fit" onclick="fitView()" title="図の全体を画面に収める"><svg class="ic" aria-hidden="true"><use href="#i-fit"/></svg><span>全体</span></button>
   <span class="ab-sep"></span>
@@ -1258,6 +1278,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <button type="button" onclick="openSearch()"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>検索と置換</span><kbd>Ctrl+F</kbd></button>
     <button type="button" onclick="fitView()"><svg class="ic" aria-hidden="true"><use href="#i-fit"/></svg><span>全体を表示</span></button>
 </div>
+<div class="uimenu" id="menu-zoom" style="display:none">
+    <button type="button" onclick="fitView()"><svg class="ic" aria-hidden="true"><use href="#i-fit"/></svg><span>全体を表示</span></button>
+    <button type="button" id="btn-zoom-width" onclick="fitAcross()"><svg class="ic" aria-hidden="true"><use href="#i-width"/></svg><span>幅に合わせて表示</span></button>
+    <button type="button" id="btn-zoom-sel" onclick="fitSelection()"><svg class="ic" aria-hidden="true"><use href="#i-group"/></svg><span>選択範囲を拡大</span></button>
+    <button type="button" id="btn-zoom-100" onclick="zoomKeepCenter(1)"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>100%</span></button>
+  </div>
 <div class="uimenu" id="menu-align" style="display:none">
     <div class="cap">2個以上のシェイプを選択して押します</div>
     <button type="button" onclick="uiAlign('left')"><svg class="ic" aria-hidden="true"><use href="#i-al"/></svg><span>左揃え</span></button>
@@ -1616,6 +1642,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     </svg>
   </div>
   <!-- v9.1.0: 全体縮小図（図がキャンバスに収まらない時だけ表示する。書き出しには入らない） -->
+  <div id="stage-bar" class="dyn" style="display:none"></div>
   <div id="mini" style="display:none"><button type="button" id="mini-x" onclick="miniToggle()">閉じる</button></div>
   <!-- v9.2.0: 図の下の欄。中身は sheetOpen が作る -->
   <div id="sheet" style="display:none"><div id="sheet-grip" title="ドラッグで欄の高さを変更"></div><div id="sheet-head" class="dyn"></div><div id="sheet-body" class="dyn"></div></div>
@@ -18943,6 +18970,7 @@ function placeHint(){
   const h=document.getElementById('hint'), w=document.getElementById('canvas-wrap'); if(!h||!w) return;
   const r=w.getBoundingClientRect(); if(!r.width) return;
   const m=document.getElementById('mini'), W=r.width-(m&&m.style.display!=='none'?m.offsetWidth+30:0);   // v9.1.0: 全体縮小図に重ねない
+  const b=document.getElementById('stage-bar'); h.style.bottom=(window.innerHeight-r.bottom+12+(b&&b.style.display!=='none'?46:0))+'px';   // v9.2.0: 図の下の欄・段階移動の帯に重ねない
   h.style.left=(r.left+W/2)+'px'; h.style.maxWidth=Math.max(80,W-24)+'px';
 }
 (function(){ const w=document.getElementById('canvas-wrap'); if(!w) return;
@@ -20448,7 +20476,9 @@ mdmDef('export.mindText',{title:'テキストに書き出す（マインドマ�
     if(a.format==='opml') return {fileName:base+'.opml',mime:'text/xml',text:mindToOpml(tree)};
     if(a.format==='mm') return {fileName:base+'.mm',mime:'text/xml',text:mindToFreeMind(tree)};
     return {fileName:base+'.md',mime:'text/markdown',text:mindToMarkdown(tree)}; }});
-mdmDef('view.fit',{title:'全体を表示',description:'図全体が画面に入る倍率にします（開いている画面向け）。',run:()=>{ fitView(); return {zoom:zoomLevel}; }});
+mdmDef('view.fit',{title:'表示倍率を合わせる',description:'図が画面に入る倍率にします（開いている画面向け）。to: all＝図の全体（省略時）・width＝幅に合わせる（左から右へ流れる図は高さ）・selection＝ids のシェイプ（省略すると選択中のシェイプ）を拡大。',
+  params:mdmP({to:_mS('合わせる範囲',['all','width','selection']),ids:_mIds()}),
+  run:a=>{ if(a.to==='width') fitAcross(); else if(a.to==='selection'){ if(a.ids){ S.sel=mdmIdsOf(a.ids,'node'); render(); } if(!selectionRect()) throw mdmErr('拡大する範囲のシェイプを ids で指定してください'); fitSelection(); } else fitView(); return {zoom:zoomLevel}; }});
 mdmDef('view.zoom',{title:'表示の倍率',description:'表示の倍率を変えます（0.1〜2）。開いている画面向け。',params:mdmP({level:_mN('倍率（1＝100%）')},['level']),
   run:a=>{ if(S.diagramType==='gantt') throw mdmErr('ガントは gantt.set の colWidth で拡大します'); zoomLevel=Math.max(0.1,Math.min(2,a.level)); applyZoom(); return {zoom:zoomLevel}; }});
 mdmDef('view.focus',{title:'シェイプを見せる',description:'シェイプを画面の中央に出して選択します（開いている画面で、どれのことかをユーザーに見せるとき）。',params:mdmP({id:_mS('シェイプの id')},['id']),
@@ -20469,7 +20499,7 @@ const MDM_COVERAGE={
     openGanttHeadEditor:'gantt.set',ganttAddColumn:'gantt.addColumn',mindLayout:'mind.layout',mindSetLayout:'doc.set',mindSetBranchStyle:'doc.set',mindSetLevel:'mind.setLevel',
     mindSetAttr:'mind.setAttr',mindReserveAdd:'mind.reserveAdd',umlToggleAbstract:'uml.setAbstract',umlToggleInterface:'uml.setInterface',openText2Diagram:'import.text',
     runText2Diagram:'import.text',expPNG:'export.png',expPDF:'export.pdf',expExcel:'export.excel',openMindTextExport:'export.mindText',runMindTextExport:'export.mindText',
-    fitView:'view.fit',zoomIn:'view.zoom',zoomOut:'view.zoom',showLaneColorMenu:'ops.apply',ganttRenameRow:'ops.apply',ganttDeleteRow:'ops.apply',
+    fitView:'view.fit',fitAcross:'view.fit',fitSelection:'view.fit',zoomKeepCenter:'view.zoom',zoomIn:'view.zoom',zoomOut:'view.zoom',showLaneColorMenu:'ops.apply',ganttRenameRow:'ops.apply',ganttDeleteRow:'ops.apply',
     mindReserveKey:'mind.reserveAdd',t2dKey:'import.text',
     ocSetFill:'edit.setFormat',ocFillMenu:'edit.setFormat',ocSetLine:'edit.setFormat',ocLineMenu:'edit.setFormat',ocSetFont:'edit.setFormat',ocFontMenu:'edit.setFormat',
     ocSetStyle:'edit.setFormat',ocStyleMenu:'edit.setFormat',onPrintBandChange:'doc.set',
@@ -21594,7 +21624,7 @@ function uiInit(){
     const up=()=>{ g.removeEventListener('pointermove',mv); g.removeEventListener('pointerup',up); g.removeEventListener('pointercancel',up); afterPaneToggle(); uiSave(); };
     g.addEventListener('pointermove',mv); g.addEventListener('pointerup',up); g.addEventListener('pointercancel',up); });
   const w=uiEl('canvas-wrap');
-  w.addEventListener('scroll',()=>{ miniView(); flowTagPlace(); quickSync(); },{passive:true});
+  w.addEventListener('scroll',()=>{ miniView(); flowTagPlace(); quickSync(); if(uiEl('stage-bar').style.display!=='none') stageBar(true); },{passive:true});
   if(window.ResizeObserver) new ResizeObserver(uiAfterRender).observe(w);
   w.addEventListener('mousedown',brushDown,true);
   miniInit(); quickInit(w); palInit(); sheetInit();
@@ -21669,6 +21699,7 @@ function uiMenuState(id){
   const el=uiEl(id);
   const n=S.sel.filter(i=>S.nodes.some(x=>x.id===i)).length, dis=(on,f)=>el.querySelectorAll('button').forEach(b=>{ if((b.getAttribute('onclick')||'').startsWith(on)) b.disabled=f; });
   if(id==='menu-edit'){ ['copySelection','uiDuplicate','brushStart'].forEach(k=>dis(k,!n)); dis('uiDelete',!S.sel.length); dis('groupSel',n<2); dis('ungroupSel',!S.nodes.some(x=>x.groupId&&S.sel.includes(x.id))); if(!uiCanDup()) dis('uiDuplicate',true); }
+  if(id==='menu-zoom') zoomMenuState();
   if(id==='menu-align'){ dis('uiAlign',n<2||!alignOk()); if(n<3) ['hspace','vspace'].forEach(k=>dis("uiAlign('"+k,true)); }
 }
 function uiMenu(id,btn){
@@ -22027,6 +22058,104 @@ function miniDraw(){
 }
 function miniView(){ const m=_mini; if(!m) return; const w=uiEl('canvas-wrap'), z=zoomLevel, x=Math.min(m.W,w.scrollLeft/z), y=Math.min(m.H,w.scrollTop/z);
   m.v.setAttribute('x',x); m.v.setAttribute('y',y); m.v.setAttribute('width',Math.max(0,Math.min(m.W-x,w.clientWidth/z))); m.v.setAttribute('height',Math.max(0,Math.min(m.H-y,w.clientHeight/z))); }
+// ── v9.2.0: 表示倍率 ──
+// 倍率を変えても、画面の中央に見えている場所を保つ。at を渡すと、その範囲を中央にする
+function zoomKeepCenter(z,at){
+  const w=uiEl('canvas-wrap'), cx=(w.scrollLeft+w.clientWidth/2)/zoomLevel, cy=(w.scrollTop+w.clientHeight/2)/zoomLevel;
+  zoomLevel=Math.max(.1,Math.min(2,Math.floor(z*100)/100)); applyZoom();
+  centerOnRect(at||{x:cx,y:cy,w:0,h:0});
+}
+const isLongAcross=()=>!isV()&&isFlowDiagram();   // 左から右へ流れる図は、高さに合わせて表示する（幅に合わせると文字を読めない）
+function fitAcross(){
+  if(S.diagramType==='gantt'){ ganttFit(); return; }
+  const w=uiEl('canvas-wrap'), b=usesLanes()||!S.nodes.length?{x:0,y:0,w:SVG_W,h:SVG_H}:contentBBox(), pad=usesLanes()?0:48, tall=isLongAcross();
+  const cx=(w.scrollLeft+w.clientWidth/2)/zoomLevel, cy=(w.scrollTop+w.clientHeight/2)/zoomLevel;
+  const z=tall?w.clientHeight/(b.h+pad):w.clientWidth/(b.w+pad);
+  zoomKeepCenter(Math.min(z,1.5),tall?{x:cx,y:b.y,w:0,h:b.h}:{x:b.x,y:cy,w:b.w,h:0});
+}
+function selectionRect(){
+  const rs=S.sel.map(id=>{ const n=S.nodes.find(a=>a.id===id); if(n) return n.x==null?null:n; const x=S.edges.find(a=>a.id===id); return x?_edgeRect(x):null; }).filter(Boolean); if(!rs.length) return null;
+  const x=Math.min(...rs.map(r=>r.x)), y=Math.min(...rs.map(r=>r.y)); return {x,y,w:Math.max(...rs.map(r=>r.x+r.w))-x,h:Math.max(...rs.map(r=>r.y+r.h))-y};
+}
+function fitSelection(){
+  const r=selectionRect(); if(!r||S.diagramType==='gantt'){ hint('拡大する範囲のシェイプを選択してください'); return; }
+  const w=uiEl('canvas-wrap'), hd=usesLanes()?headerSize():0; zoomKeepCenter(Math.min((w.clientWidth-hd)/(r.w+80),(w.clientHeight-hd)/(r.h+80),2),r);
+}
+function zoomMenuState(){
+  const g=S.diagramType==='gantt'; uiEl('btn-zoom-width').querySelector('span').textContent=isLongAcross()?'高さに合わせて表示':'幅に合わせて表示';
+  ['btn-zoom-width','btn-zoom-sel','btn-zoom-100'].forEach(i=>{ uiEl(i).style.display=g?'none':''; }); uiEl('btn-zoom-sel').disabled=!selectionRect();
+}
+// ── v9.2.0: 工程一覧 ──
+//   段階＝いちばん外側のグループ枠。段階が 2 つ以上ある図では、図の下に前後の段階へ移動する帯を出す
+const OUTLINE_READ_ZOOM=.8;   // 文字が読めない倍率で表示中に工程を選んだ時の倍率
+const _outline={hi:null,sel:null,q:'',closed:new Set()};
+// 淡い見出しの色と同じ色相の、小さな印でも見分けられる色
+function markHue(hex){
+  const c=ocHex(hex); if(!c) return '#64748b'; const [r,g,b]=ganttHexToRgb(c).map(v=>v/255), mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn; if(d<.03) return '#94a3b8';
+  const h=60*(mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4); return 'rgb('+ocHsl2Rgb(h,.68,.6).join()+')';
+}
+const laneDot=n=>{ const l=S.lanes[nodeLaneIdx(n)]; return markHue(usesLanes()&&l?l.hd:n.stroke||(SD[n.type]||{}).stroke); };
+const stepName=n=>uiNodeName(n).replace(/\s*\n\s*/g,' ');
+function flowStages(){
+  const gs=S.nodes.filter(n=>n.type==='group_box'), inside=(a,b)=>a!==b&&a.x>=b.x-1&&a.y>=b.y-1&&a.x+a.w<=b.x+b.w+1&&a.y+a.h<=b.y+b.h+1&&(a.w*a.h<b.w*b.h);
+  return gs.filter(g=>!gs.some(b=>inside(g,b))).sort((a,b)=>isV()?a.y-b.y||a.x-b.x:a.x-b.x||a.y-b.y);
+}
+function outlineGroups(){
+  const by=new Map(); flowReading(S.nodes.filter(isFlowNode)).forEach(n=>{ const g=flowGroupOf(n), k=g?g.id:''; if(!by.has(k)) by.set(k,{id:k,name:g?stepName(g):'グループ枠の外',rows:[]}); by.get(k).rows.push(n); });
+  return [...by.values()];
+}
+function outlineGo(n){
+  if(zoomLevel<.6) { zoomLevel=OUTLINE_READ_ZOOM; applyZoom(); }
+  uiShowNode(n.id);
+}
+function outlineRow(n){
+  return dom('button',{class:'ol-r'+(FLOW_ENDS.has(n.type)?' end':'')+(S.sel.includes(n.id)?' cur':''),title:stepName(n),dataset:{id:n.id},onclick:()=>outlineGo(n)},dom('i',{style:'background:'+laneDot(n)}),dom('span',{},stepName(n)));
+}
+function outlineList(){
+  const list=uiEl('outline-list'), q=_outline.q.trim().toLowerCase(), gs=outlineGroups(), one=gs.length===1&&!gs[0].id; list.textContent='';
+  gs.forEach(g=>{
+    const rows=q?g.rows.filter(n=>stepName(n).toLowerCase().includes(q)):g.rows, shut=!q&&_outline.closed.has(g.id); if(!rows.length) return;
+    if(!one) list.append(dom('button',{class:'ol-h',title:g.name,'aria-expanded':String(!shut),dataset:{g:g.id},onclick:()=>{ if(shut) _outline.closed.delete(g.id); else _outline.closed.add(g.id); outlineList(); const b=[...list.querySelectorAll('.ol-h')].find(x=>x.dataset.g===g.id); if(b) b.focus(); }},dom('i',{},shut?'▸':'▾'),dom('b',{},g.name),dom('span',{},g.rows.filter(n=>!FLOW_ENDS.has(n.type)).length+' 工程')));
+    if(!shut) rows.forEach(n=>list.append(outlineRow(n)));
+  });
+  if(!list.childElementCount) list.append(dom('div',{class:'empty'},q?'該当する工程がありません。':'工程を配置すると、ここに一覧を表示します。'));
+}
+function outlineBuild(){
+  const p=uiEl('pane-outline'), box=dom('div',{id:'outline-list'});
+  p.append(dom('div',{class:'pad'},dom('input',{class:'fin',id:'outline-q',type:'search',placeholder:'工程名で絞り込み','aria-label':'工程名で絞り込み',oninput:ev=>{ _outline.q=ev.target.value; outlineList(); }})),box);
+  box.addEventListener('keydown',ev=>{ if(ev.key!=='ArrowDown'&&ev.key!=='ArrowUp') return; ev.preventDefault(); ev.stopPropagation();   // 図のシェイプを矢印キーで動かさない
+    const bs=[...box.querySelectorAll('button')], i=bs.indexOf(document.activeElement), t=bs[i+(ev.key==='ArrowDown'?1:-1)]; if(!t) return; t.focus(); const id=t.dataset.id, n=id&&S.nodes.find(x=>x.id===id); if(n) outlineGo(n); });
+}
+function outlineSync(){
+  if(!paneShown('outline')||!uiPaneOk('outline')){ stageBar(false); return; }
+  if(!uiEl('outline-list')) outlineBuild();
+  const sel=S.sel.join(), fresh=_outline.hi!==S.hist[S.hi];
+  if(fresh){ _outline.hi=S.hist[S.hi]; _outline.sel=null; redrawKeeping(uiEl('pane-outline'),outlineList); }
+  if(_outline.sel!==sel){ _outline.sel=sel; let cur=null; uiEl('outline-list').querySelectorAll('.ol-r').forEach(b=>{ const on=S.sel.includes(b.dataset.id); b.classList.toggle('cur',on); if(on&&!cur) cur=b; }); if(cur&&!fresh) cur.scrollIntoView({block:'nearest'}); }
+  stageBar(true);
+}
+function stageNow(gs){   // 画面の中央に最も近い段階
+  const w=uiEl('canvas-wrap'), v=isV(), c=((v?w.scrollTop+w.clientHeight/2:w.scrollLeft+w.clientWidth/2))/zoomLevel;
+  const d=g=>{ const a=v?g.y:g.x, b=a+(v?g.h:g.w); return c<a?a-c:c>b?c-b:0; }; return gs.reduce((m,g,i)=>d(g)<d(gs[m])?i:m,0);
+}
+function stageGo(i){
+  const g=flowStages()[i]; if(!g) return; if(zoomLevel<.6){ zoomLevel=OUTLINE_READ_ZOOM; applyZoom(); }
+  const w=uiEl('canvas-wrap'), hd=usesLanes()?headerSize():0, v=isV(), across={x:g.x,y:g.y,w:g.w,h:g.h}; centerOnRect(across);
+  // 段階が画面より長い時は、先頭をそろえる
+  if(v&&g.h*zoomLevel>w.clientHeight-hd*zoomLevel) w.scrollTop=Math.max(0,(g.y-hd-8)*zoomLevel); if(!v&&g.w*zoomLevel>w.clientWidth-hd*zoomLevel) w.scrollLeft=Math.max(0,(g.x-hd-8)*zoomLevel);
+  stageBar(true,i);
+}
+let _stageKey='';
+function stageBar(on,at){
+  const b=uiEl('stage-bar'), gs=on?flowStages():[]; if(!b) return;
+  if(gs.length<2){ if(b.style.display!=='none'){ b.style.display='none'; b.textContent=''; _stageKey=''; placeHint(); } return; }
+  const i=at==null?stageNow(gs):at, key=i+'/'+gs.length+'/'+gs[i].id+'/'+stepName(gs[i]); if(key===_stageKey) return; _stageKey=key;
+  const f=document.activeElement&&b.contains(document.activeElement)?document.activeElement.dataset.k:'';
+  b.textContent=''; b.append(dom('button',{dataset:{k:'prev'},disabled:i===0,onclick:()=>stageGo(i-1)},'‹ 前の段階'),dom('button',{id:'stage-now',dataset:{k:'now'},title:'この段階を画面に表示',onclick:()=>stageGo(i)},stepName(gs[i])+'（'+(i+1)+' / '+gs.length+'）'),dom('button',{dataset:{k:'next'},disabled:i===gs.length-1,onclick:()=>stageGo(i+1)},'次の段階 ›'));
+  if(b.style.display==='none'){ b.style.display=''; placeHint(); }
+  const t=f&&[...b.querySelectorAll('button')].find(x=>x.dataset.k===f); if(t) (t.disabled?uiEl('stage-now'):t).focus();
+}
+uiFollowers.push(outlineSync);
 // ── 印刷設定の窓 ──
 function openPrintSet(){ uiEl('print-pop').style.display=''; syncPrintPaperUI(); quickSync(); }
 function closePrintSet(){ uiEl('print-pop').style.display='none'; if(S.pbPreview) togglePageBreakPrev(); quickSync(); }
@@ -22089,7 +22218,7 @@ function openCommand(){
 function uiCleanClone(r){
   const q=s=>r.querySelector(s), hide=s=>r.querySelectorAll(s).forEach(x=>{ x.style.display='none'; });
   r.querySelectorAll('#cmd-box,.ui-dyn,.flow-pv,#lane-choice,#mini svg').forEach(x=>x.remove());
-  hide('.uimenu,#print-pop,#dock,#fmt-pane,#right-sidebar,#mini,#info-pane,#task-pane,#sheet');
+  hide('.uimenu,#print-pop,#dock,#fmt-pane,#right-sidebar,#mini,#info-pane,#task-pane,#sheet,#stage-bar');
   r.querySelectorAll('.dyn,#g-mark').forEach(x=>{ x.textContent=''; }); const bx=q('#canvas-box'), sh=q('#sheet'); if(bx) bx.removeAttribute('style'); if(sh) sh.style.height='';
   const sv=q('#diagram-svg'); if(sv) sv.classList.remove('pal-put');
   hide('#hint'); ['#check-list','#check-sum','#fmt-target','#hint'].forEach(s=>{ const x=q(s); if(x) x.textContent=''; });
@@ -22120,7 +22249,7 @@ function flowNearest(list,v){ return list.reduce((p,q)=>Math.abs(q-v)<Math.abs(p
 // 工程として扱うシェイプ（グループ枠と、重ねて使う書類・データ・補足情報を除く）
 function flowIsStep(type){ return !isGroupType(type)&&!isOverlayShape(type); }
 const FLOW_NOTE_GAP=8;   // 新しい工程と、書類・データ・補足情報との最小の隙間
-function flowSteps(){ return S.nodes.filter(n=>n.x!=null&&flowIsStep(n.type)); }
+function flowStepNodes(){ return S.nodes.filter(n=>n.x!=null&&flowIsStep(n.type)); }
 function flowOwnLane(n){
   if(!usesLanes()) return null;
   if(isCrosslaneType(n.type)) return laneAt(flowMid(flowSpan(n)));
@@ -22139,14 +22268,14 @@ function flowNextCross(src,lane,z){
   return flowInLane(lane,own?flowMid(flowSpan(src)):laneX(lane.id)+lane.w/2,z);
 }
 // 交差軸の範囲 c〜c+z.cross に重なる工程（except を除く）
-function flowInColumn(c,z,except){ return flowSteps().filter(n=>{ if(n===except) return false; const s=flowSpan(n); return flowHit(c-8,c+z.cross+8,s.c,s.d); }); }
+function flowInColumn(c,z,except){ return flowStepNodes().filter(n=>{ if(n===except) return false; const s=flowSpan(n); return flowHit(c-8,c+z.cross+8,s.c,s.d); }); }
 // 書類・データ・補足情報が付属する工程（重なるか、最も近い工程）
-function flowHosts(){ return new Map(layoutRecordAttachments(flowSteps()).overlays.map(v=>[v.o.id,v.t])); }
+function flowHosts(){ return new Map(layoutRecordAttachments(flowStepNodes()).overlays.map(v=>[v.o.id,v.t])); }
 // 以降の工程の移動 sh で動くシェイプの id。at＝この位置以降の工程を動かす・also＝位置に関わらず動かすシェイプ（工程挿入の接続先。書類などの場合もある）。
 //   書類・データ・補足情報は、付属する工程と一緒に動かす。keep より手前にある物は、動かすと手前の工程に重なるため、動かさない
 function flowMovers({axis=flowAxis(),at,also=[],keep=-Infinity}){
   const y=axis==='y', start=n=>y?n.y:n.x, end=n=>start(n)+(y?n.h:n.w), host=flowHosts();
-  const ids=new Set(flowSteps().filter(n=>start(n)>=at).map(n=>n.id).concat(also));
+  const ids=new Set(flowStepNodes().filter(n=>start(n)>=at).map(n=>n.id).concat(also));
   S.nodes.filter(n=>n.x!=null&&isOverlayShape(n.type)).forEach(n=>{ const h=host.get(n.id); if(h&&ids.has(h.id)&&end(n)>keep) ids.add(n.id); });
   return ids;
 }
