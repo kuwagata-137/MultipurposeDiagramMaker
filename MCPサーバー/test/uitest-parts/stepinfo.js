@@ -45,7 +45,8 @@ module.exports = function registerStepInfoGroups({ group, setup, node, link, idO
     await nodeClick(p, '開始'); ck('開始は工程ではないと案内する', /開始\/終了「開始」は工程ではありません/.test(await pane(p)), await pane(p));
     await nodeClick(p, '購入申請書'); ck('書類は工程ではないと案内する', /「購入申請書」は工程ではありません/.test(await pane(p)), await pane(p));
     await key(p, 'a', 'Control'); await sleep(60); ck('複数選択の時は、1 つだけ選択するように案内する', /1 つだけ選択/.test(await pane(p)), await pane(p));
-    await setup(p, 'flowchart'); ck('スイムレーン図のほかでは、欄とタブを表示しない', await J(p, () => ui.dock !== 'info' && document.querySelector('#dock-tabs [data-tab="info"]').style.display === 'none' && document.getElementById('btn-steps').style.display === 'none'));
+    await setup(p, 'flowchart'); await drawn(p); const off = await J(p, () => [ui.dock !== 'info', document.querySelector('#dock-tabs [data-tab="info"]').style.display, document.getElementById('btn-steps').style.display]);
+    ck('スイムレーン図のほかでは、欄とタブを表示しない', JSON.stringify(off) === '[true,"none","none"]', off);
   });
 
   for (const [v, name] of [[true, '縦'], [false, '横']]) group('工程一覧表（' + name + '）', async (p, ck) => {

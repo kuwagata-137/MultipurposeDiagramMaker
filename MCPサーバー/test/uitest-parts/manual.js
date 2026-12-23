@@ -99,7 +99,8 @@ module.exports = function registerManualGroups({ group, setup, link, click: clic
     ck('フローチャートでは、担当を除いて作成する', await heads(p) === '番号,作業内容,書類・システム' && (await rows(p))[0] === '1|受付/受け付ける。|－', [await heads(p), await rows(p)]);
     await click(p, box('lane')); ck('フローチャートで担当を選ぶと「要確認」と表示する', /^1\|要確認\|/.test((await rows(p))[0]), await rows(p)); await press(p, 'キャンセル');
     await setup(p, 'flowchart'); await open(p); ck('工程がない時は、案内だけを表示する', !await opened(p) && /工程がありません/.test(await J(p, () => document.getElementById('hint').textContent)));
-    await setup(p, 'gantt'); ck('ほかの図種では、ボタンを表示しない', await J(p, () => document.getElementById('grp-docs').style.display === 'none'));
+    await setup(p, 'gantt'); await J(p, () => Promise.race([new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f))), new Promise(f => setTimeout(f, 1000))]).then(() => 0));
+    ck('ほかの図種では、ボタンを表示しない', await J(p, () => document.getElementById('grp-docs').style.display === 'none'));
   });
 
   group('業務手順書の下書き作成', async (p, ck) => {
