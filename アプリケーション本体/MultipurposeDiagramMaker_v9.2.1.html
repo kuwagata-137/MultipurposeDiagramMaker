@@ -263,7 +263,7 @@ Python の例（ほかの言語でも同じ手順です）:
 
 ===== AI作図の手引き ここまで ===== -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MultipurposeDiagramMaker v9.2.0</title>
+<title>MultipurposeDiagramMaker v9.2.1</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI','Helvetica Neue',sans-serif;background:#e2e8f0;display:flex;flex-direction:column;height:100vh;overflow:hidden;user-select:none}
@@ -305,7 +305,8 @@ body{font-family:'Segoe UI','Helvetica Neue',sans-serif;background:#e2e8f0;displ
 #btn-claude:hover{background:#1d4ed8}
 @media (max-width:1360px){#btn-cmd kbd{display:none}#btn-cmd{flex-basis:84px}}
 @media (max-width:1240px){.ab-w1{display:none}}
-@media (max-width:1100px){.ab-w2{display:none}}
+.uimenu .narrow{display:none}
+@media (max-width:1100px){.ab-w2{display:none}.uimenu .narrow{display:flex}}
 @media (max-width:990px){#app-title-bar .ab>span{display:none}#app-title-bar .ab{min-width:34px}}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #60a5fa;outline-offset:1px}
 /* 上部のボタンから開くメニュー（中身は固定。押すと閉じる） */
@@ -390,7 +391,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #fmt-pane .osplit{border-color:#cbd5e1;background:#fff;height:30px}
 #fmt-pane .osplit .om{width:34px}
 #fmt-pane .osplit.ostyle .om{width:auto}
-#fmt-pane.nosel .needsel{opacity:.45}
+#fmt-pane.nosel .needsel,#fmt-pane.edgeonly .nd{opacity:.45}
+#fmt-pane.edgeonly .nd,#fmt-pane.edgeonly .nd *{cursor:not-allowed}
 /* 印刷設定（図を見ながら変えられるよう、画面を覆わない窓にする） */
 #print-pop{position:fixed;z-index:120;right:12px;top:60px;width:312px;background:#fff;border:1px solid #94a3b8;border-radius:8px;box-shadow:0 10px 28px rgba(15,23,42,.24);font-size:12px;color:#1e293b}
 #print-pop .bd{padding:10px 12px 12px}
@@ -744,6 +746,7 @@ body.show #canvas-box{--sheet-h:0px!important}
 .empty{padding:12px;color:#64748b;line-height:1.7}
 #info-pane,#task-pane{flex:1 1 auto;min-height:0;overflow:auto;padding:0 12px 14px}
 #mini{position:absolute;right:22px;bottom:calc(22px + var(--sheet-h,0px));width:190px;background:#fff;border:1px solid #64748b;border-radius:6px;overflow:hidden;z-index:12;box-shadow:0 3px 10px rgba(15,23,42,.18);touch-action:none}
+#mini.over:not(:hover){opacity:.35}
 #mini svg{display:block;cursor:grab}
 #mini svg:active{cursor:grabbing}
 #mini-x{position:absolute;right:2px;top:2px;border:0;background:rgba(255,255,255,.92);color:#475569;font-size:11px;border-radius:4px;padding:2px 6px;cursor:pointer;opacity:0}
@@ -1189,7 +1192,7 @@ body.show #canvas-box{--sheet-h:0px!important}
 .gm-swatch{width:26px;height:26px;border-radius:6px;cursor:pointer;border:2px solid transparent;transition:all .1s}
 .gm-swatch:hover{transform:scale(1.1)}
 .gm-swatch.on{border-color:#1e293b;box-shadow:0 0 0 2px #fff inset}
-#gantt-modal-footer{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:20px}
+#gantt-modal-footer{display:flex;gap:8px;justify-content:space-between;align-items:center}
 #gantt-modal-footer .gm-right{display:flex;gap:8px}
 #gantt-modal-footer button{padding:7px 16px;border-radius:6px;font-size:13px;cursor:pointer;border:1.5px solid #e2e8f0;background:#f8fafc;color:#374151;transition:all .12s}
 #gantt-modal-footer button:hover{background:#f1f5f9}
@@ -1197,6 +1200,10 @@ body.show #canvas-box{--sheet-h:0px!important}
 #gantt-modal-footer .btn-primary:hover{background:#1d4ed8}
 #gantt-modal-footer .btn-del{background:#fff;color:#dc2626;border-color:#fecaca}
 #gantt-modal-footer .btn-del:hover{background:#fee2e2}
+/* v9.2.1: 編集の窓のボタンは、中身が画面より高い時も常に見える位置に置く */
+#gantt-modal-footer,#org-modal-footer,#gantt-head-modal .ghm-foot{position:sticky;bottom:-22px;z-index:3;background:#fff;margin:12px -26px -22px;padding:10px 26px 14px;border-top:1px solid #eef2f7}
+#gantt-head-modal .ghm-foot{bottom:-20px;margin:12px -22px -20px;padding:10px 22px 14px}
+.gm-err{margin:-6px 0 13px;color:#dc2626;font-size:12px;font-weight:600}
 /* v8.32: 情報欄＝表（左から列1・列2…＝工程表と同じ順・行は上段・下段）。右端に「＋ 列を追加」 */
 .gm-cols-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:4px}
 .gm-cols-top>label{font-size:12px;font-weight:600;color:#475569}
@@ -1276,7 +1283,7 @@ body.show #canvas-box{--sheet-h:0px!important}
 .ghm-lgc{flex:0 0 auto;width:42px;height:32px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:3px;padding:0 4px;font-size:9px;color:#64748b}
 .ghm-lgc span{width:22px;height:20px;border-radius:5px;display:inline-block}
 .ghm-lgc:hover{border-color:#3b82f6}
-.ghm-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.ghm-foot{display:flex;gap:8px;justify-content:flex-end}
 .ghm-foot button{padding:7px 18px;border-radius:6px;font-size:13px;cursor:pointer;border:1.5px solid #e2e8f0;background:#f8fafc;color:#374151}
 .ghm-foot button:hover{background:#f1f5f9}
 .ghm-foot .pri{background:#2563eb;color:#fff;border-color:#2563eb;font-weight:600}
@@ -1286,7 +1293,7 @@ body.show #canvas-box{--sheet-h:0px!important}
 #org-modal-bg{position:absolute;inset:0;background:rgba(0,0,0,.4)}
 #org-modal-box{position:relative;background:#fff;border-radius:10px;padding:22px 26px;min-width:400px;max-width:600px;max-height:84vh;overflow:auto;box-shadow:0 8px 40px rgba(0,0,0,.22)}
 #org-modal-title{font-size:15px;font-weight:700;color:#1e293b;margin-bottom:16px}
-#org-modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+#org-modal-footer{display:flex;gap:8px;justify-content:flex-end}
 #org-modal-footer button{padding:7px 16px;border-radius:6px;font-size:13px;cursor:pointer;border:1.5px solid #e2e8f0;background:#f8fafc;color:#374151;transition:all .12s}
 #org-modal-footer button:hover{background:#f1f5f9}
 #org-modal-footer .btn-primary{background:#2563eb;color:#fff;border-color:#2563eb;font-weight:600}
@@ -1573,6 +1580,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <hr>
     <button type="button" onclick="openSearch()"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>検索と置換</span><kbd>Ctrl+F</kbd></button>
     <button type="button" onclick="fitView()"><svg class="ic" aria-hidden="true"><use href="#i-fit"/></svg><span>全体を表示</span></button>
+    <button type="button" class="narrow" onclick="zoomIn()"><span class="ic" aria-hidden="true">＋</span><span>拡大</span></button>
+    <button type="button" class="narrow" onclick="zoomOut()"><span class="ic" aria-hidden="true">－</span><span>縮小</span></button>
+    <button type="button" class="narrow" onclick="zoomKeepCenter(1)"><span class="ic"></span><span>100% で表示</span></button>
 </div>
 <div class="uimenu" id="menu-zoom" style="display:none">
     <button type="button" onclick="fitView()"><svg class="ic" aria-hidden="true"><use href="#i-fit"/></svg><span>全体を表示</span></button>
@@ -1618,7 +1628,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <select id="print-orient" onchange="onPrintPaperChange()" aria-label="用紙の向き" title="用紙の向き"><option value="portrait">縦</option><option value="landscape">横</option></select>
     </div>
     <div class="fr"><span class="rlabel">倍率</span>
-      <input id="pdf-scale" type="number" min="10" max="400" step="5" value="100" oninput="renderPageBreaks()" style="width:64px" aria-label="印刷の倍率" title="PDF出力の倍率（%）。100%=用紙幅にフィット／100%未満で縮小／100%超で拡大（横にもページを分けて印刷）。ページ数を指定している間は使いません（工程表は縦のページ数を指定している間）"/> %
+      <input id="pdf-scale" type="number" min="10" max="400" step="5" value="100" oninput="renderPageBreaks()" onchange="pdfScaleFix(this)" style="width:64px" aria-label="印刷の倍率" title="PDF出力の倍率（%）。100%=用紙幅にフィット／100%未満で縮小／100%超で拡大（横にもページを分けて印刷）。ページ数を指定している間は使いません（工程表は縦のページ数を指定している間）"/> %
       <span id="pdf-scale-eff" class="rlabel" style="display:none;color:#1d4ed8;font-weight:700;min-width:0" title="ページ数の指定から計算した倍率"></span>
     </div>
     <div class="fr" title="印刷を縦○ページ×横○ページに収める（Excel の「次のページ数に合わせて印刷」と同じ考え方）。片方だけ指定するともう一方は成り行き。シェイプ・グループ枠を切らない位置で分け、収まらなければ倍率を下げます。Excel と違い、指定したページ幅いっぱいへの拡大もします。工程表は縦のページ数だけ（横は常に 1 ページ幅・縮小のみ・タスク行の境界で改ページ）"><span class="rlabel">ページ数</span>
@@ -1628,8 +1638,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <div id="print-band-set">
       <div class="fr"><span class="rlabel">タイトル欄</span><label style="display:flex;align-items:center;gap:5px;cursor:pointer" title="タイトル欄の右上に、印刷した日の日付を印刷する（チェックを外すと印刷しない）"><input id="print-date" type="checkbox" checked onchange="onPrintBandChange()"> 日付を印刷</label></div>
       <div class="fr"><span class="rlabel">文字サイズ</span>
-        図の名称 <input id="print-name-pt" type="number" min="6" max="72" step="0.5" placeholder="自動" oninput="onPrintBandChange()" style="width:58px" aria-label="図の名称の文字サイズ（pt）" title="タイトル欄の図の名称の文字サイズ（pt・6〜72）。空欄＝自動（図の幅から決める）。倍率やページ数で図を縮めても、この大きさで印刷します"/>
-        日付 <input id="print-date-pt" type="number" min="6" max="72" step="0.5" placeholder="自動" oninput="onPrintBandChange()" style="width:58px" aria-label="日付の文字サイズ（pt）" title="タイトル欄の日付の文字サイズ（pt・6〜72）。空欄＝自動（図の名称の自動の大きさの 0.45 倍）"/>
+        図の名称 <input id="print-name-pt" type="number" min="6" max="72" step="0.5" placeholder="自動" oninput="onPrintBandChange()" onchange="printPtFix(this)" style="width:58px" aria-label="図の名称の文字サイズ（pt）" title="タイトル欄の図の名称の文字サイズ（pt・6〜72）。空欄＝自動（図の幅から決める）。倍率やページ数で図を縮めても、この大きさで印刷します"/>
+        日付 <input id="print-date-pt" type="number" min="6" max="72" step="0.5" placeholder="自動" oninput="onPrintBandChange()" onchange="printPtFix(this)" style="width:58px" aria-label="日付の文字サイズ（pt）" title="タイトル欄の日付の文字サイズ（pt・6〜72）。空欄＝自動（図の名称の自動の大きさの 0.45 倍）"/>
       </div>
     </div>
     <div class="pbtns"><button type="button" class="fb pri" onclick="expPDF()">印刷 (PDF)</button><button type="button" class="fb" id="btn-pagebreak" onclick="togglePageBreakPrev()" title="印刷したときの改ページ位置を画面に破線で表示（シェイプ・グループ枠を切らない位置に寄せます。工程表はページ数を指定したときだけ＝タスク行の境界）">改ページ位置を表示</button></div>
@@ -1685,7 +1695,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <div class="gset-body"><button type="button" class="sbtn" id="btn-ai-link" onclick="toggleAiLink()" title="AI（Claude などの MCP クライアント）がこの図を編集できるようにします。押している間だけ、このパソコンの中（127.0.0.1）の MCP サーバーへつなぎます"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>AI連携<span class="ai-state"></span></button></div>
       </div>
       <div class="gset-body" id="grp-install"><button type="button" class="sbtn" id="btn-install" style="display:none" title="自分の窓とアイコンを持つアプリとして、このパソコンに入れます"></button></div>
-      <div class="pnote" id="app-title-text">MultipurposeDiagramMaker v9.2.0</div>
+      <div class="pnote" id="app-title-text">MultipurposeDiagramMaker v9.2.1</div>
     </div>
     <div class="npane" data-pane="shape">
       <div id="palette"></div>
@@ -1718,10 +1728,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <div class="ph">プロジェクト設定</div>
       <div class="gset-body">
         <label>開始日
-          <input id="gantt-start-sb" type="date" onchange="ganttSetStart(this.value)"/>
+          <input id="gantt-start-sb" type="date"/>
         </label>
         <label>完了日（任意）
-          <input id="gantt-end-sb" type="date" onchange="ganttSetEnd(this.value)"/>
+          <input id="gantt-end-sb" type="date"/>
         </label>
         <label>時間スケール
           <select id="gantt-scale-sb" onchange="ganttSetScale(this.value)">
@@ -1974,12 +1984,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <div id="fmt-target"></div>
       <div id="oc-tools" class="needsel">
         <div class="fh">色</div>
-        <div class="fr"><span class="rlabel">塗りつぶし</span><span class="osplit" title="図形の塗りつぶし"><span class="om" onmousedown="event.preventDefault()" onclick="ocSetFill(ocLast.fill)"><svg width="18" height="15" viewBox="0 0 18 15"><path d="M7.2 1.2 2 6.4a1 1 0 0 0 0 1.4l4 4a1 1 0 0 0 1.4 0l5.2-5.2z" fill="#fff" stroke="#3b3b3b" stroke-width="1.1" stroke-linejoin="round"/><path d="M5.6 2.8 4.2 1.4" stroke="#3b3b3b" stroke-width="1.1" stroke-linecap="round"/><path d="M14.6 8.2c.9 1.3 1.5 2.2 1.5 3a1.5 1.5 0 0 1-3 0c0-.8.6-1.7 1.5-3z" fill="#3b3b3b"/></svg><span class="ob" id="oc-bar-fill"></span></span><span class="od" onmousedown="event.preventDefault()" onclick="ocFillMenu(event)" aria-label="図形の塗りつぶしの色の一覧">▾</span></span><span class="rlabel" style="min-width:0">枠線・線</span><span class="osplit" title="図形の枠線（接続線の色もここで変えます）"><span class="om" onmousedown="event.preventDefault()" onclick="ocSetLine(ocLast.line)"><svg width="18" height="15" viewBox="0 0 18 15"><path d="M3 12l.8-3.2L11.4 1.2a1.2 1.2 0 0 1 1.7 0l.9.9a1.2 1.2 0 0 1 0 1.7L6.4 11.4z" fill="#fff" stroke="#3b3b3b" stroke-width="1.1" stroke-linejoin="round"/><path d="M10.2 2.6l2.6 2.6" stroke="#3b3b3b" stroke-width="1.1"/></svg><span class="ob" id="oc-bar-line"></span></span><span class="od" onmousedown="event.preventDefault()" onclick="ocLineMenu(event)" aria-label="図形の枠線の色の一覧">▾</span></span></div>
-        <div class="fr"><span class="rlabel">文字</span><span class="osplit" title="フォントの色"><span class="om" onmousedown="event.preventDefault()" onclick="ocSetFont(ocLast.font)"><svg width="18" height="15" viewBox="0 0 18 15"><text x="9" y="13" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="600" fill="#3b3b3b">A</text></svg><span class="ob" id="oc-bar-font"></span></span><span class="od" onmousedown="event.preventDefault()" onclick="ocFontMenu(event)" aria-label="フォントの色の一覧">▾</span></span><span class="osplit ostyle" title="塗り・枠線・文字の色をまとめて設定"><span class="om" onmousedown="event.preventDefault()" onclick="ocSetStyle(ocLast.style)"><span class="os" id="oc-style-sample">Abc</span>一括</span><span class="od" onmousedown="event.preventDefault()" onclick="ocStyleMenu(event)" aria-label="まとめて設定する色の一覧">▾</span></span></div>
+        <div class="fr"><span class="rlabel">塗りつぶし</span><span class="osplit nd" title="図形の塗りつぶし"><span class="om" onmousedown="event.preventDefault()" onclick="ocSetFill(ocLast.fill)"><svg width="18" height="15" viewBox="0 0 18 15"><path d="M7.2 1.2 2 6.4a1 1 0 0 0 0 1.4l4 4a1 1 0 0 0 1.4 0l5.2-5.2z" fill="#fff" stroke="#3b3b3b" stroke-width="1.1" stroke-linejoin="round"/><path d="M5.6 2.8 4.2 1.4" stroke="#3b3b3b" stroke-width="1.1" stroke-linecap="round"/><path d="M14.6 8.2c.9 1.3 1.5 2.2 1.5 3a1.5 1.5 0 0 1-3 0c0-.8.6-1.7 1.5-3z" fill="#3b3b3b"/></svg><span class="ob" id="oc-bar-fill"></span></span><span class="od" onmousedown="event.preventDefault()" onclick="ocFillMenu(event)" aria-label="図形の塗りつぶしの色の一覧">▾</span></span><span class="rlabel" style="min-width:0">枠線・線</span><span class="osplit" title="図形の枠線（接続線の色もここで変えます）"><span class="om" onmousedown="event.preventDefault()" onclick="ocSetLine(ocLast.line)"><svg width="18" height="15" viewBox="0 0 18 15"><path d="M3 12l.8-3.2L11.4 1.2a1.2 1.2 0 0 1 1.7 0l.9.9a1.2 1.2 0 0 1 0 1.7L6.4 11.4z" fill="#fff" stroke="#3b3b3b" stroke-width="1.1" stroke-linejoin="round"/><path d="M10.2 2.6l2.6 2.6" stroke="#3b3b3b" stroke-width="1.1"/></svg><span class="ob" id="oc-bar-line"></span></span><span class="od" onmousedown="event.preventDefault()" onclick="ocLineMenu(event)" aria-label="図形の枠線の色の一覧">▾</span></span></div>
+        <div class="fr"><span class="rlabel">文字</span><span class="osplit nd" title="フォントの色"><span class="om" onmousedown="event.preventDefault()" onclick="ocSetFont(ocLast.font)"><svg width="18" height="15" viewBox="0 0 18 15"><text x="9" y="13" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="15" font-weight="600" fill="#3b3b3b">A</text></svg><span class="ob" id="oc-bar-font"></span></span><span class="od" onmousedown="event.preventDefault()" onclick="ocFontMenu(event)" aria-label="フォントの色の一覧">▾</span></span><span class="osplit ostyle nd" title="塗り・枠線・文字の色をまとめて設定"><span class="om" onmousedown="event.preventDefault()" onclick="ocSetStyle(ocLast.style)"><span class="os" id="oc-style-sample">Abc</span>一括</span><span class="od" onmousedown="event.preventDefault()" onclick="ocStyleMenu(event)" aria-label="まとめて設定する色の一覧">▾</span></span></div>
         <div class="fr"><span class="rlabel">線の種類</span><button type="button" class="fb" id="btn-dashed" onmousedown="event.preventDefault()" onclick="toggleDashed()" title="選択したシェイプ／接続線を実線⇔点線で切り替え">点線</button></div>
       </div>
       <div class="fh">文字</div>
-      <div class="fr needsel"><span class="rlabel">文字サイズ</span><span id="fontsize-tools" style="display:inline-flex;align-items:center;gap:4px">
+      <div class="fr needsel nd"><span class="rlabel">文字サイズ</span><span id="fontsize-tools" style="display:inline-flex;align-items:center;gap:4px">
           <span class="fsbox">
             <input id="font-size-input" type="text" inputmode="numeric" autocomplete="off" aria-label="文字サイズ" title="文字サイズ（直接入力できます）"
                    onchange="applyFontSizeInput(this.value)" onblur="fontSizeInputBlur(event)"
@@ -1988,7 +1998,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           </span>
           <button class="tbtn fsstep" onmousedown="event.preventDefault()" onclick="stepFontSize(1)" title="文字を大きくする">A<span>˄</span></button>
           <button class="tbtn fsstep fsdown" onmousedown="event.preventDefault()" onclick="stepFontSize(-1)" title="文字を小さくする">A<span>˅</span></button></span></div>
-      <div class="fr needsel"><button class="fb" onmousedown="event.preventDefault()" aria-label="文字を左に揃える" onclick="setTextAlign('left')" title="テキストを左揃え"><svg width="15" height="15" viewBox="0 0 16 16"><g class="algn"><line x1="2" y1="3" x2="14" y2="3"/><line x1="2" y1="6.33" x2="9.5" y2="6.33"/><line x1="2" y1="9.67" x2="14" y2="9.67"/><line x1="2" y1="13" x2="9.5" y2="13"/></g></svg>左</button><button class="fb" onmousedown="event.preventDefault()" aria-label="文字を中央に揃える" onclick="setTextAlign('center')" title="テキストを中央揃え"><svg width="15" height="15" viewBox="0 0 16 16"><g class="algn"><line x1="2" y1="3" x2="14" y2="3"/><line x1="4.25" y1="6.33" x2="11.75" y2="6.33"/><line x1="2" y1="9.67" x2="14" y2="9.67"/><line x1="4.25" y1="13" x2="11.75" y2="13"/></g></svg>中央</button><button class="fb" onmousedown="event.preventDefault()" aria-label="文字を右に揃える" onclick="setTextAlign('right')" title="テキストを右揃え"><svg width="15" height="15" viewBox="0 0 16 16"><g class="algn"><line x1="2" y1="3" x2="14" y2="3"/><line x1="6.5" y1="6.33" x2="14" y2="6.33"/><line x1="2" y1="9.67" x2="14" y2="9.67"/><line x1="6.5" y1="13" x2="14" y2="13"/></g></svg>右</button></div>
+      <div class="fr needsel nd"><button class="fb" onmousedown="event.preventDefault()" aria-label="文字を左に揃える" onclick="setTextAlign('left')" title="テキストを左揃え"><svg width="15" height="15" viewBox="0 0 16 16"><g class="algn"><line x1="2" y1="3" x2="14" y2="3"/><line x1="2" y1="6.33" x2="9.5" y2="6.33"/><line x1="2" y1="9.67" x2="14" y2="9.67"/><line x1="2" y1="13" x2="9.5" y2="13"/></g></svg>左</button><button class="fb" onmousedown="event.preventDefault()" aria-label="文字を中央に揃える" onclick="setTextAlign('center')" title="テキストを中央揃え"><svg width="15" height="15" viewBox="0 0 16 16"><g class="algn"><line x1="2" y1="3" x2="14" y2="3"/><line x1="4.25" y1="6.33" x2="11.75" y2="6.33"/><line x1="2" y1="9.67" x2="14" y2="9.67"/><line x1="4.25" y1="13" x2="11.75" y2="13"/></g></svg>中央</button><button class="fb" onmousedown="event.preventDefault()" aria-label="文字を右に揃える" onclick="setTextAlign('right')" title="テキストを右揃え"><svg width="15" height="15" viewBox="0 0 16 16"><g class="algn"><line x1="2" y1="3" x2="14" y2="3"/><line x1="6.5" y1="6.33" x2="14" y2="6.33"/><line x1="2" y1="9.67" x2="14" y2="9.67"/><line x1="6.5" y1="13" x2="14" y2="13"/></g></svg>右</button></div>
       <div id="fmt-geo" class="needsel">
         <div class="fh">位置と大きさ</div>
         <div class="fr"><span class="rlabel">横位置</span><input class="fn" id="fmt-x" type="number" step="1" aria-label="横位置" onchange="fmtGeom('x',this.value)"><span class="rlabel" style="min-width:42px">縦位置</span><input class="fn" id="fmt-y" type="number" step="1" aria-label="縦位置" onchange="fmtGeom('y',this.value)"></div>
@@ -1996,7 +2006,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       </div>
       <div id="fmt-ops" class="needsel">
         <div class="fh">操作</div>
-        <div class="fr"><button type="button" class="fb" onclick="brushStart()"><svg class="ic" aria-hidden="true"><use href="#i-brush"/></svg>書式コピー</button><button type="button" class="fb" id="fmt-type" onclick="uiTypeMenu(this)"><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg>種類変更</button><button type="button" class="fb" id="fmt-dup" onclick="uiDuplicate()"><svg class="ic" aria-hidden="true"><use href="#i-dup"/></svg>複製</button></div>
+        <div class="fr"><button type="button" class="fb nd" onclick="brushStart()"><svg class="ic" aria-hidden="true"><use href="#i-brush"/></svg>書式コピー</button><button type="button" class="fb" id="fmt-type" onclick="uiTypeMenu(this)"><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg>種類変更</button><button type="button" class="fb" id="fmt-dup" onclick="uiDuplicate()"><svg class="ic" aria-hidden="true"><use href="#i-dup"/></svg>複製</button></div>
       </div>
     </div>
     <div id="info-pane" class="dyn" style="display:none"></div>
@@ -2046,25 +2056,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   </div>
 </div>
 
-<!-- v8.03: マインドマップ テキスト出力モーダル -->
-<div id="mindexp-modal" style="display:none;position:fixed;inset:0;z-index:60">
-  <div onclick="closeMindTextExport()" style="position:absolute;inset:0;background:rgba(15,23,42,.45)"></div>
-  <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:460px;max-width:92vw;background:#fff;border-radius:10px;box-shadow:0 12px 40px rgba(15,23,42,.3);padding:18px;font-size:13px">
-    <div style="font-size:15px;font-weight:700;margin-bottom:10px">↓ マインドマップをテキスト出力</div>
-    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
-      <label style="cursor:pointer"><input type="radio" name="mindexp-fmt" value="md" checked> Markdown（箇条書き。状態・属性は【タグ】で付記）</label>
-      <label style="cursor:pointer"><input type="radio" name="mindexp-fmt" value="opml"> OPML（.opml／アウトライナー連携用）</label>
-      <label style="cursor:pointer"><input type="radio" name="mindexp-fmt" value="mm"> FreeMind（.mm／状態・重要度はアイコンでも表示）</label>
-    </div>
-    <div style="font-size:11px;color:#94a3b8;margin-bottom:12px">※ 折り畳み中の枝も含め、全ノードを書き出します。</div>
-    <!-- v8.34追補: 肯定の選択肢を左、否定・取りやめを右に並べる（Windows の順。質問 G4・2026-11-16） -->
-    <div style="display:flex;justify-content:flex-end;gap:8px">
-      <button class="btn-primary" onclick="runMindTextExport()">↓ ダウンロード</button>
-      <button onclick="closeMindTextExport()">キャンセル</button>
-    </div>
-  </div>
-</div>
-
 <!-- テキストから作図 入力モーダル（B-1 v4.16。B-2〜B-4 でも再利用予定の基盤） -->
 <div id="t2d-modal" style="display:none;position:fixed;inset:0;z-index:60">
   <div onclick="closeText2Diagram()" style="position:absolute;inset:0;background:rgba(15,23,42,.45)"></div>
@@ -2104,7 +2095,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
 <!-- 名前をつけて保存 モーダルダイアログ -->
 <div id="save-modal" style="display:none">
-  <div id="save-modal-bg" onclick="closeSaveDialog()"></div>
+  <div id="save-modal-bg"></div>
   <div id="save-modal-box">
     <div id="save-modal-title">名前をつけて保存</div>
     <div id="save-modal-label">ファイル名</div>
@@ -2121,7 +2112,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
 <!-- ガント: タスク詳細編集モーダル -->
 <div id="gantt-modal">
-  <div id="gantt-modal-bg" onclick="closeGanttModal()"></div>
+  <div id="gantt-modal-bg"></div>
   <div id="gantt-modal-box">
     <div id="gantt-modal-title">タスクの編集</div>
     <div id="gantt-modal-fields"></div>
@@ -2139,7 +2130,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
 <!-- 微修正(v8.00据置): 見出し編集ダイアログ（工程表の見出しをダブルクリックで開く） -->
 <div id="gantt-head-modal">
-  <div class="ghm-bg" onclick="closeGanttHeadEditor(false)"></div>
+  <div class="ghm-bg"></div>
   <div class="ghm-box">
     <div class="ghm-h">見出しの編集</div>
     <div id="ghm-body"></div>
@@ -2153,7 +2144,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
 <!-- 追補(v7.05): 樹状図の箱 編集ダイアログ（ダブルクリックで開く。行・列はボタンで追加） -->
 <div id="org-modal">
-  <div id="org-modal-bg" onclick="closeOrgModal()"></div>
+  <div id="org-modal-bg"></div>
   <div id="org-modal-box">
     <div id="org-modal-title">ノードの編集</div>
     <div id="org-modal-fields"></div>
@@ -2420,7 +2411,7 @@ const LC=[
 const VIRTUAL_LANE={id:'__virtual__',name:'',bg:'#f8fafc',hd:'#e2e8f0',w:800};
 // v8.14: このアプリの版番号。保存データに入れておき、読み込んだファイルが古い版で
 //   作られたものかを判断する（古ければ接続線の経路を今の仕組みで引き直す）。
-const APP_VER='9.2.0';
+const APP_VER='9.2.1';
 
 // v8.18: 点線スタイル。省略可能な工程（条件により実施しない処理）を点線の枠・線で表す業務フロー記法のため、
 //   ノード n.dashed / エッジ ed.dashed（true のみ保持・実線はキー削除＝fontSize と同じ流儀）。
@@ -2931,7 +2922,7 @@ function ganttNudgeSel(dir,unit){
     if(n.type==='gantt_milestone'){ if(n.date) n.date=ganttFmt(ganttAddUnit(n.date,dir,sc),g.scale); }
     else { if(n.startDate) n.startDate=ganttFmt(ganttAddUnit(n.startDate,dir,sc),g.scale); if(n.endDate) n.endDate=ganttFmt(ganttAddUnit(n.endDate,dir,sc),g.scale); }
   });
-  snap(); render();
+  snapNudge(); render();
   const n=ns[0]; hint(ns.length>1?(ns.length+'件を動かしました'):(n.type==='gantt_milestone'?('日付: '+ganttHintD(n.date)):('期間: '+ganttHintD(n.startDate)+' 〜 '+ganttHintD(n.endDate))));
   ganttMoveSoon(base);   // v9.2.0: 押し終わってから、後続タスクの日程を確かめる
 }
@@ -3574,6 +3565,24 @@ function showNewModal(){document.getElementById('new-modal').style.display='flex
 function hideNewModal(){document.getElementById('new-modal').style.display='none'; startHidden();}
 // v7.07: 汎用 確認ダイアログ（はい/いいえ）。onYes は「はい」を押した時のみ実行。「いいえ」は閉じるだけ。
 let _confirmYesCb=null;
+// v9.2.1: 連打（ダブルクリック）の 2 回目が、1 回目で表示された別の物に届くのを防ぐ。
+//   窓＝1 回目を押した時に表示されていなかった窓のボタンは、同じ連打では動かさない（テンプレートのダブルクリックで
+//   確認の［保存しない］が押され、図が消えていた）。余白のダブルクリック（svgDbl）は、1 回目も余白を押した時だけ有効にする
+let _pressOn=null;
+const _pressBtn=x=>x&&x.closest?x.closest('button,[onclick],.oc-sw,.oc-style,.oc-item'):null, _pressName=b=>b?[b.id,b.title,b.textContent].join('|'):'';
+const _pressWin=x=>x&&x.closest?x.closest('body>[id$="-modal"]'):null;
+// 連打の 1 回目で窓が閉じた時は、2 回目を下の図に届かせない
+const _pressGone=()=>{ const w=_pressOn&&_pressOn.win; return !!w&&(!w.isConnected||getComputedStyle(w).display==='none'); };
+['mousedown','mouseup','dblclick'].forEach(k=>document.addEventListener(k,ev=>{ if(ev.detail>1&&_pressGone()&&!_pressWin(ev.target)){ ev.preventDefault(); ev.stopImmediatePropagation(); } },true));
+document.addEventListener('mousedown',ev=>{ if(ev.detail<=1) _pressOn={win:_pressWin(ev.target),btn:_pressBtn(ev.target),name:_pressName(_pressBtn(ev.target)),part:!!(ev.target.closest&&ev.target.closest('[data-nid],.ui-only'))}; },true);
+document.addEventListener('click',ev=>{
+  if(ev.detail<=1||!_pressOn) return;
+  if(_pressGone()){ ev.preventDefault(); ev.stopImmediatePropagation(); return; }
+  const w=_pressWin(ev.target), b=_pressBtn(ev.target), nm=_pressName(b);
+  // ボタンも同じ。1 回目で並びが変わり、カーソルの下に来た別のボタン（開いた一覧の項目、詰まった一覧の次の行の削除）は押さない。
+  //   描き直しで作り直された同じボタン（文字サイズの拡大など）は、これまでどおり続けて押せる
+  if((w&&w!==_pressOn.win)||(b&&b!==_pressOn.btn&&(nm!==_pressOn.name||/削除|✕|×/.test(nm)))){ ev.preventDefault(); ev.stopImmediatePropagation(); }
+},true);
 function showConfirm(msg,onYes){
   _confirmYesCb=onYes;
   document.getElementById('confirm-modal-msg').textContent=msg;
@@ -4201,6 +4210,7 @@ function removeLane(id){
 }
 function connNid(){return S.conn?(typeof S.conn==='object'?S.conn.nid:S.conn):null;}
 function connFromLid(){return S.conn&&typeof S.conn==='object'?S.conn.fromLid:null;}
+function snapChanged(){ if(snapData()!==S.hist[S.hi]) snap(); }   // v9.2.1: 入力の確定時に、変わっていれば履歴に積む
 function renameLane(id,v){const l=S.lanes.find(l=>l.id===id);if(l){l.name=v;render()}}
 // v8.28: レーン幅の適用を1か所に＝境界のドラッグ（毎フレーム）とサイドバーの数値入力が共用。
 //   差分ぶん後ろのレーンのシェイプを平行移動し（どのレーンにいるかは lane.w を書き換える前に位置込みで判定＝
@@ -5282,6 +5292,13 @@ function selectAll(){
 // v8.23: 複数レーンプロセスの主軸位置を x/y から mainPos へ写す（x/y/w/h は normalizeCrosslaneGeometry が
 //   毎 render mainPos 等から作り直す派生値＝mainPos を書かないと render で元位置へ戻る）
 function syncCrosslaneMain(n){ if(n&&isCrosslaneType(n.type)&&n.mainPos!=null) n.mainPos=isV()?n.y:n.x; }
+// v9.2.1: 続けて押した矢印キーは、履歴 1 件にまとめる（1 回ごとに積むと、上限の 80 件がすぐに埋まり、前の作業を元に戻せなくなる）
+let _nudge={key:'',at:0,data:null};
+function snapNudge(){
+  if(_snapMute) return; const key=S.sel.join(), now=Date.now();
+  if(_nudge.key===key&&now-_nudge.at<1000&&S.hi>0&&S.hist[S.hi]===_nudge.data) S.hi--;
+  snap(); _nudge={key,at:now,data:S.hist[S.hi]};
+}
 function nudgeSel(dx,dy){
   if(!S.sel.length)return;
   if(S.diagramType==='gantt'||S.diagramType==='sequence')return;
@@ -5311,7 +5328,7 @@ function nudgeSel(dx,dy){
     n.x=Math.max(0,n.x); n.y=Math.max(0,n.y);
     moved++;
   });
-  if(moved){
+  if(moved&&[..._pre].some(([id,p])=>{ const n=S.nodes.find(x=>x.id===id); return n.x!==p[0]||n.y!==p[1]; })){   // v9.2.1: 端で止まって動かない時は、履歴に積まない
     // v8.14追補: 動かしたシェイプに接する手動経路（orthoWps/waypoints）も同じ量だけ平行移動
     S.edges.forEach(ed=>{
       const id=_pre.has(ed.from)?ed.from:(_pre.has(ed.to)?ed.to:null);
@@ -5323,7 +5340,7 @@ function nudgeSel(dx,dy){
       if(ed.waypoints) ed.waypoints=ed.waypoints.map(p=>({x:p.x+sx,y:p.y+sy}));
       if(ed.orthoWps) ed.orthoWps=ed.orthoWps.map(p=>({x:p.x+sx,y:p.y+sy}));
     });
-    snap(); render();
+    snapNudge(); render();
   }
 }
 
@@ -5464,8 +5481,9 @@ function applyFontSize(px){
 }
 function applyFontSizeInput(val){
   const v=parseFloat(String(val).replace(/[^\d.]/g,''));
-  if(!isFinite(v)||v<=0){ syncFontSizeUI(); return; }
-  applyFontSize(v);
+  const out=!isFinite(v)||v<FONT_MIN||v>FONT_MAX, say=`文字サイズは ${FONT_MIN}〜${FONT_MAX} で指定してください`;   // v9.2.1: 範囲の外の値は、知らせる
+  if(!isFinite(v)||v<=0){ syncFontSizeUI(); if(String(val).trim()) hint(say); return; }
+  applyFontSize(v); if(out) hint(say+`（${Math.max(FONT_MIN,Math.min(FONT_MAX,Math.round(v)))} にしました）`);
 }
 // 拡大(+1)／縮小(-1)。Word と同じく一覧の段を1つずつ動く。
 function stepFontSize(dir){
@@ -5626,6 +5644,7 @@ function snap(){
   S.hist=S.hist.slice(0,S.hi+1); S.hist.push(d);
   if(S.hist.length>80)S.hist.shift();
   S.hi=S.hist.length-1;
+  hintStale();
 }
 // v8.32（計画外の修正）: 図を丸ごと入れ替えた直後（図種の切り替え・新規作成・インポート）は、履歴を空にして今の状態を 1 件目にする。
 //   従来は入れ替える前の履歴が残り、Ctrl+Z で前の図の中身だけが今の図種に戻っていた（restore は図種・向きを戻さない）
@@ -7903,6 +7922,7 @@ function renderGantt(){
   svg.setAttribute('width',SVG_W); svg.setAttribute('height',SVG_H);
   ['g-lanes','g-grid','g-lifelines','g-guides','g-lane-bands','g-edges','g-nodes','g-dividers','g-gantt-left','g-gantt-top','g-gantt-corner'].forEach(id=>{document.getElementById(id).innerHTML='';});
   Array.from(document.querySelectorAll('#diagram-svg clipPath')).forEach(el=>{ if((el.id||'').indexOf('gw-clip-')===0) el.remove(); });   // v8.08追補: 段のクリップ定義を作り直す
+  _quickWrap={};
   if(ganttWrapOn()){
     // v8.08: 段ごとに「軸原点＝段の先頭」へ差し替え、Yは平行移動グループでずらして同じ描画関数を再利用する。
     //   v8.08追補: 段の一覧と行レイアウトは ganttBands() が段ごとに持つ（工程が無い行／工程が1つも無い段は出さない）。
@@ -7910,6 +7930,7 @@ function renderGantt(){
     for(let k=0;k<bs.length;k++){
       _gwBand=k; _gwDY=bs[k].dy;
       calcGanttPositions();   // その段の原点でバー座標を再計算（段外のバーは描画側で除外）
+      S.nodes.forEach(n=>{ if(n.x==null||_quickWrap[n.id]||!ganttNodeInBand(n,bs[k].i)) return; const x=Math.max(n.x,ganttLeftW()), r=Math.min(n.x+n.w,ganttRightEdge()); _quickWrap[n.id]={x,y:n.y+_gwDY,w:Math.max(1,r-x),h:n.h}; });   // v9.2.1: 簡易書式の位置
       renderGanttRows();
       renderGanttGrid();
       renderGanttEdges();
@@ -9173,9 +9194,23 @@ function closeGanttModal(){
   _ganttEditId=null; _ganttEditColor=null; _gmPendingCols=[];   // v8.32: 足しかけの列は捨てる
   _gmPendingRows=[]; _gmDelRows=[];   // v8.33: 足しかけ・消しかけの行も捨てる
 }
+// v9.2.1: 終了日が開始日より前の時は、適用せずに該当する欄の下で知らせる（従来は、知らせずに 2 つの日付を入れ替えた）
+function ganttModalDatesOk(){
+  const box=document.getElementById('gantt-modal-box'); box.querySelectorAll('.gm-err').forEach(x=>x.remove());
+  const bad=(a,b)=>a&&b&&a.value&&b.value&&ganttParseDate(b.value)<ganttParseDate(a.value);
+  const show=(at,inp,msg)=>{ at.after(dom('div',{class:'gm-err',role:'alert'},msg)); inp.focus(); inp.scrollIntoView({block:'center'}); return false; };
+  for(const x of box.querySelectorAll('input[type=date],input[type=datetime-local]')) if((x.value&&!ganttYearOk(x.value))||x.validity.badInput) return show(x.closest('.gm-susp-row,.gm-dates,.gm-field')||x,x,'日付を確認してください（年は 1900〜2100）');
+  const s=document.getElementById('gm-start'), ed=document.getElementById('gm-end'); if(bad(s,ed)) return show(ed.closest('.gm-dates')||ed.closest('.gm-field'),ed,'終了日が開始日より前です。日付を修正してください');
+  const n0=S.nodes.find(x=>x.id===_ganttEditId), had=new Set(((n0&&n0.suspensions)||[]).map(x=>x.start+x.end));   // 登録済みの休工期間は、期間の外でも適用を止めない
+  for(const r of box.querySelectorAll('.gm-susp-row')){ const a=r.querySelector('.gm-susp-s'), b=r.querySelector('.gm-susp-e'); if(bad(a,b)) return show(r,b,'休工期間の終了日が開始日より前です。日付を修正してください');
+    if(!a.value!==!b.value) return show(r,a.value?b:a,'休工期間は、開始日と終了日の両方を入力してください');
+    const day=x=>String(x.value).slice(0,10); if(a.value&&s&&ed&&s.value&&ed.value&&(b.value<day(s)||a.value>day(ed))&&!had.has(a.value+b.value)) return show(r,a,'休工期間がタスクの期間（'+day(s).replace(/-/g,'/')+'〜'+day(ed).replace(/-/g,'/')+'）の外です'); }
+  return true;
+}
 function confirmGanttEdit(){
   const n=S.nodes.find(x=>x.id===_ganttEditId); if(!n){closeGanttModal();return;}
   const val=id=>document.getElementById(id)?.value;
+  if(!ganttModalDatesOk()) return;   // v9.2.1: 図を変える前に確かめる
   n.text=(val('gm-name')||'').trim();
   // v5.01: 情報欄のセル（項目名＋本文）を保存。フェーズ(summary)はセルを持たないため対象外。
   //   v8.32: c0 も追加列と同じ id（gm-col-c0-r3-v など）＝ganttSetCell が c0 の本文を desc/assignee に振り分ける。
@@ -9199,7 +9234,6 @@ function confirmGanttEdit(){
     if(val('gm-date')) n.date=ganttNormInput(val('gm-date'),isHour);
   } else {
     let s=ganttNormInput(val('gm-start'),isHour), ed=ganttNormInput(val('gm-end'),isHour);
-    if(s&&ed&&ganttDiffUnit(s,ed,S.gantt.scale)<0){ const t=s; s=ed; ed=t; } // 逆転を補正
     if(s) n.startDate=s;
     if(ed) n.endDate=ed;
     if(n.type==='gantt_task'){
@@ -9211,7 +9245,7 @@ function confirmGanttEdit(){
         const out=[];
         sb.querySelectorAll('.gm-susp-row').forEach(row=>{
           let a=row.querySelector('.gm-susp-s')?.value, b=row.querySelector('.gm-susp-e')?.value;
-          if(a&&b){ if(ganttParseDate(a)>ganttParseDate(b)){const t=a;a=b;b=t;} out.push({start:a,end:b}); }   // start>end は入替して格納
+          if(a&&b) out.push({start:a,end:b});
         });
         if(out.length) n.suspensions=out; else delete n.suspensions;
       }
@@ -9953,11 +9987,16 @@ function mindAddSibling(id){
   if(pid==null){hint('中心トピックには兄弟を追加できません');return;}
   mindAddChild(pid);
 }
+// v9.2.1: 折り畳みで隠れたノードは選択から外し、折り畳んだノードを選ぶ（見えないノードを Delete で削除していた）
+function mindSelVisible(){
+  const top=id=>{ let r=id; const seen=new Set(); for(let p=mindParentId(id);p&&!seen.has(p);p=mindParentId(p)){ seen.add(p); const n=S.nodes.find(x=>x.id===p); if(n&&n.collapsed) r=p; } return r; };
+  S.sel=[...new Set(S.sel.map(top))];
+}
 // サブツリーの折り畳み/展開トグル（Space / トグルボタン）
 function mindToggleCollapse(id){
   const n=S.nodes.find(x=>x.id===id);
   if(!n||!isMindShape(n.type)||!mindChildren(id).length)return;
-  n.collapsed=!n.collapsed; snap(); render();
+  n.collapsed=!n.collapsed; mindSelVisible(); snap(); render();
 }
 // ── v8.03: 属性設定・レベル切替・フォーカス・未決一覧 ──
 function mindSelectedNodes(){
@@ -9978,7 +10017,7 @@ function mindSetLevel(N){
     const c=N>0&&mindDepth(n.id)>=N;
     if((!!n.collapsed)!==c){ if(c)n.collapsed=true; else delete n.collapsed; changed=true; }
   });
-  if(changed){ snap(); render(); }
+  if(changed){ mindSelVisible(); snap(); render(); }
   hint(N?('レベル'+N+'まで表示（深い階層を折り畳み）'):'すべて展開しました');
 }
 // フォーカスモード: 選択中の1ノードに固定（先祖＋子孫以外を減光）。再実行または対象削除で解除
@@ -10248,9 +10287,11 @@ function mindToFreeMind(tree){
 function openMindTextExport(){
   if(S.diagramType!=='mindmap'){hint('テキスト出力はマインドマップのみ対応です');return;}
   if(!mindRoot()){hint('中心トピックがありません');return;}
-  document.getElementById('mindexp-modal').style.display='';
+  const opt=(v,s,on)=>dom('label',{style:'display:block;cursor:pointer;margin-bottom:8px'},dom('input',{type:'radio',name:'mindexp-fmt',value:v,checked:on}),' '+s);
+  dlgOpen({id:'mindexp',title:'マインドマップをテキスト出力',body:dom('div',{},opt('md','Markdown（箇条書き。状態・属性は【タグ】で付記）',true),opt('opml','OPML（.opml／アウトライナー連携用）'),opt('mm','FreeMind（.mm／状態・重要度はアイコンでも表示）'),dom('div',{style:'font-size:11px;color:#64748b'},'※ 折り畳み中の枝も含め、全ノードを書き出します。')),
+    buttons:[{label:'↓ ダウンロード',pri:true,run:runMindTextExport},{label:'キャンセル'}]});
 }
-function closeMindTextExport(){document.getElementById('mindexp-modal').style.display='none';}
+function closeMindTextExport(){dlgClose('mindexp');}
 function runMindTextExport(){
   const root=mindRoot(); if(!root){closeMindTextExport();return;}
   const sel=document.querySelector('input[name="mindexp-fmt"]:checked');
@@ -10328,7 +10369,7 @@ function render(){
   // v8.31: ガントは renderGantt の後に syncPrintPaperUI＝倍率の読み出し（ganttPrintPlan）が行レイアウト確定後の値を見る
   //   （前に呼ぶと 1 回前の render のレイアウトで計算され、タスク追加の直後に 1 フレーム古い倍率が出る）
   if(S.diagramType==='gantt'){ ganttPvWith(renderGantt); syncPrintPaperUI(); syncSelectionHint(); return; }
-  if(S.diagramType==='mindmap'){ renderMindmap(); return; }
+  if(S.diagramType==='mindmap'){ renderMindmap(); if(_hintSel&&!svgEditorActive()){ _hintSel=false; hint(modeHint()); } return; }   // v9.2.1: 文字の編集の案内を残さない
   calcCanvasSize();
   const svg=document.getElementById('diagram-svg');
   svg.setAttribute('width',SVG_W); svg.setAttribute('height',SVG_H);
@@ -10377,6 +10418,14 @@ function render(){
 // v8.10: レーン本体（背景・区切り線・外枠）は g-lanes、見出し帯は最前面の g-lane-hdr に分けて描く。
 //   見出しを別レイヤにしたのは、position:sticky の重ね箱に載せて固定表示するため（syncLaneSticky）。
 //   分けても描く内容・座標は従来と同一なので、見た目・レーンドラッグの操作感は変わらない。
+// v9.2.1: 見出しに入らないレーン名は 2 行に分け、それでも入らない分は「…」にする（従来は、はみ出して隣の見出しに重なった）
+function laneNameLines(name,max,rows,len){
+  name=String(name||''); if(len(name)<=max) return [name];
+  const out=['']; let cut=false;
+  for(const ch of name){ if(len(out[out.length-1]+ch)>max&&out[out.length-1]){ if(out.length===rows){ cut=true; break; } out.push(''); } out[out.length-1]+=ch; }
+  if(cut){ let s=[...out[rows-1]]; while(s.length&&len(s.join('')+'…')>max) s.pop(); out[rows-1]=s.join('')+'…'; }
+  return out;
+}
 function renderLanes(){
   const g=document.getElementById('g-lanes'); g.innerHTML='';
   const gh=document.getElementById('g-lane-hdr'); if(gh) gh.innerHTML='';
@@ -10395,7 +10444,9 @@ function renderLanes(){
       hr.addEventListener('dblclick',ev=>{ev.stopPropagation(); if(S.mode!=='connect') editLaneName(l.id);});   // v8.13追補
       gh.appendChild(hr);
       const t=e('text',{x:x+l.w/2,y:hdr/2,'text-anchor':'middle','dominant-baseline':'middle','font-size':'13','font-weight':'600',fill:'#1e293b','pointer-events':'none'});
-      t.textContent=l.name; gh.appendChild(t);
+      const ls=laneNameLines(l.name,l.w-10,2,s=>textW(s,13)); if(ls.length===1) t.textContent=ls[0];
+      else { t.setAttribute('y',hdr/2-8); ls.forEach((s,k)=>{ const q=e('tspan',{x:x+l.w/2,dy:k?16:0}); q.textContent=s; t.appendChild(q); }); }
+      gh.appendChild(t);
       if(i<S.lanes.length-1)g.appendChild(e('line',{x1:x+l.w,y1:0,x2:x+l.w,y2:SVG_H,stroke:'#94a3b8','stroke-width':1.5}));
       x+=l.w;
     });
@@ -10409,13 +10460,13 @@ function renderLanes(){
       hr.addEventListener('dblclick',ev=>{ev.stopPropagation(); if(S.mode!=='connect') editLaneName(l.id);});   // v8.13追補
       gh.appendChild(hr);
       // 横モードのヘッダー: 1文字ずつ縦に並べる縦読み形式
-      const chars=[...l.name];
-      const charH=18, totalH=chars.length*charH;
+      const charH=18, cols=laneNameLines(l.name,Math.max(1,Math.floor((l.w-4)/charH)),2,s=>[...s].length);
+      cols.forEach((col,k)=>{ const chars=[...col], totalH=chars.length*charH, cx=cols.length>1?hdr/2+(k?-10:10):hdr/2;   // 縦書きなので、右の列から読む
       const startY=y+l.w/2-totalH/2+charH/2;
       chars.forEach((ch,ci)=>{
-        const ct=e('text',{x:hdr/2,y:startY+ci*charH,'text-anchor':'middle','dominant-baseline':'middle','font-size':'13','font-weight':'600',fill:'#1e293b','pointer-events':'none'});
+        const ct=e('text',{x:cx,y:startY+ci*charH,'text-anchor':'middle','dominant-baseline':'middle','font-size':'13','font-weight':'600',fill:'#1e293b','pointer-events':'none'});
         ct.textContent=ch; gh.appendChild(ct);
-      });
+      }); });
       if(i<S.lanes.length-1)g.appendChild(e('line',{x1:0,y1:y+l.w,x2:SVG_W,y2:y+l.w,stroke:'#94a3b8','stroke-width':1.5}));
       y+=l.w;
     });
@@ -12267,6 +12318,7 @@ function setMode(m){
 //   syncSelectionHint の復帰が共用＝文言の二重管理を防ぐ。ハンドツールは v8.26 の右クリック削除に加え、v8.28 で
 //   接続線の選択と○＋の接続もできるようになったので案内に含める
 function modeHint(){
+  if(activePal) return palHint(activePal);   // v9.2.1: 続けて配置できる間は、配置の案内を表示する
   if(S.mode==='connect') return '接続元シェイプをクリック → 接続先シェイプをクリック (Escでキャンセル)';
   // v8.31追補㉗: 要約（ユーザー決定 2026-10-08）。シェイプと接続線の操作は選択モードと同じ（v8.28／v8.29）なので並べず、ハンドツールだけの
   //   違いと戻り方だけを書く。キャンバスが狭いと末尾から「…」で切れるので、大事なことを前に置く
@@ -12300,10 +12352,21 @@ function palClick(type){
   activePal=type;
   palMark();
   if(flowOk()) document.getElementById('diagram-svg').classList.add('pal-put');
+  hint(palHint(type));
+}
+function printPtFix(i){   // v9.2.1
+  const v=parseFloat(i.value); if(i.value===''||printPtNorm(i.value)!=null) return;
+  i.value=Number.isFinite(v)?Math.max(6,Math.min(72,v)):''; onPrintBandChange(); hint('文字サイズは 6〜72pt です。'+(i.value?i.value+'pt':'自動')+' にしました');
+}
+function pdfScaleFix(i){   // v9.2.1: 使えない倍率は、実際に使う値に直して知らせる
+  const v=parseFloat(i.value), x=Number.isFinite(v)?Math.max(10,Math.min(400,v)):100; if(String(x)===i.value) return;
+  i.value=x; renderPageBreaks(); hint('印刷の倍率は 10〜400% です。'+x+'% にしました');
+}
+function palHint(type){   // 配置待ちの案内
   const label=getDT().palLabels[type]||SD[type]?.text||type;
-  if(type==='group_box') hint(`「${label}」: 何もない所で 2 つの角を順にクリック、またはドラッグで囲んで配置（何もない所で右クリック / Esc でキャンセル）`);   // v8.31追補⑱
-  else if(type==='gantt_summary'&&S.diagramType==='gantt') hint(`「${label}」: 入れたいタスクのバー・タスク名・行をクリックして配置（何もない所で右クリック / Esc でキャンセル）`);   // v8.33追補
-  else hint(`「${label}」: キャンバスをクリックして配置（何もない所で右クリック / Esc でキャンセル）`);
+  if(type==='group_box') return `「${label}」: 何もない所で 2 つの角を順にクリック、またはドラッグで囲んで配置（何もない所で右クリック / Esc でキャンセル）`;   // v8.31追補⑱
+  if(type==='gantt_summary'&&S.diagramType==='gantt') return `「${label}」: 入れたいタスクのバー・タスク名・行をクリックして配置（何もない所で右クリック / Esc でキャンセル）`;   // v8.33追補
+  return `「${label}」: キャンバスをクリックして配置（何もない所で右クリック / Esc でキャンセル）`;
 }
 
 // ── Palette drag ──
@@ -12699,6 +12762,7 @@ function svgMD(ev){
 }
 function svgDbl(ev){
   if(svgEditorActive())return;   // v8.10: 編集中の余白ダブルクリックで新しい四角を作らない
+  if(_pressOn&&_pressOn.part)return;   // v9.2.1: 1 回目にシェイプや ○＋ などのボタンを押した連打では作らない
   if(gapState)return;            // v8.25: 隙間挿入中の連続クリックで四角を作らない
   // v8.32追補（B-2）: マインドマップ・ガントは四角（rect）を描かない＝余白のダブルクリックで見えない「プロセス」が増え、保存にも入っていた
   if(S.diagramType==='mindmap'||S.diagramType==='gantt')return;
@@ -13432,7 +13496,7 @@ function ocEdgeW(ed,isSel){ const w=Number(ed.sw), ok=Number.isFinite(w)&&w>0&&w
 function showLaneColorMenu(ev,laneId){
   ev.stopPropagation();
   const lane=S.lanes.find(l=>l.id===laneId); if(!lane)return;
-  const apply=(bg,hd)=>{ lane.bg=bg; lane.hd=hd; lanePanel(); render(); };
+  const apply=(bg,hd)=>{ const l=S.lanes.find(x=>x.id===laneId); if(!l) return; l.bg=bg; l.hd=hd; snapChanged(); lanePanel(); render(); };   // v9.2.1: 履歴に積む
   // v8.34: Office と同じ色の一覧。1 色選ぶと背景と見出し帯の組を自動で作る（淡い色＝その色を見出し帯に・濃い色＝淡くして使う）
   ocOpen(ev.currentTarget,{title:'レーンの色',cur:lane.hd,side:true,
     presets:LC.map(c=>({fill:c.bg,stroke:c.hd,name:'これまでの色'})),presetTitle:'これまでの色',presetCols:7,
@@ -15695,6 +15759,7 @@ document.addEventListener('keydown',ev=>{
   if((ev.ctrlKey||ev.metaKey)&&(ev.key==='s'||ev.key==='S')){ev.preventDefault();overwriteSave();return;}
   if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&(ev.key==='k'||ev.key==='K')){ev.preventDefault();openCommand();return;}   // v9.1.0: 機能検索
   if(ev.target.tagName==='INPUT'||ev.target.tagName==='TEXTAREA')return;
+  if(ev.target.tagName==='SELECT'&&!ev.ctrlKey&&!ev.metaKey&&ev.key!=='Escape')return;   // v9.2.1: 選択欄の操作中のキーで、図を変えない
   // マインドマップ: Tab=子追加 / Enter=兄弟追加 / Space=折り畳みトグル
   if(S.diagramType==='mindmap'&&!pasteMode){
     const selN=S.sel.length===1?S.nodes.find(n=>n.id===S.sel[0]):null;
@@ -15759,12 +15824,13 @@ function lanePanel(){
     row.innerHTML=`<div class="lhandle" draggable="true" title="ドラッグで並べ替え"></div>
 <div class="lbody"><div class="l1">
 <div class="ldot lane-color-dot" style="background:${ghEsc(l.hd)};width:15px;height:15px;border-radius:4px;cursor:pointer" title="クリックでレーンの色を変更" onclick="showLaneColorMenu(event,this.closest('.lr').dataset.lid)"></div>
-<input class="lname" value="${ghEsc(l.name)}" onchange="renameLane(this.closest('.lr').dataset.lid,this.value)" oninput="renameLane(this.closest('.lr').dataset.lid,this.value)">
+<input class="lname" value="${ghEsc(l.name)}" onchange="renameLane(this.closest('.lr').dataset.lid,this.value);snapChanged()" oninput="renameLane(this.closest('.lr').dataset.lid,this.value)">
 <button class="ldel" onclick="removeLane(this.closest('.lr').dataset.lid)" title="削除">✕</button>
 </div><div class="l2"><span class="lwlab">${_wlab}</span>
 <input class="lw" type="number" min="${LANE_MIN_W}" step="${LANE_SNAP}" value="${Math.round(l.w)}" title="レーンの${_wlab}（px・最小${LANE_MIN_W}・▲▼は${LANE_SNAP}px刻み）。境界のドラッグでも変えられます（${LANE_SNAP}px刻み・Alt で自由）" onchange="setLaneWidth(this.closest('.lr').dataset.lid,this.value)"><span class="lunit">px</span>
 </div></div>`;
     // ハンドルからD&D開始、行をドロップ先とする
+    row.querySelector('.lname').addEventListener('keydown',ev=>{ if(ev.key==='Enter'&&!ev.isComposing) ev.currentTarget.blur(); });   // v9.2.1: Enter で確定
     const handle=row.querySelector('.lhandle');
     handle.addEventListener('dragstart',ev=>{laneDragSrc=l.id;row.classList.add('dragging');ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain',l.id);});
     handle.addEventListener('dragend',()=>{laneDragSrc=null;document.querySelectorAll('.lr').forEach(r=>r.classList.remove('dragging','drop-before','drop-after'));});
@@ -16068,8 +16134,13 @@ async function bindPickExisting(){
   hint('上書き保存の対象: '+h.name+'（Ctrl+S でこのファイルへ書き戻します'+(canAsk?'':'。最初の Ctrl+S でブラウザが書き込みの許可を確かめます')+'）');
 }
 // 保存先を選んで保存（OSの保存ダイアログ）。ここで選んだファイルが以後の上書き先になる。
+let _savePicking=false;
 async function saveAsWithPicker(){
   if(HOST==='claude') return hostSaveDoc(true);   // v9.0.0
+  if(_savePicking) return;   // v9.2.1: 保存画面の表示中に、もう一度押された
+  _savePicking=true; try{ await saveAsPick(); } finally { _savePicking=false; }
+}
+async function saveAsPick(){
   const name=curSaveName();
   let h=null;
   try{
@@ -16157,7 +16228,7 @@ async function openImportFile(asked){
     fileHandle=h; fileHandleTried=true; await fhSave(S.docId,h);
     markSaved();   // 読み込んだ直後＝ファイルの内容と一致
     hint('読み込みました: '+h.name+'（「上書き保存」／Ctrl+S でこのファイルに上書きします）');
-  }catch(err){ hint('インポート失敗: '+((err&&err.message)||err)); }
+  }catch(err){ hint(importErr(err)); }
 }
 // ── Save ──
 // v8.09: 保存用HTMLの生成。生成（ここ）と書き出し（ダウンロード／上書き）を分離した。
@@ -16202,20 +16273,22 @@ function saveHtmlCore(name){
 function openSaveAsDialog(){
   const cur=(S_diagramName||document.getElementById('diagram-name').value||'').trim();
   const inp=document.getElementById('save-filename-input');
-  inp.value=cur;
+  document.querySelectorAll('#save-modal .gm-err').forEach(x=>x.remove()); inp.value=cur;
   document.getElementById('save-modal').style.display='flex';
   setTimeout(()=>{inp.focus();inp.select();},50);
 }
 function closeSaveDialog(){
   document.getElementById('save-modal').style.display='none';
 }
-function confirmSaveAs(){
-  const name=document.getElementById('save-filename-input').value.trim()||'ダイアグラム';
-  S_diagramName=name;
-  const ni=document.getElementById('diagram-name');
-  if(ni)ni.value=name;
-  closeSaveDialog();
-  if(FSA_OK||HOST==='claude') saveAsWithPicker(); else saveHtmlCore(name);   // v8.09: 対応ブラウザは保存先を選べる＝選んだファイルが以後の上書き先になる
+async function confirmSaveAs(){
+  // v9.2.1: 空欄は知らせる。末尾の .html は除く。保存を取りやめた時は、図の名称を元に戻す
+  const inp=document.getElementById('save-filename-input'), name=inp.value.trim().replace(/\.html?$/i,'').trim(), old=S_diagramName, ni=document.getElementById('diagram-name'), seq=savedSeq;
+  document.querySelectorAll('#save-modal .gm-err').forEach(x=>x.remove());
+  if(!name){ inp.after(dom('div',{class:'gm-err',role:'alert',style:'margin:6px 0 0'},'名前を入力してください')); inp.focus(); return; }
+  const put=v=>{ S_diagramName=v; if(ni) ni.value=v||''; };
+  put(name); closeSaveDialog();
+  if(FSA_OK||HOST==='claude') await saveAsWithPicker(); else saveHtmlCore(name);
+  if(savedSeq===seq&&S_diagramName===name){ put(old); saveStateSync(); }   // v8.09: 対応ブラウザは保存先を選べる＝選んだファイルが以後の上書き先になる
 }
 
 // ── Export ──
@@ -17424,7 +17497,11 @@ function svgToPng(svg,W,H){   // 2 倍の解像度の PNG（Blob）
   });
 }
 // v9.0.0: AI の書き出し（MDM の export.*）の間はダウンロードせず Blob を受け取る（_dlCapture）
-function dl(blob,name){if(_dlCapture){_dlCapture.push({blob,name});return;}if(HOST==='claude') return hostDownload(blob,name);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+// v9.2.1: ボタンの連打で同じファイルを 2 つ出力しない（図の保存＝.html は、内容が変わっている場合があるため対象外）
+let _dlLast={name:'',at:0};
+function dl(blob,name){if(_dlCapture){_dlCapture.push({blob,name});return;}
+  if(!/\.html$/i.test(name)){ const now=Date.now(), twice=_dlLast.name===name&&now-_dlLast.at<1500; _dlLast={name,at:now}; if(twice) return; }
+  if(HOST==='claude') return hostDownload(blob,name);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 
 // ════════════════════════════════════════════════════════════════════════════
 //  v6.00 段階1 ＋ v6.01 段階2: ガント/工程表の Excel(.xlsx) 出力
@@ -17749,6 +17826,7 @@ async function expExcel(){
 }
 
 // ── インポート（保存した.htmlから編集データを読み込み、現在の図に追記） ──
+const importErr=err=>'インポート失敗: '+(err instanceof SyntaxError||err instanceof TypeError?'ファイルが壊れているため、読み込めません（今の図は変わっていません）':(err&&err.message)||err);
 function importFromFile(ev){
   const file=ev.target.files&&ev.target.files[0];
   ev.target.value=''; // 同一ファイルの再選択を許可
@@ -17758,7 +17836,7 @@ function importFromFile(ev){
     // v8.11追補: 適用の直前にガード（ここまで来ないと中身が読めないので、選択後の確認になる）
     guardDiscard('読み込んだ内容で現在の図は置き換えられます。',()=>{
       try{ if(importStateFromHtml(reader.result,true)){ host.path=''; setTabTitleFromFilename(file.name); } }   // v6.17追補: 取込成功時はタブ名称をインポート元ファイル名に
-      catch(err){ hint('インポート失敗: '+(err&&err.message||err)); }
+      catch(err){ hint(importErr(err)); }
     });
   };
   reader.onerror=()=>hint('インポート失敗: ファイルを読み込めません');
@@ -18104,7 +18182,7 @@ window.addEventListener('resize',applyZoom);                // v8.13追補: ス�
 //   clean のときは returnValue に触れないこと＝空文字を代入するだけでダイアログを出すブラウザがある。
 let _unloadT=null;
 window.addEventListener('beforeunload',ev=>{
-  if(!isDirty()) return;
+  if(!isDirty()&&!manualUnsaved()) return;   // v9.2.1: 業務手順書の未保存の文章も確認する
   ev.preventDefault();
   ev.returnValue='';
   // 離脱が取り消された＝ページが生き続けたときだけ動くタイマー。離れた場合はページごと消えるので発火しない。
@@ -18984,11 +19062,19 @@ function runText2Diagram(){
   const text=document.getElementById('t2d-input').value;
   const msg=document.getElementById('t2d-msg');
   if(!text.trim()){ msg.style.color='#dc2626'; msg.textContent='テキストを入力してください'; return; }
-  let res;
+  if(fmt==='mermaid-flowchart'&&!/--|==|-\.|[[({]|^\s*(?:graph|flowchart)\b/m.test(text)){ msg.style.color='#dc2626'; msg.textContent='フローチャートの記法を読み取れません。［例を挿入］で書き方を確認してください'; return; }
+  // v9.2.1: 別の図種になる時は Ctrl+Z で戻れないため、未保存の変更を先に確かめ、元のファイルにも上書きしない。同じ図種は、これまでどおり Ctrl+Z で戻す
+  if(T2D_TYPE[fmt]!==S.diagramType){ if(document.activeElement) document.activeElement.blur(); guardDiscard('テキストから、別の図を作成します。保存しない場合、今の図の変更は失われます。',()=>t2dMake(fmt,text,msg,true)); return; }
+  t2dMake(fmt,text,msg,false);
+}
+const T2D_TYPE={'mermaid-flowchart':'flowchart','mermaid-sequence':'sequence','mermaid-state':'statechart','mermaid-er':'er','mermaid-class':'uml','mermaid-gantt':'gantt','outline-mindmap':'mindmap','opml-mindmap':'mindmap','freemind-mindmap':'mindmap','csv-orgchart':'orgchart','csv-gantt':'gantt'};
+function t2dMake(fmt,text,msg,other){
+  const name0=S_diagramName; let res;
   try{ res=text2DiagramCore(fmt,text); }   // v9.0.0: 記法ごとの生成は text2DiagramCore（AI の import.text と共用）
   catch(e){ msg.style.color='#dc2626'; msg.textContent='生成エラー: '+e.message; return; }
   if(!res.ok){ msg.style.color='#dc2626'; msg.textContent=res.error; return; }
   closeText2Diagram();
+  if(other){ S.docId=null; fileHandle=null; fileHandleTried=true; host.path=''; if(S_diagramName===name0){ S_diagramName=''; uiEl('diagram-name').value=''; document.title=uiEl('app-title-text').textContent; } }
   let h=`生成しました: シェイプ${res.nodeCount} / 接続線${res.edgeCount}`;
   if(res.warnings&&res.warnings.length) h+=` / 警告${res.warnings.length}件（未対応記述をスキップ）`;
   hint(h);
@@ -19054,12 +19140,30 @@ function ganttSetScale(scale){
   zoomLevel=1; snap(); render();
 }
 function ganttSetStart(v){
-  if(!v)return;
+  if(!v||v===S.gantt.startDate)return;
+  if(!ganttRangeOk(v,S.gantt.endDate)) return;
   S.gantt.startDate=v;
   snap(); render();
 }
+// v9.2.1: 使えない日付は反映せずに知らせる（年の打ち間違いで、数百年分の工程表を描いて画面が止まっていた）
+const ganttYearOk=v=>{ const y=parseInt(v,10); return y>=1900&&y<=2100; };
+function ganttRangeOk(a,b){
+  const m=!ganttYearOk(a)||(b&&!ganttYearOk(b))?'日付の年は 1900〜2100 の範囲で入力してください':b&&ganttParseDate(b)<ganttParseDate(a)?'開始日は完了日以前の日付にしてください（期間を後ろへ移す時は、完了日を先に変更）':'';
+  if(m){ updateGanttToolbar(); toast('日付を変更できません','ng',m); hint(m); } return !m;
+}
+// 日付欄は、キーで入力している間は図に反映しない（1 文字ごとに確定するため）。欄を離れた時か Enter で反映する。カレンダーで選んだ日付は、すぐに反映する
+[['gantt-start-sb',v=>ganttSetStart(v)],['gantt-end-sb',v=>ganttSetEnd(v)]].forEach(([id,set])=>{
+  const x=document.getElementById(id); let typing=false; const go=()=>{ typing=false; set(x.value); };
+  x.addEventListener('keydown',ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); go(); } else if(ev.key!=='Tab') typing=true; });
+  x.addEventListener('pointerdown',()=>{ if(!typing) return; go(); });
+  x.addEventListener('change',()=>{ if(!typing) go(); }); x.addEventListener('blur',()=>{ if(typing) go(); });
+});
+// 年が 6 桁まで入らないように、すべての日付欄に上限を付ける
+document.addEventListener('focusin',ev=>{ const x=ev.target; if(x&&x.tagName==='INPUT'&&!x.max&&(x.type==='date'||x.type==='datetime-local')) x.max=x.type==='date'?'9999-12-31':'9999-12-31T23:59'; });
 // v5.00 ①: 表示範囲の「完了日」（任意）。空なら従来どおり自動延長。
 function ganttSetEnd(v){
+  if((v||'')===(S.gantt.endDate||'')) return;
+  if(v&&!ganttRangeOk(S.gantt.startDate,v)) return;
   S.gantt.endDate=v||'';
   snap(); render();
 }
@@ -19257,7 +19361,10 @@ function closeGanttHeadEditor(commit){
   render();
 }
 // v8.21: display:'' はCSS既定の none に戻る＝ヒントが一度も表示されない既存バグを修正（'block' を明示）
-function hint(msg){const h=document.getElementById('hint');h.textContent=msg;h.style.display=msg?'block':'none'}
+var _hintAt=0, _hintSet=false;
+function hint(msg){const h=document.getElementById('hint');h.textContent=msg;h.style.display=msg?'block':'none';_hintAt=Date.now();_hintSet=false}
+// v9.2.1: 前の操作の結果の案内（「Ctrl+Z で戻ります」など）は、次の操作で図が変わった時に既定の案内へ戻す
+function hintStale(){ if(_hintSet||_hintSel||Date.now()-_hintAt<400) return; hint(modeHint()); _hintSet=true; }
 // v8.31追補㉗: 黒いバーをキャンバス（#canvas-wrap）の中央に置き、横幅の上限をキャンバスの幅−24px にする（入りきらない文は CSS で
 //   末尾を「…」）。従来はウインドウ全体の中央・幅の上限なし＝ハンドツールの案内（1348px）がウインドウの左右からはみ出していた
 //   （ユーザー指摘 2026-10-08）。キャンバスの位置・幅が変わるのはウインドウの大きさ・左右のサイドバーの開閉・マインドマップのリザーブ欄の
@@ -19748,7 +19855,7 @@ function orgAddSubordinate(pid){
     sections:[{text:'役職名',style:'header'},{style:'table',cols:1,rows:[['氏名']]}]};   // v7.02: 表部＝ミニ表
   S.nodes.push(n);
   S.edges.push({id:uid(),from:pid,to:n.id,label:'',fromLabel:'',toLabel:'',fromLid:null,toLid:null});
-  orgRelayoutChildren(pid);
+  orgRelayoutChildren(pid); orgKeepClear(pid);
   // v7.03追補: 選択は上司側に維持＝＋ボタンを続けて押してテンポよく部下を追加できる（ユーザー要望）
   S.sel=[pid]; clearGuides(); snap(); render();
   hint('部下を追加しました（＋を続けて押すと連続追加）。文字と表はダブルクリックで編集');
@@ -19787,6 +19894,15 @@ function orgRelayoutChildren(pid){
     cur+=widths[i]+ORG_GAP_CROSS;
   });
 }
+// v9.2.1: 配下が増えて隣の枝に重なった時は、上の階層も順に並べ直す。図の左端・上端の外に出た時は、図全体をずらす
+function orgKeepClear(pid){
+  const hit=()=>{ const mine=orgSubtreeIds(pid), ns=S.nodes.filter(n=>n.type==='org_node'), a=ns.filter(n=>mine.has(n.id)), b=ns.filter(n=>!mine.has(n.id)); return a.some(p=>b.some(q=>p.x<q.x+q.w&&q.x<p.x+p.w&&p.y<q.y+q.h&&q.y<p.y+p.h)); };
+  const seen=new Set([pid]); let up=orgBossOf(pid);
+  while(up&&!seen.has(up)&&hit()){ seen.add(up); orgRelayoutChildren(up); up=orgBossOf(up); }
+  if(hit()) orgTreePlace();
+  const ns=S.nodes.filter(n=>n.x!=null), dx=Math.max(0,20-Math.min(...ns.map(n=>n.x))), dy=Math.max(0,20-Math.min(...ns.map(n=>n.y)));
+  if(ns.some(n=>n.x<0||n.y<0)) ns.forEach(n=>{ n.x+=dx; n.y+=dy; });
+}
 // 親子付け替え＝旧上司との線を撤去して新しい親の子に。配下サブツリーごと自動配置位置へ平行移動。
 function orgReparent(cid,pid){
   const child=S.nodes.find(n=>n.id===cid), p=S.nodes.find(n=>n.id===pid);
@@ -19800,7 +19916,7 @@ function orgReparent(cid,pid){
   const pos=orgAutoPlacePos(pid,cid,child.w,child.h);
   const dx=pos.x-child.x, dy=pos.y-child.y;
   orgSubtreeIds(cid).forEach(id=>{ const n=S.nodes.find(x=>x.id===id); if(n){n.x+=dx;n.y+=dy;} });
-  orgRelayoutChildren(pid);   // v7.03: 付け替え後も親中心に均等配置（部下追加と同じ自動調整）
+  orgRelayoutChildren(pid); orgKeepClear(pid);   // v7.03: 付け替え後も親中心に均等配置（部下追加と同じ自動調整）
   S.sel=[cid]; clearGuides(); snap(); render();
   hint(already?'同じ上司の配下へ整列し直しました':'上司を付け替えました（配下ごと移動）');
 }
@@ -20714,8 +20830,8 @@ mdmDef('gantt.set',{title:'工程表の設定',description:'ガント工程表�
   run:a=>{ mdmNeed('gantt'); const g=S.gantt; ganttEnsureHeader();
     const dOk=v=>/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(v);
     if(a.scale!=null) ganttSetScale(a.scale);
-    if(a.startDate!=null){ if(!dOk(a.startDate)) throw mdmErr('startDate は YYYY-MM-DD です'); g.startDate=a.startDate; }
-    if('endDate' in a){ if(a.endDate&&!dOk(a.endDate)) throw mdmErr('endDate は YYYY-MM-DD です'); g.endDate=a.endDate||''; }
+    if(a.startDate!=null){ if(!dOk(a.startDate)) throw mdmErr('startDate は YYYY-MM-DD です'); if(!ganttYearOk(a.startDate)) throw mdmErr('startDate の年は 1900〜2100 です'); g.startDate=a.startDate; }
+    if('endDate' in a){ if(a.endDate&&!dOk(a.endDate)) throw mdmErr('endDate は YYYY-MM-DD です'); if(a.endDate&&!ganttYearOk(a.endDate)) throw mdmErr('endDate の年は 1900〜2100 です'); g.endDate=a.endDate||''; }
     if(a.wrap!=null){ if(a.wrap!=='off'&&ganttWrapChoices(g.scale).indexOf(a.wrap)<0) throw mdmErr('この時間の目盛りでは選べない折り返しです（'+(ganttWrapChoices(g.scale).join(' / ')||'なし')+'）'); g.wrap=a.wrap; }
     if(a.holidays){ g.holidays=g.holidays||{sat:true,sun:true,jp:true}; ['sat','sun','jp'].forEach(k=>{ if(k in a.holidays) g.holidays[k]=!!a.holidays[k]; }); }
     if(a.nameLabel!=null) g.nameLabel=String(a.nameLabel);
@@ -20821,11 +20937,12 @@ const MDM_COVERAGE={
     fitView:'view.fit',fitAcross:'view.fit',fitSelection:'view.fit',zoomKeepCenter:'view.zoom',zoomIn:'view.zoom',zoomOut:'view.zoom',showLaneColorMenu:'ops.apply',ganttRenameRow:'ops.apply',ganttDeleteRow:'ops.apply',
     mindReserveKey:'mind.reserveAdd',t2dKey:'import.text',
     ocSetFill:'edit.setFormat',ocFillMenu:'edit.setFormat',ocSetLine:'edit.setFormat',ocLineMenu:'edit.setFormat',ocSetFont:'edit.setFormat',ocFontMenu:'edit.setFormat',
-    ocSetStyle:'edit.setFormat',ocStyleMenu:'edit.setFormat',onPrintBandChange:'doc.set',
+    ocSetStyle:'edit.setFormat',ocStyleMenu:'edit.setFormat',onPrintBandChange:'doc.set',printPtFix:'doc.set',
     uiDelete:'flow.remove',uiDuplicate:'edit.duplicate',uiAlign:'layout.align',brushStart:'edit.copyFormat',fmtGeom:'ops.apply',uiTypeMenu:'edit.replaceType',checkRun:'doc.check',
     openStepSheet:'flow.steps',openManual:'flow.manual',orgSheetToggle:'org.setTable'
   },
   excluded:{
+    pdfScaleFix:'印刷の倍率の欄を使える値に直すだけ（命令は、範囲を自分で確かめる）',snapChanged:'欄の入力を履歴に残すだけ（命令は、実行のたびに履歴に残る）',
     setMode:'選択・接続・ハンドの操作モード＝人がマウスで操作するための切り替え（AI は ops.apply で直接つなぐ）',
     toggleSidebar:'左側の欄の表示・非表示＝画面の見え方だけ',palNameToggle:'パレットの名称の表示・非表示＝画面の見え方だけ',uiPane:'左側の欄の切り替え＝画面の見え方だけ',uiDock:'右側の欄の切り替え＝画面の見え方だけ',uiDockToggle:'右側の欄の開閉＝画面の見え方だけ',
     uiMenu:'メニューを開くだけ（中の項目がそれぞれの命令）',checkAiRun:'人が Claude に点検を頼む操作（図の形の点検は doc.check）',checkAiAsk:'点検の指摘を添付資料として用意するだけ',openCommand:'機能検索を開く（AI は mdm_list_commands と doc.get で探す）',miniToggle:'全体縮小図の表示・非表示＝画面の見え方だけ',
@@ -21962,7 +22079,7 @@ function uiInit(){
 }
 // ── 左側の欄（縦メニュー） ──
 const isFlowDiagram=()=>S.diagramType==='swimlane'||S.diagramType==='flowchart';
-const UI_PANE_OK={lane:()=>usesLanes(),gantt:()=>S.diagramType==='gantt',progress:()=>S.diagramType==='gantt',mind:()=>S.diagramType==='mindmap',uml:()=>S.diagramType==='uml',outline:isFlowDiagram,route:()=>S.diagramType==='flowchart'};
+const UI_PANE_OK={design:()=>S.diagramType!=='gantt',lane:()=>usesLanes(),gantt:()=>S.diagramType==='gantt',progress:()=>S.diagramType==='gantt',mind:()=>S.diagramType==='mindmap',uml:()=>S.diagramType==='uml',outline:isFlowDiagram,route:()=>S.diagramType==='flowchart'};
 function uiPaneOk(p){ return UI_PANE_OK[p]?UI_PANE_OK[p]():true; }
 function uiSyncSide(){
   const sb=uiEl('sidebar'), small=palSmall(); sb.style.display=ui.side?'':'none'; sb.dataset.pane=ui.pane; uiEl('side-title').textContent=UI_PANES[ui.pane];
@@ -22052,6 +22169,7 @@ document.addEventListener('keydown',ev=>{
     if(ev.key==='ArrowDown'&&!_uiMenu.el.contains(document.activeElement)){ const b=[..._uiMenu.el.querySelectorAll('button:not(:disabled)')].find(x=>x.offsetParent); if(b){ ev.preventDefault(); ev.stopPropagation(); b.focus(); return; } }
   }
   if(ev.key==='Escape'&&!_uiMenu&&!brush&&uiEl('print-pop').style.display!=='none'&&!uiModalOpen()&&!svgEditorActive()){ ev.preventDefault(); ev.stopPropagation(); closePrintSet(); return; }
+  if(ev.key==='Escape'&&document.querySelector('#lane-choice.ocp')){ ev.preventDefault(); ev.stopPropagation(); ocClose(); return; }   // v9.2.1: 色の一覧だけを閉じ、選択は残す
   if(ev.key==='Escape'&&brush){ ev.preventDefault(); ev.stopPropagation(); brushEnd(); hint('書式コピーを終了しました'); }
 },true);
 // メニューを項目の一覧から作る（右クリックメニュー・種類変更）
@@ -22126,8 +22244,14 @@ function uiGeoNode(){
   return n&&n.x!=null&&!['gantt','sequence','mindmap'].includes(S.diagramType)&&!(isCrosslaneType(n.type)&&usesLanes())?n:null;
 }
 async function fmtGeom(k,v){
-  const n=uiGeoNode(), x=parseFloat(v);
-  if(n&&Number.isFinite(x)&&Math.round(n[k])!==x) await uiRun('ops.apply',{ops:[{op:'node.update',id:n.id,[k]:k==='w'||k==='h'?Math.max(10,x):Math.max(usesLanes()&&k===(isV()?'y':'x')?headerSize():0,x)}]});
+  const n=uiGeoNode(), x=parseFloat(v), size=k==='w'||k==='h';
+  if(n&&Number.isFinite(x)&&Math.round(n[k])!==x){
+    // v9.2.1: 文字が収まる大きさより小さい値は、収まる大きさに直してから反映する（後から広がり、位置がずれていた）。大きすぎる値は上限にする
+    let to=size?Math.max(10,Math.min(5000,x)):Math.max(usesLanes()&&k===(isV()?'y':'x')?headerSize():0,Math.min(20000,x));
+    if(size){ const old=mdmClone(n); mdmApplyGeom(n,{[k]:to}); render(); to=Math.max(to,Math.round(n[k])); Object.keys(n).forEach(q=>{ if(!(q in old)) delete n[q]; }); Object.assign(n,old); render(); }
+    let r={ok:true}; if(Math.round(n[k])!==to) r=await uiRun('ops.apply',{ops:[{op:'node.update',id:n.id,[k]:to}]});
+    if(r.ok&&to!==x) hint((to>x?'指定できる最小の値':'指定できる最大の値')+'（'+to+'）にしました');
+  }
   uiSelNow(true);
 }
 // ── 描画の後の追従（1 フレームに 1 回）──
@@ -22273,6 +22397,8 @@ function uiSelNow(force){
   if(ui.dock!=='fmt') return;
   const ns=S.sel.map(i=>S.nodes.find(n=>n.id===i)).filter(Boolean), es=S.sel.map(i=>S.edges.find(e=>e.id===i)).filter(Boolean), one=ns.length===1&&!es.length?ns[0]:null;
   uiEl('fmt-pane').classList.toggle('nosel',!S.sel.length);
+  { const eo=!ns.length&&es.length>0; uiEl('fmt-pane').classList.toggle('edgeonly',eo);   // v9.2.1: 接続線に使えない項目は、使えない表示にする
+    uiEl('fmt-pane').querySelectorAll('.nd').forEach(x=>{ x.setAttribute('aria-disabled',eo); (x.matches('button')?[x]:[...x.querySelectorAll('button')]).forEach(b=>{ if(b.id!=='fmt-type'&&b.id!=='fmt-dup') b.disabled=eo; }); }); }
   uiEl('fmt-target').textContent=one?mdmShapeLabel(one.type)+uiQuote(uiNodeName(one)):es.length===1&&!ns.length?'接続線'+uiQuote(es[0].label):S.sel.length?S.sel.length+'個を選択中':'シェイプか接続線を選択すると、書式を変更できます';
   const g=uiGeoNode();
   ['x','y','w','h'].forEach(k=>{ const i=uiEl('fmt-'+k); i.disabled=!g; if(force||document.activeElement!==i) i.value=g?Math.round(g[k]):''; });
@@ -22293,6 +22419,7 @@ function alignOk(){ return !['gantt','sequence','mindmap'].includes(S.diagramTyp
 function alignNodes(ids,mode){
   const hz=['left','center','right','hspace'].includes(mode), P=hz?'x':'y', L=hz?'w':'h', cross=usesLanes()&&hz===isV(), mv=new Map();
   const all=[...new Set(ids)].map(i=>S.nodes.find(n=>n.id===i)).filter(n=>n&&n.x!=null&&!(cross&&isCrosslaneType(n.type)));
+  if(cross&&all.some(n=>!isGroupType(n.type))) for(let i=all.length-1;i>=0;i--) if(isGroupType(all[i].type)) all.splice(i,1);   // v9.2.1: レーンをまたぐグループ枠を基準にすると、シェイプが隣のレーンへはみ出す
   const sets=new Map(); all.forEach(n=>{ const k=cross?nodeLaneIdx(n):0; if(!sets.has(k)) sets.set(k,[]); sets.get(k).push(n); });
   sets.forEach(ns=>{
     if(ns.length<2) return;
@@ -22325,11 +22452,12 @@ mdmDef('edit.copyFormat',{title:'書式コピー',description:'シェイプ from
   mutates:true,params:mdmP({from:_mS('書式の元のシェイプの id'),ids:_mIds('書式を適用するシェイプの id')},['from','ids']),
   run:a=>{ const ns=mdmIdsOf(a.ids,'node').map(mdmNode); copyFormat(mdmNode(a.from),ns); return {count:ns.length}; }});
 function brushStart(){
+  if(brush&&window.event&&window.event.detail===2&&!brush.keep){ brush.keep=true; hint('書式を続けて適用できます。シェイプをクリック（Esc で終了）'); return; }   // v9.2.1: ダブルクリック＝続けて適用
   if(brush){ brushEnd(); hint('書式コピーを終了しました'); return; }
   const n=S.sel.length===1?S.nodes.find(a=>a.id===S.sel[0]):null;
   if(!n){ hint('書式の元になるシェイプを1個選択してから、書式コピーを押してください'); return; }
   uiEndPalette(); brush={from:n.id}; uiEl('canvas-wrap').classList.add('brush'); uiEl('btn-brush').classList.add('on');
-  hint('書式を適用するシェイプをクリック（Shift を押しながらで続けて適用・Esc で終了）');
+  hint('書式を適用するシェイプをクリック（ボタンをダブルクリックすると続けて適用・Esc で終了）');
 }
 function brushEnd(){ brush=null; uiEl('canvas-wrap').classList.remove('brush'); uiEl('btn-brush').classList.remove('on'); }
 function brushDown(ev){
@@ -22337,7 +22465,7 @@ function brushDown(ev){
   const g=ev.target.closest&&ev.target.closest('[data-nid]'), id=g&&g.getAttribute('data-nid'), from=brush.from;
   ev.preventDefault(); ev.stopImmediatePropagation();
   if(!id||!S.nodes.some(n=>n.id===from)){ brushEnd(); hint('書式コピーを終了しました'); return; }
-  if(!ev.shiftKey) brushEnd();
+  if(!ev.shiftKey&&!brush.keep) brushEnd();
   uiRun('edit.copyFormat',{from,ids:[id]}).then(r=>{ if(r.ok) hint(brush?'書式を適用しました。続けてシェイプをクリックできます（Esc で終了）':'書式を適用しました'); });
 }
 // ── 作図点検（図の形だけを決まった規則で確かめる。図は変えない）──
@@ -22407,7 +22535,16 @@ function miniDraw(){
   const v=e('rect',{fill:'rgba(37,99,235,.08)',stroke:'#dc2626','stroke-width':2*lw}); svg.appendChild(v); box.style.width=svg.getAttribute('width')+'px'; box.prepend(svg);
   _mini={svg,v,W,H}; miniView(); placeHint();
 }
-function miniView(){ const m=_mini; if(!m) return; const w=uiEl('canvas-wrap'), z=zoomLevel, x=Math.min(m.W,w.scrollLeft/z), y=Math.min(m.H,w.scrollTop/z);
+// v9.2.1: 縮小図がシェイプに重なる時は、重ならない角（右下→右上）に置く。どちらも重なる時は、下のシェイプが見えるように薄くする
+let _miniT=0;
+function miniPlace(){
+  const m=_mini, box=uiEl('mini'); if(!m||box.matches(':active')) return;
+  box.style.top=''; box.style.bottom=''; const w=uiEl('canvas-wrap').getBoundingClientRect(), r=box.getBoundingClientRect(), W=r.width, H=r.height, hd=usesLanes()&&isV()?headerSize()*zoomLevel:0, right=r.right, z=zoomLevel, o=uiEl('diagram-svg').getBoundingClientRect();
+  const hit=top=>S.nodes.some(n=>{ if(n.x==null||isGroupType(n.type)) return false; const x=o.left+n.x*z, y=o.top+n.y*z; return x<right&&x+n.w*z>right-W&&y<top+H&&y+n.h*z>top; });
+  const down=!hit(r.top), up=!down&&!hit(w.top+hd+10);
+  if(up){ box.style.top=(w.top+hd+10-box.offsetParent.getBoundingClientRect().top)+'px'; box.style.bottom='auto'; } box.classList.toggle('over',!down&&!up);
+}
+function miniView(){ clearTimeout(_miniT); _miniT=setTimeout(miniPlace,150); const m=_mini; if(!m) return; const w=uiEl('canvas-wrap'), z=zoomLevel, x=Math.min(m.W,w.scrollLeft/z), y=Math.min(m.H,w.scrollTop/z);
   m.v.setAttribute('x',x); m.v.setAttribute('y',y); m.v.setAttribute('width',Math.max(0,Math.min(m.W-x,w.clientWidth/z))); m.v.setAttribute('height',Math.max(0,Math.min(m.H-y,w.clientHeight/z))); }
 // ── v9.2.0: 作図点検の修正案と確認済み ──
 //   指摘＝{kind,id,ids,message,key,fix}。fix＝{text:説明, edges:追加する接続線, cut:外す接続線の id, labels:[{id,label}], texts:[{id,text}], moves:[{id,x,y}], gap:{at,by}}
@@ -22447,6 +22584,11 @@ function ckBreaks(g){
   const seen=g.reach(starts.map(n=>n.id)), rest=starts.length?g.linked.filter(n=>!seen.has(n.id)):[], left=new Set(rest.map(n=>n.id)), lost=[];
   const heads=[...rest.filter(n=>![...g.inn.get(n.id)].some(i=>left.has(i))),...rest]; heads.forEach(n=>{ if(!left.has(n.id)) return; lost.push(n); g.reach(n.id).forEach(i=>left.delete(i)); });
   return {dead:last.filter(n=>!goals.includes(n)),lost,starts,goals};
+}
+// v9.2.1: 接続線を外す修正案は、外す線も説明に書く
+function ckCutText(x){
+  const nm=i=>{ const n=S.nodes.find(q=>q.id===i); return n?ckName(n):''; }, c=(x&&x.cut||[]).map(i=>S.edges.find(q=>q.id===i)).filter(Boolean);
+  return c.map(d=>nm(d.from)+'から'+nm(d.to)+'への接続線').join('、');
 }
 const ckJoin=(a,b,label)=>({text:ckName(a)+'から'+ckName(b)+'へ接続線を追加',edges:[{from:a.id,to:b.id,label:label||''}]});
 function ckBetween(a,n,b,line){ return {text:ckName(a)+'と'+ckName(b)+'の間に接続',edges:[{from:a.id,to:n.id,label:line.label||''},{from:n.id,to:b.id}],cut:[line.id]}; }
@@ -22530,7 +22672,7 @@ function ckApply(x){
   if(x.gap) insertGap(isV()?'y':'x',x.gap.at,x.gap.by);
   S.sel=[...made,...(x.labels||[]).map(l=>l.id),...(x.texts||[]).map(t=>t.id),...(x.moves||[]).map(m=>m.id),...(x.gap?[x.gap.id]:[])];
 }
-function ckRunFix(f){ ckApply(f.fix); _ck.cur=''; snap(); render(); checkRun(); hint('修正案を適用しました（Ctrl+Z で元に戻せます）'); ckFocus(); }
+function ckRunFix(f){ const cut=ckCutText(f.fix); ckApply(f.fix); _ck.cur=''; snap(); render(); checkRun(); hint('修正案を適用しました'+(cut?'。'+cut+'を外しました':'')+'（Ctrl+Z で元に戻せます）'); ckFocus(); }
 function ckConfirm(f,on){
   const has=k=>k.split('|')[1]&&(k.startsWith('表記|')||k.split('|')[1].split(',').every(i=>S.nodes.some(n=>n.id===i)||S.edges.some(q=>q.id===i)));
   S.checkOk=(S.checkOk||[]).filter(k=>k!==f.key&&has(k)); if(on) S.checkOk.push(f.key);
@@ -22538,9 +22680,9 @@ function ckConfirm(f,on){
 function ckRunConfirm(f,on){ ckConfirm(f,on); _ck.cur=''; snap(); checkRun(); uiAfterRender(); hint(on?'指摘を確認済みにしました（［確認済み］から戻せます）':'確認済みを取り消しました'); ckFocus(); }
 function ckFocus(){ const b=document.querySelector('#check-list .ck .m'); if(b) b.focus({preventScroll:true}); }
 function ckCard(f,done){
-  const cur=_ck.cur===f.key, btn=(t,c,run)=>dom('button',{class:c,onclick:ev=>{ ev.stopPropagation(); run(); }},t);
+  const cur=_ck.cur===f.key, cut=ckCutText(f.fix), btn=(t,c,run)=>dom('button',{class:c,onclick:ev=>{ ev.stopPropagation(); if(ev.detail<=1) run(); }},t);   // v9.2.1: 処理の後は次の指摘が同じ位置に来るため、連打の 2 回目を無視する
   return dom('div',{class:'ck'+(cur?' cur':'')+(done?' done':''),dataset:{key:f.key},onclick:()=>ckShow(f)},dom('button',{class:'m','aria-pressed':String(cur)},dom('i',{class:CK_CLASS[f.kind]||''},f.kind),f.message),
-    cur&&f.fix&&!done?dom('div',{class:'f'},'修正案: '+f.fix.text):null,
+    cur&&f.fix&&!done?dom('div',{class:'f'},'修正案: '+f.fix.text+(cut?'（'+cut+'を外します）':'')):null,
     dom('div',{class:'b'},done?btn('確認済みを取消','',()=>ckRunConfirm(f,false)):[f.fix?btn('修正案を適用','pri',()=>ckRunFix(f)):null,btn('確認済み','',()=>ckRunConfirm(f,true))]));
 }
 function ckShow(f){   // 該当箇所を囲み、修正案を予告する
@@ -23177,8 +23319,12 @@ async function manualPrintNow(){
 }
 // 入力した文章のうち、Word で保存も印刷もしていないものがある時は、閉じる前に確かめる
 const manualHand=()=>JSON.stringify([...mn.hand].map(k=>[k,mn.text.get(k)]));
+function manualUnsaved(){   // 保存していない、人が入力した文章がある
+  if(!mn) return false; const a=document.activeElement; if(a&&a._put&&mn.view&&mn.view.contains(a)) a._put();
+  return mn.hand.size>0&&mn.saved!==manualHand();
+}
 function manualLeave(){
-  if(!mn.hand.size||mn.saved===manualHand()) return true;
+  if(!manualUnsaved()) return true;
   return new Promise(ok=>{ let yes=false; dlgOpen({id:'manual-leave',title:'業務手順書作成',w:440,body:'入力した文章は、図に保存されません。業務手順書作成を閉じますか？',focus:1,buttons:[{label:'閉じる',run:()=>{ yes=true; }},{label:'キャンセル'}],onClose:()=>ok(yes)}); });
 }
 function manualKey(){ mn.dlg.close(); uiDock('claude'); cl.keyOpen=!clInClaude(); clRender(); }
@@ -23280,7 +23426,7 @@ function figOpen(o){
   _fv.panes.forEach(p=>p.scroll.addEventListener('scroll',()=>figFollow(p),{passive:true}));
   figZoom(_fv.z); const s=_fv.panes[0].scroll; s.scrollLeft=o.x!=null?o.x:w.scrollLeft; s.scrollTop=o.y!=null?o.y:w.scrollTop; s.focus({preventScroll:true}); placeHint();
 }
-function figClose(){ if(!_fv) return; const v=_fv; _fv=null; v.box.remove(); applyZoom(); if(v.onClose) v.onClose(); }
+function figClose(){ if(!_fv) return; const v=_fv; _fv=null; v.box.remove(); applyZoom(); hint(modeHint()); if(v.onClose) v.onClose(); }
 function figPane(f){
   const p=f.pic, use=(b,cls)=>{ const s=e('svg',{viewBox:[b.x,b.y,b.w,b.h].join(' '),class:cls}); s.append(e('use',{href:'#'+p.all})); return s; };
   p.svg.removeAttribute('style');
@@ -23858,7 +24004,9 @@ const orgList=v=>orgText(v).split(/ ?[、，] ?/).filter(Boolean), orgKey=v=>org
 // 1 つの文字を、役職・氏名・部署に分ける（「課長 山田」は役職と氏名）
 function orgSplit(v){
   const t=orgText(v); if(!t||ORG_HINT.has(t)) return {};
-  if(ORG_OTHER.test(t.normalize('NFKC'))) return {other:t};
+  // v9.2.1: 「品質管理課」「業務部長」のように、部署・役職で終わる語は、「管理」「業務」などを含んでいても説明文とみなさない
+  const rest=t.normalize('NFKC').split(' ').filter(w=>!/^[^\s\d:@・]{1,14}(?:部|課|室|係|局|班|支店|支社|センター|グループ|チーム|委員会)長?$/.test(w)).join(' ');
+  if(rest&&ORG_OTHER.test(rest)) return {other:t};
   const p=t.split(' '), first=p.length>1&&orgIsPost(p[0]), last=!first&&p.length>1&&/[^\x00-\x7f]/.test(t)&&orgIsPost(p.at(-1));
   if(first||last){ const name=(first?p.slice(1):p.slice(0,-1)).join(' '); return orgIsUnit(name)||orgIsPost(name)?{title:t}:{title:first?p[0]:p.at(-1),name,rev:last}; }
   return orgIsPost(t)?{title:t}:orgIsUnit(t)?{unit:t}:{name:t};
@@ -23873,6 +24021,7 @@ function orgReadRows(t,dept,known){
     else if(dept&&a===dept&&!b) put('dept',a,r,0);
     else if(!a&&!b||!wide&&ORG_HINT.has(a)){ if(!wide||!r) put('name','',r,0,{hint:a==='氏名'}); }
     else if(wide&&b&&orgIsPost(a)&&orgSplit(b).name){ put('title',a,r,0); put('name',b,r,1); }
+    else if(wide&&b==='氏名'&&orgIsPost(a)){ put('title',a,r,0); put('name','',r,1); }   // v9.2.1: 「部長｜氏名」の「氏名」は、入力前の仮の文字
     else if(!b||!wide) cell(w,r,0);
     else if(known&&!lead) w.forEach((_,c)=>cell(w,r,c));
   });
@@ -23914,6 +24063,11 @@ function orgPut(n,x,v,kind){   // x の場所に書く。「課長 山田」の�
   const t=x.at==='h'?n.sections[n.sections.findIndex(s=>s.style==='header')]:n.sections.find(s=>s.style==='table'), old=x.at==='h'?t.text:t.rows[x.r][x.c]; let s=v;
   if(x.pair){ const o=orgSplit(old), p=[kind==='title'?v:o.title,kind==='name'?v:o.name]; s=(o.rev?p.reverse():p).filter(Boolean).join(/\n/.test(old)?'\n':' '); }
   if(x.at==='h') t.text=s; else t.rows[x.r][x.c]=s;
+}
+// v9.2.1: 同じ表示の人が複数いる時は、役職か部門を付けて区別する（上司の選択肢と CSV）
+function orgLabeler(rows){
+  const cnt=new Map(); rows.forEach(r=>cnt.set(orgLabel(r),(cnt.get(orgLabel(r))||0)+1));
+  return r=>{ const l=orgLabel(r), x=cnt.get(l)>1?(r.name&&rows.filter(q=>orgLabel(q)===l&&q.title===r.title).length===1&&r.title||r.dept||r.title):''; return x&&x!==l?l+'（'+x+'）':l; };
 }
 function orgLabelRow(n,kind,v){   // 「氏名｜山田」の行。ほかの形では読み取れない文字に使う
   let t=n.sections.find(s=>s.style==='table'); if(!t) n.sections.push(t={style:'table',cols:2,rows:[]}); if((t.cols||1)<2){ t.cols=2; t.rows=t.rows.filter(w=>orgText(w[0])&&!ORG_HINT.has(orgText(w[0]))).map(w=>[w[0],'']); }
@@ -24021,10 +24175,10 @@ function fieldKeys(box,on){
   });
 }
 function orgCell(k,r,label){ const x=dom('input',{type:'text',value:r[k],autocomplete:'off',spellcheck:'false','aria-label':label,dataset:{k:k+':'+r.id}}); x.defaultValue=r[k]; if(_orgDraft&&_orgDraft.k===x.dataset.k&&_orgDraft.gen===clipDocGen) x.value=_orgDraft.v; return dom('td',{class:'ed'},x); }
-function orgBossCell(r){ const b=r.up; return dom('td',{class:'ed'},dom('select',{'aria-label':'上司',dataset:{k:'boss:'+r.id}},dom('option',{value:r.boss,selected:true},b?orgLabel(b):'－'))); }
+function orgBossCell(r){ const b=r.up; return dom('td',{class:'ed'},dom('select',{'aria-label':'上司',dataset:{k:'boss:'+r.id}},dom('option',{value:r.boss,selected:true},b?orgLabeler(orgRows())(b):'－'))); }
 function orgBossFill(x){   // 候補は、開く時に入れる（人数の多い図で、行ごとに全員分の選択肢を持たないため）
-  if(x.dataset.full) return; x.dataset.full='1'; const id=x.dataset.k.slice(5), now=x.value, rows=orgRows(), ng=orgSubtreeIds(id), cnt=new Map(); rows.forEach(r=>cnt.set(orgLabel(r),(cnt.get(orgLabel(r))||0)+1));
-  x.textContent=''; x.append(dom('option',{value:''},'－'),...rows.filter(r=>!ng.has(r.id)||r.id===now).map(r=>dom('option',{value:r.id},orgLabel(r)+(cnt.get(orgLabel(r))>1&&r.name&&r.title?'（'+r.title+'）':'')))); x.value=now;
+  if(x.dataset.full) return; x.dataset.full='1'; const id=x.dataset.k.slice(5), now=x.value, rows=orgRows(), ng=orgSubtreeIds(id), lab=orgLabeler(rows);
+  x.textContent=''; x.append(dom('option',{value:''},'－'),...rows.filter(r=>!ng.has(r.id)||r.id===now).map(r=>dom('option',{value:r.id},lab(r)))); x.value=now;
 }
 async function orgCommit(x){
   const i=x.dataset.k.indexOf(':'), k=x.dataset.k.slice(0,i), id=x.dataset.k.slice(i+1), v=x.value; if(x.tagName==='INPUT'){ _orgDraft=null; if(v===x.defaultValue) return; x.defaultValue=v; }
@@ -24075,7 +24229,7 @@ async function orgRowDel(){
 const orgCsvCell=v=>{ const s=(/^[=+\-@＝＋－＠\t\r]/.test(v)?"'":'')+v; return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
 function orgCsvOut(){
   const rows=orgRows(); if(!rows.length){ hint('出力するノードがありません'); return; }
-  const t=[['氏名','役職','上司','部門','人数'],...rows.map(r=>[r.name,r.title,r.up?orgLabel(r.up):'',r.dept,String(r.count)])].map(w=>w.map(orgCsvCell).join(',')).join('\r\n')+'\r\n';
+  const lab=orgLabeler(rows), t=[['氏名','役職','上司','部門','人数'],...rows.map(r=>[r.name,r.title,r.up?lab(r.up):'',r.dept,String(r.count)])].map(w=>w.map(orgCsvCell).join(',')).join('\r\n')+'\r\n';
   dl(new Blob(['\ufeff'+t],{type:'text/csv;charset=utf-8'}),outName('一覧','csv')); hint('一覧を CSV に出力しました');
 }
 // ── Excel から貼り付け ──
@@ -24109,7 +24263,7 @@ function orgPastePlan(data,map){
   });
   const live=out.filter(r=>r.kind!=='skip'), lab=r=>r.name||r.title||r.dept, up=new Map(cur.map(c=>[c.id,c.boss])), idOf=r=>r.id||'@'+r.ref;
   const bossIds=b=>{   // 上司の候補。表の行を優先し、氏名・役職の順に探す
-    for(const [list,name,id] of [[live,lab,idOf],[live,x=>x.title,idOf],[cur,orgLabel,x=>x.id],[cur,x=>x.title,x=>x.id]]){ const hit=new Set(list.filter(x=>same(name(x),b)).map(id)); if(hit.size) return [...hit]; }
+    for(const [list,name,id] of [[live,lab,idOf],[live,x=>x.title,idOf],[cur,orgLabel,x=>x.id],[live,orgLabeler(live),idOf],[cur,orgLabeler(cur),x=>x.id],[cur,x=>x.title,x=>x.id]]){ const hit=new Set(list.filter(x=>same(name(x),b)).map(id)); if(hit.size) return [...hit]; }
     return [];
   };
   live.forEach(r=>{ if(!r.boss) return; const ids=/^(?:[－ー\-—―]|(?:該当)?なし)$/.test(r.boss)?['']:bossIds(r.boss), to=ids.length?ids[0]:null;
@@ -25232,7 +25386,7 @@ function flowSync(){
 //   ・高さ 32px と間隔 9px は、工程の標準の隙間 43px に収まる＝表示倍率 100% では、すぐ上のシェイプを隠さない
 // ════════════════════════════════════════════════════════════════════════════
 const QUICK_GAP=9;
-let _quick=null, _quickPhase={}, _quickHold=null;   // _quickHold＝図の上でボタンを押している間 {x,y,sel,moved}（移動・大きさの変更の途中は隠す）
+let _quick=null, _quickPhase={}, _quickWrap={}, _quickHold=null;   // _quickHold＝図の上でボタンを押している間 {x,y,sel,moved}（移動・大きさの変更の途中は隠す）
 function quickInit(w){
   w.addEventListener('mousedown',ev=>{ _quickHold={x:ev.clientX,y:ev.clientY,sel:S.sel.join(),moved:false}; },true);
   window.addEventListener('mousemove',ev=>{ const h=_quickHold; if(!h||h.moved) return; if(!ev.buttons){ quickRelease(); return; } if(Math.hypot(ev.clientX-h.x,ev.clientY-h.y)>=3){ h.moved=true; quickSync(); } },true);
@@ -25241,7 +25395,7 @@ function quickInit(w){
   ['click','keyup'].forEach(t=>document.addEventListener(t,()=>{ if(S.sel.length) requestAnimationFrame(quickSync); },true));
 }
 function quickRelease(){ if(!_quickHold) return; _quickHold=null; requestAnimationFrame(quickSync); }
-const quickBox=n=>n.x!=null?n:_quickPhase[n.id];
+const quickBox=n=>n.x==null?_quickPhase[n.id]:S.diagramType==='gantt'&&ganttWrapOn()?_quickWrap[n.id]:n;   // 折り返し表示では、描いた段の位置
 function quickNodes(){ return S.sel.map(i=>S.nodes.find(n=>n.id===i)).filter(n=>n&&quickBox(n)); }
 // 指定しても図の見た目が変わらないシェイプでは、そのボタンを出さない（文字サイズ＝工程表・ライフライン・エンティティ・クラス）
 const QUICK_NO_FILL=['group_box','org_group','final','mind_note'], QUICK_NO_LINE=['initial','final','mind_note'];
@@ -25315,7 +25469,7 @@ function quickSpots(ns,r,v,k){
 function quickPlace(ns){
   const v=quickView(), k=_quick.getBoundingClientRect(), r=quickUnion(ns.map(n=>flowClient(quickBox(n))));
   if(r.bottom<=v.top||r.top>=v.bottom||(S.diagramType!=='gantt'&&(r.right<=v.left||r.left>=v.right))){ _quick.style.display='none'; return; }
-  const panels=quickPanels(), others=S.nodes.filter(n=>n.x!=null&&!isGroupType(n.type)&&!ns.includes(n)).map(flowClient), at=([x,y])=>({left:x,top:y,right:x+k.width,bottom:y+k.height});
+  const panels=quickPanels(), others=S.nodes.filter(n=>n.x!=null&&!isGroupType(n.type)&&!ns.includes(n)).map(quickBox).filter(Boolean).map(flowClient), at=([x,y])=>({left:x,top:y,right:x+k.width,bottom:y+k.height});
   const hides=p=>others.filter(o=>quickCross(at(p),o)>.4*(o.right-o.left)*(o.bottom-o.top)).length;   // 4 割までの重なりは、残りの部分を押せる
   const spots=quickSpots(ns,r,v,k).filter(p=>!panels.some(b=>quickCross(at(p),b)));
   if(!spots.length){ _quick.style.display='none'; return; }
