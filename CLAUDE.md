@@ -33,7 +33,12 @@ MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.
 
 ## 現行ステータス
 
-- **最新版: `アプリケーション本体/MultipurposeDiagramMaker_v9.2.0.html`（2026-12-23／作図操作の改善）**（ユーザー依頼「さらに洗練して
+- **最新版: `アプリケーション本体/MultipurposeDiagramMaker_v9.2.1.html`（2026-12-26／画面操作の監査で見つけた不具合の修正）**（ユーザー指示「すべて修正する」。
+  ブランチ `feature/v9.2.1-ui-audit-fixes`）
+  - 連打の 2 回目が別のボタンや下の図に届く件（`_pressOn`）・履歴に残らない変更（`snapNudge`・`snapChanged`）・テキスト作図で未保存の図が消える件（`t2dMake`）・
+    工程表の日付の確認（`ganttRangeOk`・`ganttModalDatesOk`）・樹状図の部下追加の重なり（`orgKeepClear`）など。経緯は `開発記録_v9.txt` の末尾
+  - 回帰試験は `MCPサーバー/test/uitest-parts/audit-fixes.js`。操作マニュアルは v9.2.0 のまま（未更新）
+- 旧: `アプリケーション本体/MultipurposeDiagramMaker_v9.2.0.html`（2026-12-23／作図操作の改善）（ユーザー依頼「さらに洗練して
   使いやすくしたい」→ 18 案を画像で提案し、質問 V1 でユーザーが「第1段階だけ」を選択し、
   同じ日に「第3段階まで続けて開発を行ってください」と指示（詳細図を除く 17 案を実装）。ブランチ `feature/v9.2.0-drawing-flow`。提案画像は
   `screenshots/v920_proposal/`）
@@ -1616,7 +1621,7 @@ MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.
   依存しないため変更なし。空になった `#app-header` と、元から対応要素の無いデッドCSS `#app-title` は削除した。
   あわせて操作マニュアルを v8.12 として全面改訂＝v8.00 版から11版ぶん未反映だったものを反映し、スクリーンショットも
   44点すべて撮り直した）
-- 次の版: バグ修正・小規模改修なら v9.2.1／機能追加なら v9.3.0／大規模改修なら v10.0.0（ユーザーが版を指定したらそのとおり・
+- 次の版: バグ修正・小規模改修なら v9.2.2／機能追加なら v9.3.0／大規模改修なら v10.0.0（ユーザーが版を指定したらそのとおり・
   指定が無ければ 1 PR ごとに自動で 1 版上げる＝下の「運用」）
 
 ## 記録の役割分担（what は git・why は開発記録）
