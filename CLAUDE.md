@@ -33,7 +33,13 @@ MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.
 
 ## 現行ステータス
 
-- **最新版: `アプリケーション本体/MultipurposeDiagramMaker_v9.2.1.html`（2026-12-26／画面操作の監査で見つけた不具合の修正）**（ユーザー指示「すべて修正する」。
+- **最新版: `アプリケーション本体/MultipurposeDiagramMaker_v9.2.2.html`（2026-12-26／3 モデルの追加監査で見つけた不具合の修正）**（ユーザー指示「修正を始めて」。
+  ブランチ `feature/v9.2.2-audit-fixes`）
+  - 新しい図と読み込みは前のファイルから切り離す（`docDetach`）・読み込みの失敗は元の図に戻す（`importState`・`sanShapes`）・保存の前に入力中の欄を確定する
+    （`saveCommitInput`・`saveKey`・`saveTake`）・Esc で編集前に戻す・命令で変えた設定も Ctrl+Z で戻す（`snapWith`）・ダブルクリックの間隔など。
+    経緯は `開発記録_v9.txt` の末尾、守る規則は `改修仕様書.md` の 20-4
+  - 回帰試験は `MCPサーバー/test/uitest-parts/audit-fixes-2.js`。操作マニュアルは v9.2.0 のまま（未更新）
+- 旧: `アプリケーション本体/MultipurposeDiagramMaker_v9.2.1.html`（2026-12-26／画面操作の監査で見つけた不具合の修正）（ユーザー指示「すべて修正する」。
   ブランチ `feature/v9.2.1-ui-audit-fixes`）
   - 連打の 2 回目が別のボタンや下の図に届く件（`_pressOn`）・履歴に残らない変更（`snapNudge`・`snapChanged`）・テキスト作図で未保存の図が消える件（`t2dMake`）・
     工程表の日付の確認（`ganttRangeOk`・`ganttModalDatesOk`）・樹状図の部下追加の重なり（`orgKeepClear`）など。経緯は `開発記録_v9.txt` の末尾
@@ -1621,7 +1627,7 @@ MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.
   依存しないため変更なし。空になった `#app-header` と、元から対応要素の無いデッドCSS `#app-title` は削除した。
   あわせて操作マニュアルを v8.12 として全面改訂＝v8.00 版から11版ぶん未反映だったものを反映し、スクリーンショットも
   44点すべて撮り直した）
-- 次の版: バグ修正・小規模改修なら v9.2.2／機能追加なら v9.3.0／大規模改修なら v10.0.0（ユーザーが版を指定したらそのとおり・
+- 次の版: バグ修正・小規模改修なら v9.2.3／機能追加なら v9.3.0／大規模改修なら v10.0.0（ユーザーが版を指定したらそのとおり・
   指定が無ければ 1 PR ごとに自動で 1 版上げる＝下の「運用」）
 
 ## 記録の役割分担（what は git・why は開発記録）

@@ -263,7 +263,7 @@ Python の例（ほかの言語でも同じ手順です）:
 
 ===== AI作図の手引き ここまで ===== -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MultipurposeDiagramMaker v9.2.1</title>
+<title>MultipurposeDiagramMaker v9.2.2</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI','Helvetica Neue',sans-serif;background:#e2e8f0;display:flex;flex-direction:column;height:100vh;overflow:hidden;user-select:none}
@@ -1695,7 +1695,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <div class="gset-body"><button type="button" class="sbtn" id="btn-ai-link" onclick="toggleAiLink()" title="AI（Claude などの MCP クライアント）がこの図を編集できるようにします。押している間だけ、このパソコンの中（127.0.0.1）の MCP サーバーへつなぎます"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>AI連携<span class="ai-state"></span></button></div>
       </div>
       <div class="gset-body" id="grp-install"><button type="button" class="sbtn" id="btn-install" style="display:none" title="自分の窓とアイコンを持つアプリとして、このパソコンに入れます"></button></div>
-      <div class="pnote" id="app-title-text">MultipurposeDiagramMaker v9.2.1</div>
+      <div class="pnote" id="app-title-text">MultipurposeDiagramMaker v9.2.2</div>
     </div>
     <div class="npane" data-pane="shape">
       <div id="palette"></div>
@@ -2411,7 +2411,7 @@ const LC=[
 const VIRTUAL_LANE={id:'__virtual__',name:'',bg:'#f8fafc',hd:'#e2e8f0',w:800};
 // v8.14: このアプリの版番号。保存データに入れておき、読み込んだファイルが古い版で
 //   作られたものかを判断する（古ければ接続線の経路を今の仕組みで引き直す）。
-const APP_VER='9.2.1';
+const APP_VER='9.2.2';
 
 // v8.18: 点線スタイル。省略可能な工程（条件により実施しない処理）を点線の枠・線で表す業務フロー記法のため、
 //   ノード n.dashed / エッジ ed.dashed（true のみ保持・実線はキー削除＝fontSize と同じ流儀）。
@@ -2611,6 +2611,8 @@ function ganttEnsureHeader(){
 let activePal=null;
 let nodeClickTimer=null;
 let edgeClickTimer=null;
+// v9.2.2: ダブルクリックの 2 回目を押している間に、1 回目の遅延した描き直しが入ると、押した要素が入れ替わってダブルクリックにならない。2 回目を押した時に取り消す
+window.addEventListener('mousedown',ev=>{ if(ev.detail<2) return; clearTimeout(nodeClickTimer); clearTimeout(edgeClickTimer); nodeClickTimer=edgeClickTimer=null; },true);
 let labelDragState=null;   // 接続線ラベルの移動状態
 let S_didDrag=false;
 let crankDragState=null;
@@ -3940,13 +3942,38 @@ function toggleOrientation(){
     if(isCrosslaneType(n.type))return; // crosslaneはnormalizeCrosslaneGeometry()で再計算
     const ox=n.x, oy=n.y, ow=n.w, oh=n.h;
     n.x=oy; n.y=ox;
-    if(!textUpright()&&n.flowKind!=='chevron'){ n.w=oh; n.h=ow; }   // v8.27: 矢羽ステップは回転させない（下で並べ直す）
+    if(!textUpright()&&n.flowKind!=='chevron'){ n.w=oh; n.h=ow; turnGroupCuts(n); }   // v8.27: 矢羽ステップは回転させない（下で並べ直す）
   });
   relayoutChevronFlows();
   updateOrientBtn();
   updateGapBtns();   // v8.25: レーン図は向きで有効な方向が入れ替わる
+  groupBandFix();
   lanePanel();       // v8.28: サイドバーの幅欄のラベル（幅／高さ）を向きに合わせる
   snap(); render();
+}
+// v9.2.2: 枠の縦と横を入れ替えた時に、切り欠きも入れ替える（右上⇔左下・上⇔左・下⇔右）
+function turnGroupCuts(n){
+  if(n.type!=='group_box'||!n.cuts) return;
+  const c=n.cuts, step=s=>{ const o={w:s.h,h:s.w}; if(s.nh) o.nv=s.nh; if(s.nv) o.nh=s.nv; return o; }, to={tl:'tl',tr:'bl',bl:'tr',br:'br',t:'l',l:'t',b:'r',r:'b'}, out={};
+  Object.keys(to).forEach(k=>{ const v=c[k]; if(!v) return; out[to[k]]=k.length===1?{c:v.c,w:v.h,h:v.w}:Array.isArray(v)?v.map(step).reverse():step(v); });
+  n.cuts=out;
+}
+// v9.2.2: 向きを切り替えると、横の余白だった狭い方が上になり、グループ枠の名称が中のシェイプに重なる。重なる枠だけ、上へ広げる（内側の枠から順に）
+function groupBandFix(){
+  const gs=S.nodes.filter(n=>n.type==='group_box').sort((a,b)=>a.w*a.h-b.w*b.h); if(!gs.length) return;
+  normalizeCrosslaneGeometry();
+  gs.forEach(g=>{
+    const ids=new Set(groupContainedNodeIds(g)), th=groupTitleH(g)+8, top=Math.min(...S.nodes.filter(n=>ids.has(n.id)&&Number.isFinite(n.y)).map(n=>n.y));
+    if(!Number.isFinite(top)||top>=g.y+groupTitleH(g)) return;
+    const grow=y=>{ const rs={ocuts:g.cuts&&JSON.parse(JSON.stringify(g.cuts)),ox:g.x,oy:g.y,ow:g.w,oh:g.h}; g.h+=g.y-y; g.y=y; pinGroupCutsOnResize(g,rs); clampGroupCuts(g); };
+    const y=Math.floor(top-th), inG=n=>n.type==='group_box'&&n.x<=g.x&&n.y<=y&&n.x+n.w>=g.x+g.w&&n.y+n.h>=g.y+g.h;
+    const full=y<(isV()?headerSize():0)||(usesLanes()&&!isV()&&laneAt(y)!==laneAt(g.y))
+      ||S.nodes.some(n=>n!==g&&!ids.has(n.id)&&Number.isFinite(n.y)&&!inG(n)&&n.x<g.x+g.w&&g.x<n.x+n.w&&n.y<g.y&&y<n.y+n.h);
+    if(!full){ grow(y); return; }
+    if(g.y>=top) grow(Math.floor(top)-1);   // 上に空きがない時は、中のシェイプから下を下げる
+    insertGap('y',top,Math.ceil(th-(top-g.y)));
+    normalizeCrosslaneGeometry();
+  });
 }
 // v8.27: 矢羽フローは回転させず（横書きのまま）、新しい向きの既定寸法（縦並び 152×64／横並び 152×46）で並べ直す。
 //   先頭の位置は他のシェイプと同じ x/y 入替のまま・2個目以降を溝 16px のはめ込み間隔で置く。形が変わるので手動リサイズは引き継がない
@@ -4210,7 +4237,7 @@ function removeLane(id){
 }
 function connNid(){return S.conn?(typeof S.conn==='object'?S.conn.nid:S.conn):null;}
 function connFromLid(){return S.conn&&typeof S.conn==='object'?S.conn.fromLid:null;}
-function snapChanged(){ if(snapData()!==S.hist[S.hi]) snap(); }   // v9.2.1: 入力の確定時に、変わっていれば履歴に積む
+function snapChanged(){ if(histNew()) snap(); }   // v9.2.1: 入力の確定時に、変わっていれば履歴に積む
 function renameLane(id,v){const l=S.lanes.find(l=>l.id===id);if(l){l.name=v;render()}}
 // v8.28: レーン幅の適用を1か所に＝境界のドラッグ（毎フレーム）とサイドバーの数値入力が共用。
 //   差分ぶん後ろのレーンのシェイプを平行移動し（どのレーンにいるかは lane.w を書き換える前に位置込みで判定＝
@@ -5533,13 +5560,14 @@ function fontSizeInputBack(){ document.querySelector('#svg-editor textarea, #svg
 function reopenSvgEditorKeepCaret(){
   const fo=document.getElementById('svg-editor'); if(!fo||!fo._detach||!_editTarget) return;
   const inp=fo.querySelector('textarea,input'); if(!inp) return;
-  const {nid,field}=_editTarget, val=inp.value, s=inp.selectionStart, en=inp.selectionEnd, again=fo._onReopen;
+  const {nid,field}=_editTarget, val=inp.value, s=inp.selectionStart, en=inp.selectionEnd, again=fo._onReopen, back=fo._back;
   fo._detach();
   if(S.diagramType==='mindmap') mindEditNode(nid);
   else if(field==='note') editNote(nid);
   else if(typeof field==='number') editSection(nid,field);
   else editText(nid);
   const fo2=document.getElementById('svg-editor'), inp2=fo2&&fo2.querySelector('textarea,input'); if(!inp2) return;
+  if(back) fo2._back=back;   // v9.2.2: Esc で戻す文字は、最初に編集を始めた時のもの
   if(again) again(fo2);   // v9.2.0: 連続作図の名称入力では、確定後の処理を新しい編集欄に引き継ぐ
   if(inp2.value!==val){ inp2.value=val; inp2.dispatchEvent(new Event('input',{bubbles:true})); }   // 入力中の文字（未確定ぶん）を引き継ぐ
   setTimeout(()=>{ if(fo2.isConnected&&document.activeElement===inp2){ try{ inp2.setSelectionRange(s,en); }catch(_){} } },0);   // openSvgEditor の focus/select の後にカーソルを戻す
@@ -5636,6 +5664,20 @@ function addEdge(f,t,opts={}){
 //   _snapMuteFirst＝命令の中で snapAsFirst（図の丸ごと入れ替え）が呼ばれた印。履歴に積む中身は snapData に切り出し
 let _snapMute=0, _snapMuteFirst=false;
 function snapData(){ return JSON.stringify({lanes:S.lanes,nodes:S.nodes,edges:S.edges,gantt:S.gantt,mindLayout:S.mindLayout,mindReserve:S.mindReserve,style:S.style,stepNums:S.stepNums,orientation:S.orientation,checkOk:ckOkSaved()}); }
+// v9.2.2: 履歴に入らない設定（図の名称・方眼・印刷・枝の形）を命令で変えた時は、その 1 件に、変える前と後の値を付ける（setting）。
+//   元に戻す・やり直すで、変わった項目だけを入れ替える。画面での設定の変更は、これまでどおり履歴に入れない
+const SET_KEYS=['gridOn','mindBranch','printPaper','printOrient','printFitTall','printFitWide','printDate','printNamePt','printDatePt'], SET_MARK=',"setting":';
+function setGet(){ return {name:S_diagramName||'',...Object.fromEntries(SET_KEYS.map(k=>[k,S[k]]))}; }
+function setDiff(a){ const b=setGet(), ks=Object.keys(b).filter(k=>a[k]!==b[k]); if(!ks.length) return null; const p=o=>Object.fromEntries(ks.map(k=>[k,o[k]===undefined?null:o[k]])); return {before:p(a),after:p(b)}; }
+function setApply(o){
+  SET_KEYS.forEach(k=>{ if(k in o) S[k]=o[k]; });
+  if('name' in o){ uiEl('diagram-name').value=o.name; onDiagramNameInput(o.name); }
+  syncPrintPaperUI(); syncPrintFitUI(); syncPrintBandUI(); updateGridBtn(); updateMindToolbar(); render();
+}
+function histSetting(d){ if(!d||!d.includes(SET_MARK)) return null; const s=JSON.parse(d).setting; return s&&s.before&&s.after?s:null; }
+function histBare(d){ if(!histSetting(d)) return d; const p=JSON.parse(d); delete p.setting; return JSON.stringify(p); }
+function histNew(){ return S.hi<0||snapData()!==histBare(S.hist[S.hi]); }   // 今の図が、履歴の先頭と違うか
+function snapWith(set0){ const s=setDiff(set0); snap(); if(s&&!_snapMute) S.hist[S.hi]=S.hist[S.hi].slice(0,-1)+SET_MARK+JSON.stringify(s)+'}'; }
 function snap(){
   if(_snapMute) return;
   // v8.32（計画外の修正）: 図の向き（orientation）も持つ。従来は持たず、向きを切り替えた直後の Ctrl+Z で向きはそのまま・シェイプだけ前の向きの
@@ -5650,8 +5692,8 @@ function snap(){
 //   従来は入れ替える前の履歴が残り、Ctrl+Z で前の図の中身だけが今の図種に戻っていた（restore は図種・向きを戻さない）
 function snapAsFirst(){ if(_snapMute){ _snapMuteFirst=true; return; } S.hist=[]; S.hi=-1; snap(); }
 function restore(d){const p=JSON.parse(d);S.checkOk=p.checkOk||[];S.lanes=p.lanes;S.nodes=p.nodes;S.edges=p.edges;if(p.gantt)S.gantt=p.gantt;if(p.mindLayout)S.mindLayout=p.mindLayout;if(Array.isArray(p.mindReserve))S.mindReserve=p.mindReserve;if('style' in p&&STYLES[p.style])S.style=p.style;if('stepNums' in p)S.stepNums=!!p.stepNums;if((p.orientation==='vertical'||p.orientation==='horizontal')&&p.orientation!==S.orientation){S.orientation=p.orientation;updateOrientBtn();updateGapBtns();}ganttMigrateColLabels();S.sel=[];S.conn=null;lanePanel();render()}   // v8.32: 向きも戻す（toggleOrientation と同じくボタンを向きに合わせる）
-function undo(){if(S.hi>0){S.hi--;restore(S.hist[S.hi])}}
-function redo(){if(S.hi<S.hist.length-1){S.hi++;restore(S.hist[S.hi])}}
+function undo(){if(S.hi>0){const s=histSetting(S.hist[S.hi]);S.hi--;restore(S.hist[S.hi]);if(s)setApply(s.before)}}
+function redo(){if(S.hi<S.hist.length-1){S.hi++;restore(S.hist[S.hi]);const s=histSetting(S.hist[S.hi]);if(s)setApply(s.after)}}
 
 // ── SVG helpers ──
 function e(tag,a={}){const el=document.createElementNS(NS,tag);for(const[k,v]of Object.entries(a))el.setAttribute(k,v);return el}
@@ -8954,7 +8996,8 @@ function openGanttCellEditor(x,y,w,h,label,val,onCommit){
   let done=false;
   const commit=()=>{ if(done)return; done=true; const l=li.value, v=vi.value; fo.remove(); onCommit(l,v); };
   const cancel=()=>{ if(done)return; done=true; fo.remove(); render(); };
-  const kd=(inp)=>ev=>{ ev.stopPropagation();
+  fo._commit=commit;   // v9.2.2: 保存の前に確定できるようにする
+  const kd=(inp)=>ev=>{ ev.stopPropagation(); if(ev.isComposing||ev.keyCode===229||saveKey(ev)) return;
     if(ev.key==='Escape'){ev.preventDefault();cancel();}
     else if(ev.key==='Enter'&&!ev.shiftKey){ ev.preventDefault(); if(inp===li) vi.focus(); else commit(); }
   };
@@ -9034,6 +9077,7 @@ function ganttAddSuspRow(){
 }
 function openGanttEditor(id){
   const n=S.nodes.find(x=>x.id===id); if(!n)return;
+  if(S.sel.length!==1||S.sel[0]!==id){ S.sel=[id]; render(); }   // v9.2.2: 編集する工程を選択中の表示にそろえる（閉じた後の Delete で、別の工程を削除しないため）
   _ganttEditId=id;
   _ganttEditColor=n.color?{fill:n.color,stroke:n.stroke||GANTT_COLORS.find(c=>c.fill===n.color)?.stroke}:null;
   const isMs=n.type==='gantt_milestone', isSum=n.type==='gantt_summary';
@@ -9583,7 +9627,9 @@ function mindReserveDragStart(ev,id){
     if(!moved)return;   // 動かさなかった＝ただのクリック
     const r=document.getElementById('diagram-svg').getBoundingClientRect();
     if(evU.clientX<r.left||evU.clientX>r.right||evU.clientY<r.top||evU.clientY>r.bottom)return;
-    mindReservePlace(it,(evU.clientX-r.left)/zoomLevel,(evU.clientY-r.top)/zoomLevel);   // #diagram-svg は scale 済みなので svgPt ではなく実測で換算
+    if(document.activeElement) document.activeElement.blur();   // v9.2.2: 一覧の行を編集中なら、入力した文字を確定してから配置する
+    const now=(S.mindReserve||[]).find(q=>q.id===id); if(!now) return;
+    mindReservePlace(now,(evU.clientX-r.left)/zoomLevel,(evU.clientY-r.top)/zoomLevel);   // #diagram-svg は scale 済みなので svgPt ではなく実測で換算
   };
   document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up);
 }
@@ -12077,6 +12123,7 @@ function renderNodes(){
       ev.stopPropagation();
       if(nodeClickTimer!==null){clearTimeout(nodeClickTimer);nodeClickTimer=null;}
       if(n.type==='org_node'){openOrgEditor(n.id,'title');return;}   // 追補(v7.05): 樹状図はダイアログ編集
+      if(n.sections&&n.sections.length){ editSection(n.id,n.sections.length-1); return; }   // v9.2.2: 区画の下の余白では、最後の区画を編集する（表示しない n.text に文字を入れない）
       editText(n.id);
     });
     ng.addEventListener('contextmenu',ev=>nodeCtx(ev,n.id));
@@ -13035,7 +13082,7 @@ function adaptClipboard(c){
 function clipTurnNode(o){
   const n=JSON.parse(JSON.stringify(o));
   [n.x,n.y]=[n.y,n.x];
-  if(!textUpright()&&n.flowKind!=='chevron') [n.w,n.h]=[n.h,n.w];
+  if(!textUpright()&&n.flowKind!=='chevron'){ [n.w,n.h]=[n.h,n.w]; turnGroupCuts(n); }
   return n;
 }
 function clipTurnEdge(o){
@@ -15461,11 +15508,16 @@ function openSvgEditor(x,y,w,h,initVal,onCommit,placeholder,opts){
     inp.addEventListener('input',()=>{ if(!fo.isConnected)return; if(opts.onInput)opts.onInput(inp.value,fo); _syncVPad(); });
   }
   _syncVPad();
+  // v9.2.2: 入力のたびにシェイプへ反映する欄は、編集を始めた時の文字・位置・大きさを控えて、Esc で戻す
+  const _bn=opts&&opts.onInput&&_editTarget&&S.nodes.find(q=>q.id===_editTarget.nid);
+  if(_bn) fo._back={id:_bn.id,hist:S.hist[S.hi],v:Object.fromEntries(['text','note','x','y','w','h'].filter(k=>_bn[k]!==undefined).map(k=>[k,_bn[k]]))};
+  const back=()=>{ const b=fo._back, n=b&&S.nodes.find(q=>q.id===b.id); if(!n) return false;
+    ['text','note','x','y','w','h'].forEach(k=>{ if(k in b.v) n[k]=b.v[k]; else delete n[k]; }); return b.hist!==S.hist[S.hi]; };
   let done=false;
   // v8.14: 編集が終わったら「どの欄を編集中か」の控えも消す（文字揃えの対象をシェイプ全体へ戻す）。
   // v9.2.0: fo._onDone＝編集が終わった後の処理（連続作図が、次の工程の選択欄へ進むため）
   const commit=()=>{if(done)return;done=true;const v=inp.value;fo.remove();clearEditTarget();onCommit(v);if(fo._onDone)fo._onDone();};
-  const cancel=()=>{if(done)return;done=true;fo.remove();clearEditTarget();render();if(fo._onDone)fo._onDone();};
+  const cancel=()=>{if(done)return;done=true;fo.remove();clearEditTarget();const _hs=back();render();if(_hs)snapChanged();if(fo._onDone)fo._onDone();};
   // v8.29: 文字サイズの数値欄へフォーカスが移る blur では確定しない（編集中の欄に文字サイズを効かせるため。Enter で編集欄へ戻る／
   //   数値欄から他へ移ったら fontSizeInputBlur が fo._commit で確定する）。外から閉じる用に fo._commit・開き直し用に fo._detach を持たせる
   //   （blur() はフォーカスが無いと何も起きないので、closeSvgEditor は _commit を呼ぶ）
@@ -15477,6 +15529,7 @@ function openSvgEditor(x,y,w,h,initVal,onCommit,placeholder,opts){
     ev.stopPropagation();
     // v7.03: 日本語IMEの変換確定 Enter で編集が閉じてしまう不具合の修正＝変換中のキーは無視
     if(ev.isComposing||ev.keyCode===229)return;
+    if(saveKey(ev)) return;   // v9.2.2
     if(ev.key==='Escape'){ev.preventDefault();cancel();}
     // 追補: Alt+Enter＝カーソル位置に改行を挿入（複数行エディタのみ。Enter確定と共存）
     else if(ev.key==='Enter'&&ev.altKey&&isMulti){ev.preventDefault();
@@ -15695,6 +15748,7 @@ function editEdgeEndLabel(eid,end){
   }
 }
 function edgeLabel(eid){
+  uiMenuClose();   // v9.2.2: 連続作図の選択欄を表示したままにしない（入力した数字で工程が追加されていた）
   const ed=S.edges.find(e=>e.id===eid);
   if(!ed)return;
   const fn=S.nodes.find(n=>n.id===ed.from),tn=S.nodes.find(n=>n.id===ed.to);
@@ -15985,7 +16039,7 @@ function docSettingsFrom(st){
 }
 let savedFingerprint=null;   // null＝基準がまだ無い（起動直後・新規作成ダイアログ表示中）
 let savedSeq=0;              // 保存が成立した回数。内容が同一でも増えるので「保存できたか」の判定に使う
-function markSaved(){ try{ savedFingerprint=docFingerprint(); }catch(e){ savedFingerprint=null; } savedSeq++; saveStateSync(); }
+function markSaved(fp){ try{ savedFingerprint=fp||docFingerprint(); }catch(e){ savedFingerprint=null; } savedSeq++; saveStateSync(); }
 function isDirty(){
   try{ return savedFingerprint!==null && docFingerprint()!==savedFingerprint; }
   catch(e){ return false; }   // 判定できないことを理由にタブを閉じられなくしない
@@ -16133,9 +16187,31 @@ async function bindPickExisting(){
   toast('上書き先を設定しました','',h.name);
   hint('上書き保存の対象: '+h.name+'（Ctrl+S でこのファイルへ書き戻します'+(canAsk?'':'。最初の Ctrl+S でブラウザが書き込みの許可を確かめます')+'）');
 }
+// v9.2.2: 保存の前に、入力中の欄（図の文字・日付・レーンの幅など）を確定する。使えない日付が入っている時は、保存せずに理由を知らせる（戻り値 false）
+//   _inputBad＝直前の操作で反映できなかった入力。次の操作（ボタンを押す・キーを押す）で消える
+let _inputBad='';
+['pointerdown','keydown'].forEach(t=>window.addEventListener(t,()=>{ _inputBad=''; },true));
+function saveCommitInput(){
+  const fo=uiEl('svg-editor'); if(fo&&fo._commit) fo._commit();
+  const a=document.activeElement;
+  if(a&&a.matches('input,textarea,select,[contenteditable="true"]')){ a.blur(); if(a.isConnected&&a.offsetParent) a.focus({preventScroll:true}); }
+  if(!_inputBad) return true;
+  const m=_inputBad; _inputBad=''; toast('保存していません','ng',m+'。日付は変更前の値に戻しました'); hint('保存していません: '+m); return false;
+}
+// 文字の編集中の Ctrl+S（編集欄のキー操作は、画面全体のキー操作に届かないため）
+function saveKey(ev){ if(!(ev.ctrlKey||ev.metaKey)||ev.altKey||!/^s$/i.test(ev.key)) return false; ev.preventDefault(); if(!ev.repeat) overwriteSave(); return true; }
+// 保存する内容を作る。書き込みを待つ間に変更した分は、保存済みにしない。done＝成功した時の処理、undo＝失敗した時にタブの名称と図の ID を戻す
+function saveTake(name,newId){
+  const title=document.title, id=S.docId, gen=clipDocGen; if(newId) S.docId=newDocId();
+  const undo=()=>{ if(gen===clipDocGen){ document.title=title; S.docId=id; } };
+  let r; try{ r=buildSaveHtml(name); }catch(e){ undo(); throw e; }
+  const fp=docFingerprint(); let c=null; try{ c=keepCapture('save',''); }catch(_){}
+  return {...r,undo,docId:S.docId,same:()=>gen===clipDocGen,done:(what,path)=>{ if(c&&path!==undefined) c.path=path; markSaved(fp); keepSaved(what,c); }};
+}
 // 保存先を選んで保存（OSの保存ダイアログ）。ここで選んだファイルが以後の上書き先になる。
 let _savePicking=false;
 async function saveAsWithPicker(){
+  if(!saveCommitInput()) return;
   if(HOST==='claude') return hostSaveDoc(true);   // v9.0.0
   if(_savePicking) return;   // v9.2.1: 保存画面の表示中に、もう一度押された
   _savePicking=true; try{ await saveAsPick(); } finally { _savePicking=false; }
@@ -16158,22 +16234,24 @@ async function saveAsPick(){
     if(err&&err.name==='AbortError'){ hint('保存を中止しました（変更は保存されていません）'); return; }   // v8.11追補: 従来は完全に無言だった
     hint('保存ダイアログを開けないため、ダウンロードで保存します'); saveHtmlCore(name); return;
   }
+  let r=null;
   try{
-    S.docId=newDocId();                               // 別ファイルとして保存＝新しいID（複製元を上書きしないため）
-    const r=buildSaveHtml(name);
+    r=saveTake(name,true);                            // 別ファイルとして保存＝新しいID（複製元を上書きしないため）
     await fhWrite(h,r.html);
-    fileHandle=h; fileHandleTried=true; await fhSave(S.docId,h);
-    setTabTitleFromFilename(h.name);
-    markSaved(); keepSaved('名前をつけて保存');
+    if(r.same()){ fileHandle=h; fileHandleTried=true; setTabTitleFromFilename(h.name); }
+    await fhSave(r.docId,h);
+    r.done('名前をつけて保存');
     toast('保存しました');
     hint('保存しました: '+h.name+'（以後は「上書き保存」／Ctrl+S でこのファイルに上書きします）');
   }catch(err){
+    if(r) r.undo();
     toast('保存に失敗しました','ng',saveErrText(err));
     hint('保存に失敗しました: '+saveErrText(err));
   }
 }
 // 上書き保存（Ctrl+S）。保存先が未確定のときだけ一度だけ場所を尋ね、以後は無確認で同じファイルへ書き戻す。
 async function overwriteSave(){
+  if(!saveCommitInput()) return;
   if(HOST==='claude') return hostSaveDoc(false);   // v9.0.0
   if(!FSA_OK){
     hint('このブラウザは上書き保存に対応していません（Microsoft Edge / Google Chrome をご利用ください）');
@@ -16188,16 +16266,17 @@ async function overwriteSave(){
     hint('記憶していた保存先が見つからない（または別のファイルになっている）ため、保存先を指定してください'); h=null;
   }
   if(!h) return saveAsWithPicker();
+  let r=null;
   try{
-    const r=buildSaveHtml(curSaveName());
+    r=saveTake(curSaveName());
     await fhWrite(h,r.html);
-    fileHandle=h; await fhSave(S.docId,h);
-    setTabTitleFromFilename(h.name);
-    markSaved(); keepSaved('上書き保存');
+    if(r.same()){ fileHandle=h; setTabTitleFromFilename(h.name); }
+    await fhSave(r.docId,h);
+    r.done('上書き保存');
     toast('上書き保存しました');
     hint('上書き保存しました: '+h.name);
   }catch(err){
-    fileHandle=null;
+    if(r) r.undo(); if(!r||r.same()) fileHandle=null;
     toast('上書き保存に失敗しました','ng',saveErrText(err));
     hint('上書き保存に失敗しました: '+saveErrText(err)+' — 保存先を指定し直してください');
   }
@@ -16233,7 +16312,7 @@ async function openImportFile(asked){
 // ── Save ──
 // v8.09: 保存用HTMLの生成。生成（ここ）と書き出し（ダウンロード／上書き）を分離した。
 function buildSaveHtml(name){
-  document.getElementById('svg-editor')?.remove();
+  const _ed=document.getElementById('svg-editor'); if(_ed){ if(_ed._commit) _ed._commit(); document.getElementById('svg-editor')?.remove(); }   // v9.2.2: 入力中の文字は、捨てずに確定する
   toastHide();   // v8.11追補: outerHTML を丸ごと文字列化するため、表示中のトーストが保存ファイルへ焼き込まれる
   if(!S.docId) S.docId=newDocId();   // v8.09: 上書き保存で保存先ファイルを照合するための一意ID
   const safe=(name||'ダイアグラム').replace(/[\\/:*?"<>|]/g,'_');
@@ -16259,18 +16338,21 @@ function buildSaveHtml(name){
 }
 // v8.09: 従来どおりダウンロードで保存（上書き保存が使えないブラウザ・失敗時のフォールバック）
 function saveHtmlCore(name){
+  let r=null;
   try{
-    const r=buildSaveHtml(name);
+    r=saveTake(name);
     dl(new Blob([r.html],{type:'text/html;charset=utf-8'}),r.safe+'.html');
-    markSaved(); keepSaved('名前をつけて保存');   // ダウンロードの完了は検知できないが、更新しないと保存しても毎回警告が出て警告が形骸化する
+    r.done('名前をつけて保存');   // ダウンロードの完了は検知できないが、更新しないと保存しても毎回警告が出て警告が形骸化する
     toast('保存しました');
   }catch(err){
+    if(r) r.undo();
     toast('保存に失敗しました','ng',saveErrText(err));
     hint('保存に失敗しました: '+saveErrText(err));
   }
 }
 
 function openSaveAsDialog(){
+  if(!saveCommitInput()) return;
   const cur=(S_diagramName||document.getElementById('diagram-name').value||'').trim();
   const inp=document.getElementById('save-filename-input');
   document.querySelectorAll('#save-modal .gm-err').forEach(x=>x.remove()); inp.value=cur;
@@ -17757,6 +17839,8 @@ async function expExcel(){
     for(let rr=dataTop; rr<=lastRow; rr++) ws.getCell(rr,T(i)).fill={type:'pattern',pattern:'solid',fgColor:{argb:shArgb}};
   }
   // ── 段階2: 色バー（タスク=真ん中2行を開始～完了ぶん塗る）／マイルストーン=◆ ──
+  // v9.2.2: 進捗の部分は、画面と同じ濃い色（塗りの色に枠の色を 45% 重ねた色）
+  const doneColor=(fill,stroke)=>{ const p=ganttHexToRgb(fill), q=ganttHexToRgb(stroke); return '#'+p.map((v,i)=>Math.round(v*.55+q[i]*.45).toString(16).padStart(2,'0')).join(''); };
   rows.forEach(n=>{
     const base=baseRowOf[n.id];
     if(n.type==='gantt_milestone'){
@@ -17776,7 +17860,10 @@ async function expExcel(){
     const suspCols=new Set();
     ganttNormSuspensions(n).forEach(s=>{ const a=colDateIdx(s.start), b=colDateIdx(s.end);
       for(let c=Math.max(sc,a); c<=Math.min(ec,b); c++) suspCols.add(c); });
-    for(let rr=base+1; rr<=base+2; rr++) for(let c=sc;c<=ec;c++){ if(suspCols.has(c)) continue; ws.getCell(rr,T(c)).fill={type:'pattern',pattern:'solid',fgColor:{argb:fill}}; }
+    // 1 列でも残りがある時は最後の列を塗らず、始めている時は最初の列を塗る（1 列だけの工程は四捨五入）
+    const pct=Math.max(0,Math.min(100,+n.progress||0)), len=ec-sc+1, dn=pct>=100?len:pct<=0?0:len<2?Math.round(pct/100):Math.max(1,Math.min(len-1,Math.round(len*pct/100)));
+    const dark=excelHexToArgb(doneColor(n.color||SD.gantt_task.fill,n.stroke||SD.gantt_task.stroke));
+    for(let rr=base+1; rr<=base+2; rr++) for(let c=sc;c<=ec;c++){ if(suspCols.has(c)) continue; ws.getCell(rr,T(c)).fill={type:'pattern',pattern:'solid',fgColor:{argb:c<sc+dn?dark:fill}}; }
   });
 
   // ── 罫線（内部=極細グリッド/タスク境界=細実線/ヘッダー下・外枠=中太）──
@@ -17799,20 +17886,20 @@ async function expExcel(){
   {
     const legItems=ganttLegendItems({excel:true});   // v8.33: Excel は週の目盛りでも土日を塗る＝「土日・休工日」の有無の判定が画面と違う
     if(legItems.length){
-      const lr=lastRow+2;
+      let lr=lastRow+2;
       const lc0=ws.getCell(lr,1); lc0.value='凡例'; lc0.font={name:FONT,bold:true,size:11,color:{argb:'FF334155'}}; lc0.alignment={vertical:'middle',horizontal:'left',indent:1};
       let cc=2;
       legItems.forEach(it=>{
-        if(cc+3>totalCols) return;   // 1行に収まる範囲のみ（溢れは省略）
+        if(cc>2&&cc+3>totalCols){ lr++; cc=2; ws.getRow(lr).height=18; }   // v9.2.2: 1 行に入らない項目は、次の行に続ける
         const sw=ws.getCell(lr,cc);
-        const fillHex=it.kind==='shade'?'#eef2f6':(it.fill||'#ffffff');
+        const fillHex=it.kind==='shade'?'#eef2f6':it.kind==='progress'?doneColor(it.fill||'#ffffff',it.stroke||it.fill||'#ffffff'):(it.fill||'#ffffff');
         sw.fill={type:'pattern',pattern:'solid',fgColor:{argb:excelHexToArgb(fillHex)}};
         sw.border={top:thin,left:thin,bottom:thin,right:thin};
         ws.mergeCells(lr,cc+1,lr,cc+3);
         const tc=ws.getCell(lr,cc+1); tc.value=(it.kind==='diamond'?'◆ ':'')+it.label; tc.font={name:FONT,size:10}; tc.alignment={vertical:'middle',horizontal:'left',indent:1};
         cc+=4;
       });
-      ws.getRow(lr).height=18;
+      ws.getRow(lastRow+2).height=18;
     }
   }
   // ── 書き出し → ダウンロード（ファイル名=図の名称.xlsx／空なら工程表.xlsx）──
@@ -17945,7 +18032,34 @@ function sanitizeDoc(st){
   if(st.uid!=null&&!Number.isSafeInteger(st.uid)) st.uid=Number.isSafeInteger(+st.uid)&&typeof st.uid==='string'?+st.uid:null;
   if(st.docId!=null&&!(typeof st.docId==='string'&&/^[\w-]{1,80}$/.test(st.docId))) st.docId=null;
   if(st.diagramName!=null&&typeof st.diagramName!=='string') st.diagramName='';
+  sanShapes(st);
   return st;
+}
+// v9.2.2: 入れ子の項目の形を確かめる（区画・手動の経路・接続位置・切り欠き・工程表の列など）。形が違う値だけを除き、正しい値は変えない
+function sanShapes(st){
+  const arr=Array.isArray, obj=v=>!!v&&typeof v==='object'&&!arr(v), str=v=>v==null||typeof v==='object'?'':String(v), isStr=v=>typeof v==='string';
+  const need=(o,k,ok)=>{ if(o[k]!=null&&!ok(o[k])) delete o[k]; }, only=(o,k,ok)=>{ if(o[k]==null) return; if(!arr(o[k])) delete o[k]; else if(!o[k].every(ok)) o[k]=o[k].filter(ok); };
+  (arr(st.nodes)?st.nodes:[]).forEach(n=>{
+    only(n,'sections',obj); only(n,'suspensions',obj); need(n,'cells',obj); need(n,'task',obj); need(n,'cuts',obj);
+    if(n.cuts) Object.keys(n.cuts).forEach(k=>{ if(!obj(n.cuts[k])&&!(arr(n.cuts[k])&&n.cuts[k].every(obj))) delete n.cuts[k]; });
+    if(n.cells) Object.keys(n.cells).forEach(k=>{ if(!obj(n.cells[k])) delete n.cells[k]; });
+    (n.sections||[]).forEach(s=>{
+      need(s,'style',isStr); need(s,'rows',arr); if(!s.rows) return;
+      const table=s.style==='table', cells=r=>arr(r)&&r.every(isStr);
+      if(!s.rows.every(r=>cells(r)||(!table&&isStr(r)))) s.rows=s.rows.map(r=>table?(arr(r)?r:[r]).map(str):arr(r)?r.map(str):str(r));
+    });
+  });
+  const pts=v=>arr(v)&&v.every(p=>obj(p)&&Number.isFinite(p.x)&&Number.isFinite(p.y));
+  (arr(st.edges)?st.edges:[]).forEach(d=>{
+    need(d,'waypoints',pts); need(d,'orthoWps',pts); need(d,'midPos',Number.isFinite); need(d,'labelT',Number.isFinite); need(d,'labelOff',v=>arr(v)&&v.length===2&&v.every(Number.isFinite));
+    ['fromPin','toPin'].forEach(k=>{ need(d,k,v=>obj(v)&&isStr(v.side)); if(d[k]) need(d[k],'frac',Number.isFinite); });
+  });
+  const g=st.gantt; if(!g) return;
+  only(g,'cols',c=>obj(c)&&isStr(c.id)); if(g.cols&&!g.cols.length) delete g.cols;
+  only(g,'infoRows',isStr); if(g.infoRows&&!g.infoRows.length) delete g.infoRows;
+  ['header','legend','holidays'].forEach(k=>need(g,k,obj));
+  if(g.header){ only(g.header,'rows',obj); need(g.header,'approval',obj); if(g.header.approval) only(g.header.approval,'slots',obj); }
+  if(g.legend){ only(g.legend,'extra',obj); need(g.legend,'overrides',obj); }
 }
 function importStateFromHtml(html,asked){
   const st=extractSavedState(html);
@@ -17960,6 +18074,16 @@ function importState(st,asked,opt){
   if((S.nodes&&S.nodes.length)||(S.lanes&&S.lanes.length)){
     if(!asked&&!window.confirm('現在の図はインポートする内容で置き換えられます。よろしいですか？')) return false;   // v6.17追補: 取消＝タブ名称も変えない / v8.11追補: 既に4択で尋ねていれば重ねて訊かない
   }
+  // v9.2.2: 途中で失敗した時は、読み込む前の図に戻す（図が消えたり、2 つの図が混ざったりしていた）
+  const back={S:{...S},name:S_diagramName,gen:clipDocGen,first:_snapMuteFirst,modal:uiEl('new-modal').style.display};
+  try{ return importStateBody(st,opt); }
+  catch(err){
+    Object.assign(S,back.S); S_diagramName=back.name; uiEl('diagram-name').value=back.name||''; clipDocGen=back.gen; _snapMuteFirst=back.first;
+    try{ applyDiagramType(); lanePanel(); render(); uiEl('new-modal').style.display=back.modal; }catch(e2){ console.error(e2); }
+    throw err;
+  }
+}
+function importStateBody(st,opt){
   // インポート先ファイルの内容で全体を置き換え（init の復元処理に準拠）
   S.diagramType=st.diagramType||'swimlane';
   S.orientation=st.orientation||'vertical';
@@ -18039,12 +18163,14 @@ function zoomOut(){
 let _searchMatches=[], _searchIdx=-1, _searchQuery='';
 function _reEsc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
 // ノードの検索対象テキスト（text／sections.text・rows／desc／assignee）
-function _nodeTexts(n){
+const _textHidden=n=>(n.type==='uml_class'||n.type==='uml_interface')&&!!(n.sections&&n.sections.length);   // v9.2.2: 区画のあるクラスでは n.text を表示しない
+function _nodeTexts(n,noNote){
   const a=[];
-  if(typeof n.text==='string')a.push(n.text);
+  if(typeof n.text==='string'&&!_textHidden(n))a.push(n.text);
   if(n.sections)n.sections.forEach(s=>{ if(typeof s.text==='string')a.push(s.text); if(Array.isArray(s.rows))s.rows.forEach(r=>{ if(typeof r==='string')a.push(r); else if(Array.isArray(r))r.forEach(c=>{ if(typeof c==='string')a.push(c); }); }); });   // v7.02: ミニ表セルも検索対象
   if(typeof n.desc==='string')a.push(n.desc);
   if(typeof n.assignee==='string')a.push(n.assignee);
+  if(!noNote&&typeof n.note==='string')a.push(n.note);   // v9.2.2: 説明欄
   return a;
 }
 function _edgeTexts(ed){return ['label','fromLabel','toLabel'].map(k=>ed[k]).filter(v=>typeof v==='string');}
@@ -18056,15 +18182,16 @@ function collectMatches(q){
   S.edges.forEach(ed=>{ if(_edgeTexts(ed).some(t=>_hit(t,q))) m.push({kind:'edge',id:ed.id}); });
   return m;
 }
-function _replaceNode(n,q,repl){
-  const re=new RegExp(_reEsc(q),'gi');
-  if(typeof n.text==='string')n.text=n.text.replace(re,repl);
+function _replaceNode(n,q,to){
+  const re=new RegExp(_reEsc(q),'gi'), repl=()=>to;   // v9.2.2: 関数で渡す（置換文字の $& などを、記号として扱わせない）
+  if(typeof n.note==='string')n.note=n.note.replace(re,repl);
+  if(typeof n.text==='string'&&!_textHidden(n))n.text=n.text.replace(re,repl);
   if(n.sections)n.sections.forEach(s=>{ if(typeof s.text==='string')s.text=s.text.replace(re,repl); if(Array.isArray(s.rows))s.rows=s.rows.map(r=>typeof r==='string'?r.replace(re,repl):(Array.isArray(r)?r.map(c=>typeof c==='string'?c.replace(re,repl):c):r)); });   // v7.02: ミニ表セルも置換対象
   if(typeof n.desc==='string')n.desc=n.desc.replace(re,repl);
   if(typeof n.assignee==='string')n.assignee=n.assignee.replace(re,repl);
 }
-function _replaceEdge(ed,q,repl){
-  const re=new RegExp(_reEsc(q),'gi');
+function _replaceEdge(ed,q,to){
+  const re=new RegExp(_reEsc(q),'gi'), repl=()=>to;
   ['label','fromLabel','toLabel'].forEach(k=>{ if(typeof ed[k]==='string')ed[k]=ed[k].replace(re,repl); });
 }
 function _edgeRect(ed){
@@ -18085,6 +18212,7 @@ function updateSearchCount(){
   el.textContent=(_searchMatches.length?(_searchIdx+1):0)+' / '+_searchMatches.length;
 }
 function focusMatch(idx){
+  _searchGone=-1;
   if(!_searchMatches.length){_searchIdx=-1;updateSearchCount();render();clearGuides();return;}
   const N=_searchMatches.length;
   _searchIdx=((idx%N)+N)%N;
@@ -18107,7 +18235,17 @@ function searchUpdate(){
   if(_searchMatches.length) focusMatch(0);
   else { _searchIdx=-1; updateSearchCount(); render(); clearGuides(); }
 }
-function searchNav(dir){ if(_searchMatches.length) focusMatch(_searchIdx+dir); }
+// v9.2.2: 図が変わった後に、一致の一覧と件数だけを数え直す（選択と表示位置は動かさない）。
+//   _searchGone＝表示中の一致がなくなった時の、一覧での位置（次の一致はこの位置から始める。−1＝なくなっていない）
+let _searchGone=-1, _searchHi=null;
+function searchRefresh(){
+  _searchHi=S.hist[S.hi]; if(!_searchQuery) return;
+  const cur=_searchMatches[_searchIdx]; _searchMatches=collectMatches(_searchQuery);
+  const i=_searchGone<0&&cur?_searchMatches.findIndex(m=>m.id===cur.id&&m.kind===cur.kind):-1;
+  if(i>=0) _searchIdx=i; else { if(_searchGone<0) _searchGone=Math.max(0,_searchIdx); _searchIdx=Math.min(_searchGone,_searchMatches.length-1); }
+  updateSearchCount();
+}
+function searchNav(dir){ searchRefresh(); if(_searchMatches.length) focusMatch(_searchGone>=0?_searchGone+(dir>0?0:-1):_searchIdx+dir); }
 function searchKey(ev){
   if(ev.key==='Enter'){ ev.preventDefault(); searchNav(ev.shiftKey?-1:1); }
   else if(ev.key==='Escape'){ ev.preventDefault(); closeSearch(); }
@@ -18205,18 +18343,20 @@ function afterPaneToggle(){
   layoutGanttHeadButtons();
 }
 function replaceCurrent(){
+  searchRefresh(); if(_searchGone>=0){ if(_searchMatches.length) focusMatch(_searchGone); return; }   // v9.2.2: 表示していた一致がなくなった時は、次の一致を表示するだけにする
   if(_searchIdx<0||!_searchMatches.length||!_searchQuery)return;
   const repl=document.getElementById('replace-input').value;
   const mt=_searchMatches[_searchIdx];
   if(mt.kind==='node'){ const n=S.nodes.find(x=>x.id===mt.id); if(n)_replaceNode(n,_searchQuery,repl); }
   else { const ed=S.edges.find(x=>x.id===mt.id); if(ed)_replaceEdge(ed,_searchQuery,repl); }
-  snap();
+  snapChanged();
   const keep=_searchIdx;
   _searchMatches=collectMatches(_searchQuery);
   if(_searchMatches.length) focusMatch(Math.min(keep,_searchMatches.length-1));
   else { _searchIdx=-1; updateSearchCount(); render(); clearGuides(); }
 }
 function replaceAll(){
+  searchRefresh();
   if(!_searchQuery||!_searchMatches.length)return;
   const repl=document.getElementById('replace-input').value;
   const cnt=_searchMatches.length;
@@ -18224,7 +18364,7 @@ function replaceAll(){
     if(mt.kind==='node'){ const n=S.nodes.find(x=>x.id===mt.id); if(n)_replaceNode(n,_searchQuery,repl); }
     else { const ed=S.edges.find(x=>x.id===mt.id); if(ed)_replaceEdge(ed,_searchQuery,repl); }
   });
-  snap();
+  snapChanged();
   _searchMatches=collectMatches(_searchQuery);
   _searchIdx=_searchMatches.length?0:-1;
   if(_searchMatches.length) focusMatch(0); else { updateSearchCount(); render(); clearGuides(); }
@@ -19074,7 +19214,7 @@ function t2dMake(fmt,text,msg,other){
   catch(e){ msg.style.color='#dc2626'; msg.textContent='生成エラー: '+e.message; return; }
   if(!res.ok){ msg.style.color='#dc2626'; msg.textContent=res.error; return; }
   closeText2Diagram();
-  if(other){ S.docId=null; fileHandle=null; fileHandleTried=true; host.path=''; if(S_diagramName===name0){ S_diagramName=''; uiEl('diagram-name').value=''; document.title=uiEl('app-title-text').textContent; } }
+  if(other) docDetach(name0);
   let h=`生成しました: シェイプ${res.nodeCount} / 接続線${res.edgeCount}`;
   if(res.warnings&&res.warnings.length) h+=` / 警告${res.warnings.length}件（未対応記述をスキップ）`;
   hint(h);
@@ -19147,14 +19287,15 @@ function ganttSetStart(v){
 }
 // v9.2.1: 使えない日付は反映せずに知らせる（年の打ち間違いで、数百年分の工程表を描いて画面が止まっていた）
 const ganttYearOk=v=>{ const y=parseInt(v,10); return y>=1900&&y<=2100; };
+const ganttRangeMsg=(a,b)=>!ganttYearOk(a)||(b&&!ganttYearOk(b))?'日付の年は 1900〜2100 の範囲で入力してください':b&&ganttParseDate(b)<ganttParseDate(a)?'開始日は完了日以前の日付にしてください（期間を後ろへ移す時は、完了日を先に変更）':'';
 function ganttRangeOk(a,b){
-  const m=!ganttYearOk(a)||(b&&!ganttYearOk(b))?'日付の年は 1900〜2100 の範囲で入力してください':b&&ganttParseDate(b)<ganttParseDate(a)?'開始日は完了日以前の日付にしてください（期間を後ろへ移す時は、完了日を先に変更）':'';
+  const m=ganttRangeMsg(a,b); _inputBad=m;
   if(m){ updateGanttToolbar(); toast('日付を変更できません','ng',m); hint(m); } return !m;
 }
 // 日付欄は、キーで入力している間は図に反映しない（1 文字ごとに確定するため）。欄を離れた時か Enter で反映する。カレンダーで選んだ日付は、すぐに反映する
 [['gantt-start-sb',v=>ganttSetStart(v)],['gantt-end-sb',v=>ganttSetEnd(v)]].forEach(([id,set])=>{
   const x=document.getElementById(id); let typing=false; const go=()=>{ typing=false; set(x.value); };
-  x.addEventListener('keydown',ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); go(); } else if(ev.key!=='Tab') typing=true; });
+  x.addEventListener('keydown',ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); go(); } else if(ev.key!=='Tab'&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&!/^(Control|Shift|Alt|Meta|CapsLock)$/.test(ev.key)) typing=true; });   // v9.2.2: 修飾キーと Ctrl+S などは、日付の入力ではない
   x.addEventListener('pointerdown',()=>{ if(!typing) return; go(); });
   x.addEventListener('change',()=>{ if(!typing) go(); }); x.addEventListener('blur',()=>{ if(typing) go(); });
 });
@@ -19855,7 +19996,7 @@ function orgAddSubordinate(pid){
     sections:[{text:'役職名',style:'header'},{style:'table',cols:1,rows:[['氏名']]}]};   // v7.02: 表部＝ミニ表
   S.nodes.push(n);
   S.edges.push({id:uid(),from:pid,to:n.id,label:'',fromLabel:'',toLabel:'',fromLid:null,toLid:null});
-  orgRelayoutChildren(pid); orgKeepClear(pid);
+  const at=orgPosNow(); orgRelayoutChildren(pid); orgKeepClear(pid); orgAvoidOthers(pid,n.id,at);
   // v7.03追補: 選択は上司側に維持＝＋ボタンを続けて押してテンポよく部下を追加できる（ユーザー要望）
   S.sel=[pid]; clearGuides(); snap(); render();
   hint('部下を追加しました（＋を続けて押すと連続追加）。文字と表はダブルクリックで編集');
@@ -19894,9 +20035,23 @@ function orgRelayoutChildren(pid){
     cur+=widths[i]+ORG_GAP_CROSS;
   });
 }
+// v9.2.2: 線でつながっているノード（同じ組織）の id
+function orgSameTree(id){ const out=new Set([id]), q=[id]; while(q.length){ const x=q.pop(); S.edges.forEach(d=>{ const o=d.from===x?d.to:d.to===x?d.from:''; if(o&&!out.has(o)){ out.add(o); q.push(o); } }); } return out; }
+const orgPosNow=()=>new Map(S.nodes.map(n=>[n.id,[n.x,n.y]]));
+// v9.2.2: 並べ直した結果が、線のないノード（別の組織）に重なる時は、並べ直しをやめて、追加した部下（rid とその配下）だけを空いた位置へずらす
+function orgAvoidOthers(pid,rid,at){
+  const same=orgSameTree(pid), ns=S.nodes.filter(n=>n.type==='org_node'), on=(p,q)=>p.x<q.x+q.w&&q.x<p.x+p.w&&p.y<q.y+q.h&&q.y<p.y+p.h, others=ns.filter(n=>!same.has(n.id));
+  if(!ns.some(p=>same.has(p.id)&&others.some(q=>on(p,q)))) return;
+  S.nodes.forEach(n=>{ const p=at.get(n.id); if(p) [n.x,n.y]=p; });
+  const ids=orgSubtreeIds(rid), mine=S.nodes.filter(n=>ids.has(n.id)), rest=ns.filter(n=>!ids.has(n.id)), p=S.nodes.find(n=>n.id===pid), V=!p.orgStack&&isV();
+  for(let i=0;i<500;i++){
+    let d=0; mine.forEach(m=>rest.forEach(q=>{ if(on(m,q)) d=Math.max(d,V?q.x+q.w+ORG_GAP_CROSS-m.x:q.y+q.h+(p.orgStack?ORG_STACK_GAP:ORG_GAP_CROSS)-m.y); }));
+    if(!d) break; mine.forEach(m=>{ if(V) m.x+=d; else m.y+=d; });
+  }
+}
 // v9.2.1: 配下が増えて隣の枝に重なった時は、上の階層も順に並べ直す。図の左端・上端の外に出た時は、図全体をずらす
 function orgKeepClear(pid){
-  const hit=()=>{ const mine=orgSubtreeIds(pid), ns=S.nodes.filter(n=>n.type==='org_node'), a=ns.filter(n=>mine.has(n.id)), b=ns.filter(n=>!mine.has(n.id)); return a.some(p=>b.some(q=>p.x<q.x+q.w&&q.x<p.x+p.w&&p.y<q.y+q.h&&q.y<p.y+p.h)); };
+  const same=orgSameTree(pid), hit=()=>{ const mine=orgSubtreeIds(pid), ns=S.nodes.filter(n=>n.type==='org_node'&&same.has(n.id)), a=ns.filter(n=>mine.has(n.id)), b=ns.filter(n=>!mine.has(n.id)); return a.some(p=>b.some(q=>p.x<q.x+q.w&&q.x<p.x+p.w&&p.y<q.y+q.h&&q.y<p.y+p.h)); };
   const seen=new Set([pid]); let up=orgBossOf(pid);
   while(up&&!seen.has(up)&&hit()){ seen.add(up); orgRelayoutChildren(up); up=orgBossOf(up); }
   if(hit()) orgTreePlace();
@@ -19916,7 +20071,7 @@ function orgReparent(cid,pid){
   const pos=orgAutoPlacePos(pid,cid,child.w,child.h);
   const dx=pos.x-child.x, dy=pos.y-child.y;
   orgSubtreeIds(cid).forEach(id=>{ const n=S.nodes.find(x=>x.id===id); if(n){n.x+=dx;n.y+=dy;} });
-  orgRelayoutChildren(pid); orgKeepClear(pid);   // v7.03: 付け替え後も親中心に均等配置（部下追加と同じ自動調整）
+  const at=orgPosNow(); orgRelayoutChildren(pid); orgKeepClear(pid); orgAvoidOthers(pid,cid,at);   // v7.03: 付け替え後も親中心に均等配置（部下追加と同じ自動調整）
   S.sel=[cid]; clearGuides(); snap(); render();
   hint(already?'同じ上司の配下へ整列し直しました':'上司を付け替えました（配下ごと移動）');
 }
@@ -19968,6 +20123,7 @@ function orgEditTable(nid){ openOrgEditor(nid,{r:0,c:0}); }
 // ── 追補(v7.05): 樹状図の箱 編集ダイアログ ──────────────────────────────
 //   ガントの編集ダイアログと同方式の通常HTMLモーダル（SVG内エディタの環境依存を受けない）。
 //   役職名＝テキスト欄、表＝セルごとの入力欄グリッド＋「＋行を追加」「＋列を追加」ボタン（最大3列）。
+let _orgEditFrom=1;   // v9.2.2: 編集を始めた時の列数（適用した時に、1 列の幅を保って広げる）
 let _orgEditId=null,_orgEditRows=null,_orgEditCols=1,_orgEditPlain=false;
 function openOrgEditor(nid,focusCell){
   const n=S.nodes.find(x=>x.id===nid); if(!n||n.type!=='org_node')return;
@@ -19999,9 +20155,9 @@ function openOrgEditor(nid,focusCell){
       while(rr.length<_orgEditCols)rr.push(''); return rr;
     });
   }
-  S.sel=[nid];
+  S.sel=[nid]; _orgEditFrom=_orgEditCols; render();   // v9.2.2: 編集するノードを、選択中の表示にそろえる
   orgModalRender(focusCell);
-  document.getElementById('org-modal').style.display='flex';
+  const _om=document.getElementById('org-modal'); _om._esc=closeOrgModal; _om.style.display='flex';   // 窓の余白を押した後も Esc で閉じる
 }
 function orgModalRender(focusCell){
   const n=S.nodes.find(x=>x.id===_orgEditId); if(!n)return;
@@ -20054,9 +20210,9 @@ function orgModalCollect(){
 }
 let _orgEditTitle=null;
 function orgAddRow(){if(_orgEditRows.length>=10)return;orgModalCollect();_orgEditRows.push(Array(_orgEditCols).fill(''));orgModalRender({r:_orgEditRows.length-1,c:0});restoreOmTitle();}
-function orgAddCol(){if(_orgEditCols>=10)return;orgModalCollect();const n=S.nodes.find(x=>x.id===_orgEditId);if(n){const cw=n.w/_orgEditCols;_orgEditCols++;setSizeKeepCenter(n,cw*_orgEditCols,n.h);}else{_orgEditCols++;}_orgEditRows.forEach(r=>r.push(''));orgModalRender({r:0,c:_orgEditCols-1});restoreOmTitle();}
+function orgAddCol(){if(_orgEditCols>=10)return;orgModalCollect();_orgEditCols++;_orgEditRows.forEach(r=>r.push(''));orgModalRender({r:0,c:_orgEditCols-1});restoreOmTitle();}
 function orgDelRow(i){orgModalCollect();_orgEditRows.splice(i,1);if(!_orgEditRows.length)_orgEditRows=[Array(_orgEditCols).fill('')];orgModalRender();restoreOmTitle();}
-function orgDelCol(i){if(_orgEditCols<=1)return;orgModalCollect();const n=S.nodes.find(x=>x.id===_orgEditId);if(n){const cw=n.w/_orgEditCols;_orgEditCols--;setSizeKeepCenter(n,cw*_orgEditCols,n.h);}else{_orgEditCols--;}_orgEditRows.forEach(r=>r.splice(i,1));orgModalRender();restoreOmTitle();}
+function orgDelCol(i){if(_orgEditCols<=1)return;orgModalCollect();_orgEditCols--;_orgEditRows.forEach(r=>r.splice(i,1));orgModalRender();restoreOmTitle();}
 function restoreOmTitle(){const t=document.getElementById('om-title');if(t&&_orgEditTitle!=null)t.value=_orgEditTitle;}
 function closeOrgModal(){
   document.getElementById('org-modal').style.display='none';
@@ -20089,6 +20245,7 @@ function confirmOrgEdit(){
     if(allEmpty){ n.sections.splice(ti,1); }
     else { n.sections[ti].rows=rows; n.sections[ti].cols=_orgEditCols; }
   }
+  if(_orgEditCols!==_orgEditFrom) setSizeKeepCenter(n,n.w/_orgEditFrom*_orgEditCols,n.h);   // v9.2.2: 幅は、適用した時にだけ変える
   closeOrgModal(); snap(); render();
 }
 // v7.02: 縦積みリストのオン/オフ（表示形の切替のため、切替時はツリー全体を再整列して反映）
@@ -20251,7 +20408,7 @@ const MDM_NODE_PROPS={
 };
 const MDM_EDGE_PROPS={
   label:'線の文字', fromLabel:'始点側の文字（ER のカーディナリティなど）', toLabel:'終点側の文字', fromLid:'始点のレーン（複数レーン系）', toLid:'終点のレーン（複数レーン系）',
-  fromPin:'始点の辺 {side:"top"|"bottom"|"left"|"right", frac?:0〜1}', toPin:'終点の辺', labelT:'文字の位置（線の道のりの割合 0〜1）', labelOff:'文字の線からの離れ方 {dx,dy}',
+  fromPin:'始点の辺 {side:"top"|"bottom"|"left"|"right", frac?:0〜1}', toPin:'終点の辺', labelT:'文字の位置（線の道のりの割合 0〜1）', labelOff:'文字の線からの離れ方 [dx,dy]',
   labelDX:'文字のずらし（旧）', labelDY:'文字のずらし（旧）', midPos:'手で動かした曲がり位置', orthoWps:'手で直した直角の経路の点', waypoints:'手で打った支点',
   msgType:'シーケンス: sync / async / reply', msgY:'シーケンス: メッセージの高さ（y）', depType:'ガント: 依存の種類 FS / SS / FF / SF',
   umlType:'UML: association / generalization / realization / dependency / aggregation / composition', dashed:'true で点線', color:'線の色（#rrggbb）', sw:'線の太さ（px・既定 1.5）'
@@ -20397,7 +20554,8 @@ function mdmAddNode(a){
       x=a.x!=null?a.x:p.x-w/2; y=a.y!=null?a.y:p.y-h/2;
     }
     w=Math.max(80,w); h=Math.max(44,h);
-    n={id:uid(),type:'group_box',x:Math.round(Math.max(0,x)),y:Math.round(Math.max(headerSize(),y)),w:Math.round(w),h:Math.round(h),text:'グループ',lid:VIRTUAL_LANE.id};
+    const side=!isV();   // v9.2.2: 横の図の見出しは左にある
+    n={id:uid(),type:'group_box',x:Math.round(Math.max(side?headerSize():0,x)),y:Math.round(Math.max(side?0:headerSize(),y)),w:Math.round(w),h:Math.round(h),text:'グループ',lid:VIRTUAL_LANE.id};
     S.nodes.push(n);
   } else {
     const lane=a.lane!=null?mdmLane(a.lane):null;
@@ -20633,7 +20791,7 @@ mdmDef('doc.load',{title:'状態から図を読み込む',description:'doc.get �
     if(!st||!Array.isArray(st.nodes)) throw mdmErr('state に nodes（配列）がありません');
     if(st.diagramType&&!DIAGRAM_TYPES[st.diagramType]) throw mdmErr('知らない図種です: '+st.diagramType);
     if(st.diagramName==null&&st.name!=null) st.diagramName=st.name;
-    importState(st,true,{noMarkSaved:true});
+    importState(st,true,{noMarkSaved:true}); fileHandle=null; fileHandleTried=true; host.path='';   // v9.2.2: 前に開いていたファイルには上書きしない
     return {diagramType:S.diagramType,counts:{lanes:S.lanes.length,nodes:S.nodes.length,edges:S.edges.length}};
   }});
 mdmDef('doc.importHtml',{title:'保存ファイルを読み込む',description:'このアプリで保存した HTML（中身の文字列）から図を取り込みます（アプリの「インポート」と同じ）。開いている画面に保存していない変更があるときは force:true が必要です。',
@@ -20641,6 +20799,7 @@ mdmDef('doc.importHtml',{title:'保存ファイルを読み込む',description:'
   run:a=>{
     mdmGuardReplace(a,'読み込み');
     if(!importStateFromHtml(a.html,true)) throw mdmErr('読み込めませんでした');
+    fileHandle=null; fileHandleTried=true; host.path='';
     return {diagramType:S.diagramType,name:exportDiagramName(),counts:{lanes:S.lanes.length,nodes:S.nodes.length,edges:S.edges.length}};
   }});
 mdmDef('doc.saveHtml',{title:'保存する HTML を作る',description:'今の図を入れた、そのまま開ける HTML（アプリごと 1 ファイル）を返します。ファイルへ書くのは MCP サーバーの mdm_save。markSaved:true で「保存済み」にします。',
@@ -20829,6 +20988,10 @@ mdmDef('gantt.set',{title:'工程表の設定',description:'ガント工程表�
     nameLabel:_mS('タスク名の項目名（既定「タスク名」）')}),
   run:a=>{ mdmNeed('gantt'); const g=S.gantt; ganttEnsureHeader();
     const dOk=v=>/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(v);
+    if(a.startDate!=null||'endDate' in a){   // v9.2.2: 変更した後の期間で、開始日と完了日の順序を確かめる
+      const s=a.startDate!=null?a.startDate:g.startDate, t='endDate' in a?a.endDate||'':g.endDate||'';
+      if(dOk(s)&&t&&dOk(t)&&ganttYearOk(s)&&ganttYearOk(t)&&ganttRangeMsg(s,t)) throw mdmErr('startDate（'+s+'）が endDate（'+t+'）より後です。期間を後ろへ移す時は、両方を指定してください');
+    }
     if(a.scale!=null) ganttSetScale(a.scale);
     if(a.startDate!=null){ if(!dOk(a.startDate)) throw mdmErr('startDate は YYYY-MM-DD です'); if(!ganttYearOk(a.startDate)) throw mdmErr('startDate の年は 1900〜2100 です'); g.startDate=a.startDate; }
     if('endDate' in a){ if(a.endDate&&!dOk(a.endDate)) throw mdmErr('endDate は YYYY-MM-DD です'); if(a.endDate&&!ganttYearOk(a.endDate)) throw mdmErr('endDate の年は 1900〜2100 です'); g.endDate=a.endDate||''; }
@@ -20880,7 +21043,8 @@ mdmDef('uml.setInterface',{title:'インターフェース（UML）',description
 mdmDef('import.text',{title:'テキストから作図',description:'Mermaid（flowchart・sequence・state・er・class・gantt）・アウトライン・OPML・FreeMind・CSV（樹状図・ガント）から図を作ります（メニューの「テキスト作図」と同じ）。図が置き換わるので、開いている画面に保存していない変更があるときは force:true が必要です。',
   mutates:true,params:mdmP({format:_mS('記法',MDM_T2D_FORMATS),text:_mS('元の文字列'),force:_mB('保存していない変更を捨ててよい')},['format','text']),
   run:a=>{ mdmGuardReplace(a,'テキスト作図'); if(!a.text.trim()) throw mdmErr('text が空です');
-    const res=text2DiagramCore(a.format,a.text); if(!res.ok) throw mdmErr(res.error||'生成できませんでした');
+    const type0=S.diagramType, name0=S_diagramName, res=text2DiagramCore(a.format,a.text); if(!res.ok) throw mdmErr(res.error||'生成できませんでした');
+    if(S.diagramType!==type0) docDetach(name0);   // v9.2.2: 別の図種＝別の図（画面の「テキスト作図」と同じ）
     lanePanel(); return {diagramType:S.diagramType,nodeCount:res.nodeCount,edgeCount:res.edgeCount,warnings:res.warnings||[]}; }});
 mdmDef('export.png',{title:'PNG に書き出す',description:'メニューの PNG 出力と同じ画像（2 倍の解像度・図面名の帯と凡例つき）を base64 で返します。フローチャートでは route に経路の番号（flow.routes の no）を指定すると、その経路を強調した画像を返します。',params:mdmP({route:_mI('経路の番号（フローチャートだけ）')}),
   run:async a=>{ if(a.route!=null){ mdmRouteNeed(); const d=routeData(), r=d.routes[a.route-1]; if(!r) throw mdmErr('経路が見つかりません: '+a.route+'（flow.routes で確かめてください）'); return {fileName:outName(r.name.replace(' ',''),'png'),mime:'image/png',base64:await mdmB64(await routeImage(r,d))}; }
@@ -20971,7 +21135,7 @@ async function mdmRun(name,args,ctx){
   if(!def) return {ok:false,error:'知らない命令です: '+name+'（mdm_list_commands で一覧を確かめてください）'};
   args=args||{};
   const typeBefore=S.diagramType;
-  let muted=false;
+  let muted=false; const set0=setGet();
   _mdmCtx=ctx||{}; _mdmRefs=_mdmCtx.refs||null;   // refs＝命令をまたいで使う ref（「Claudeに指示する」）
   try{
     mdmCheckArgs(name,def.params,args);
@@ -20987,7 +21151,7 @@ async function mdmRun(name,args,ctx){
       _snapMute--; muted=false;
       if(def.history!==false){
         if(_snapMuteFirst){ _snapMuteFirst=false; _mdmCtx.replaced=true; snapAsFirst(); }
-        else if(S.hi<0||snapData()!==S.hist[S.hi]) snap();
+        else if(histNew()||setDiff(set0)) snapWith(set0);
       }
       _snapMuteFirst=false;
       if(name!=='doc.new') keepNow.made=clipDocGen;
@@ -20999,7 +21163,7 @@ async function mdmRun(name,args,ctx){
   }catch(err){
     if(muted){
       _snapMute--; muted=false; _snapMuteFirst=false;
-      if(def.history!==false&&S.diagramType===typeBefore&&S.hi>=0){ try{ restore(S.hist[S.hi]); }catch(_){ } }
+      if(def.history!==false&&S.diagramType===typeBefore&&S.hi>=0){ try{ restore(S.hist[S.hi]); if(setDiff(set0)) setApply(set0); }catch(_){ } }
       try{ render(); }catch(_){ }
     }
     return {ok:false,error:(err&&err.message)||String(err)};
@@ -21217,21 +21381,22 @@ function clDocText(short){
 }
 
 // ── 実行・取り消し ──
-function clSnap(){ return {st:JSON.stringify(Object.assign(docState(),{appVer:APP_VER,docId:S.docId||null})),fp:docFingerprint(),hist:S.hist.slice(),hi:S.hi,gen:clipDocGen,fresh:keepNow.fresh===clipDocGen}; }
+function clSnap(){ return {st:JSON.stringify(Object.assign(docState(),{appVer:APP_VER,docId:S.docId||null})),fp:docFingerprint(),hist:S.hist.slice(),hi:S.hi,gen:clipDocGen,fresh:keepNow.fresh===clipDocGen,file:{h:fileHandle,tried:fileHandleTried,path:host.path,title:document.title}}; }
 // 控えた図に戻す。keepHist＝履歴ごと戻す（指示の途中で失敗したとき＝無かったことにする）。そうでなければ 1 件積む（Ctrl+Z でも行き来できる）
 function clRestore(sn,keepHist){
   if(svgEditorActive()) closeSvgEditor();
-  const uidMax=S.uid, type=S.diagramType;
+  const uidMax=S.uid, type=S.diagramType, set0=setGet();
+  if(sn.gen!==clipDocGen){ fileHandle=sn.file.h; fileHandleTried=sn.file.tried; host.path=sn.file.path; document.title=sn.file.title; }   // v9.2.2: 別の図から戻す時は、上書き先も戻す
   _snapMute++;
   try{ importState(JSON.parse(sn.st),true,{noMarkSaved:true}); } finally{ _snapMute--; _snapMuteFirst=false; }
   S.uid=Math.max(S.uid,uidMax);
   clipDocGen=sn.gen; if(sn.fresh) keepNow.fresh=sn.gen;   // v9.2.0: 別の図を開いたのではなく、同じ図に戻す（自動バックアップの一覧を続ける）
-  if(keepHist){ S.hist=sn.hist.slice(); S.hi=sn.hi; } else if(type!==S.diagramType) snapAsFirst(); else snap();
+  if(keepHist){ S.hist=sn.hist.slice(); S.hi=sn.hi; } else if(type!==S.diagramType) snapAsFirst(); else snapWith(set0);
   render(); lanePanel();
 }
 async function clApply(cmds){
   if(svgEditorActive()) closeSvgEditor();
-  const before=clSnap(), ctx={claude:true,refs:{},replaced:false};
+  const before=clSnap(), set0=setGet(), ctx={claude:true,refs:{},replaced:false};
   let err=null;
   _snapMute++;
   try{
@@ -21243,7 +21408,7 @@ async function clApply(cmds){
     }
   } finally{ _snapMute--; _snapMuteFirst=false; }
   if(err){ clRestore(before,true); return {ok:false,error:err}; }
-  if(ctx.replaced) snapAsFirst(); else if(S.hi<0||snapData()!==S.hist[S.hi]) snap();
+  if(ctx.replaced) snapAsFirst(); else if(histNew()||setDiff(set0)) snapWith(set0);
   render(); lanePanel();
   const after=clSnap();
   return {ok:true,before,after,replaced:ctx.replaced,diff:clDiff(JSON.parse(before.st),JSON.parse(after.st),ctx.replaced)};
@@ -21733,7 +21898,7 @@ function clIsOff(turn,d){
 function clSyncOff(){ let ch=false; cl.turns.forEach(t=>{ if(t.state==='done'&&t.res) t.res.diff.forEach(d=>{ if(d.off&&!clIsOff(t,d)){ d.off=false; ch=true; } }); }); return ch; }
 function clCancelItem(turn,d){
   if(cl.busy||!turn.res||turn.state!=='done') return;
-  const [A,B]=clStates(turn), pre=clSnap(), broken=S.diagramType==='mindmap'?clMindBroken():0; let err='';
+  const [A,B]=clStates(turn), pre=clSnap(), set0=setGet(), broken=S.diagramType==='mindmap'?clMindBroken():0; let err='';
   const eq=clSame, keysOf=(x,y)=>[...new Set([...Object.keys(x),...Object.keys(y)])].filter(k=>!eq(x[k],y[k])), minor=k=>CL_GEO.has(k)||CL_AUTO.has(k);
   const has=id=>S.nodes.some(n=>n.id===id), byId=(l,id)=>l.find(x=>x.id===id), put=(o,k,v)=>{ if(v===undefined) delete o[k]; else o[k]=JSON.parse(JSON.stringify(v)); };
   const later='後から変更されているため、取り消していません', links=x=>['parentId','phaseId'].every(k=>!x[k]||has(x[k]))&&['lid','fromLid','toLid'].every(k=>!x[k]||!usesLanes()||S.lanes.some(l=>l.id===x[k]))&&['from','to'].every(k=>x[k]===undefined||d.kind!=='edge'||has(x[k]));
@@ -21781,7 +21946,7 @@ function clCancelItem(turn,d){
   } catch(e){ console.error(e); clRestore(pre,true); err='取り消せませんでした。「すべて元に戻す」を使ってください'; }
   finally{ _snapMute--; _snapMuteFirst=false; }
   if(err){ d.err=err; clRender(); return; }
-  d.off=true; d.err=''; snap(); lanePanel(); clRender(); hint('「'+d.t+'」を取り消しました（Ctrl+Z で戻せます）');
+  d.off=true; d.err=''; snapWith(set0); lanePanel(); clRender(); hint('「'+d.t+'」を取り消しました（Ctrl+Z で戻せます）');
 }
 
 // ── v9.1.0: 途中で切れた返答。完了した命令までを受け取り、続きだけをもう一度依頼する ──
@@ -22261,6 +22426,7 @@ let _clHi=null;
 // ── v9.2.0: 後から足した欄・窓・図の上の表示の土台 ──
 //   uiFollowers＝描画の後に 1 フレーム 1 回だけ呼ぶ関数の並び。各機能は、自分の欄が開いているかを確かめてから、中身が変わった時だけ描き直す
 const uiFollowers=[];
+uiFollowers.push(()=>{ if(_searchHi!==S.hist[S.hi]&&uiEl('search-panel').style.display==='block') searchRefresh(); });   // v9.2.2
 const paneShown=p=>ui.side&&ui.pane===p, dockShown=t=>ui.dock===t;
 // 要素を作る。props の on… は処理、class・dataset・style（文字列）・その他は属性。文字はそのまま文字として入る（HTML にしない）
 function dom(tag,props,...kids){
@@ -22405,7 +22571,7 @@ function uiSelNow(force){
   uiEl('fmt-type').disabled=!uiTypes(one).length; uiEl('fmt-dup').disabled=!ns.length||!uiCanDup();
 }
 function uiQuote(t){ t=String(t||'').replace(/\s+/g,' ').trim(); return t?'「'+(t.length>24?t.slice(0,24)+'…':t)+'」':''; }
-function uiNodeName(n){ return _nodeTexts(n).find(t=>t&&t.trim())||''; }
+function uiNodeName(n){ return _nodeTexts(n,true).find(t=>t&&t.trim())||''; }
 function uiShowNode(id){
   const n=S.nodes.find(a=>a.id===id), e=n?null:S.edges.find(a=>a.id===id); if(!n&&!e) return false;
   S.sel=[id]; render();
@@ -23513,9 +23679,9 @@ async function keepTx(mode,fn){
 function keepQueue(fn){ _keepQ=_keepQ.then(fn).then(()=>{ keepNow.err=''; },x=>{ keepNow.err=x&&x.name==='QuotaExceededError'?'空き容量が足りないため、バックアップを保管できませんでした。':'このブラウザでは、バックアップを保管できません。'; }).then(keepDraw); return _keepQ; }
 const keepId=()=>'k'+newDocId();
 function keepCapture(kind,what){ return {kind,what:what||'',at:Date.now(),body:docFingerprint(),uid:S.uid,docId:S.docId||null,type:S.diagramType,name:exportDiagramName()||'',gen:clipDocGen,fresh:keepNow.fresh===clipDocGen,empty:!S.nodes.length,path:HOST==='claude'?host.path:'',thumb:figThumb()}; }
-function keepNewDoc(){ keepNow.fresh=clipDocGen; keepNow.resume=null; if(startShown()) startRelease(); }   // 白紙から作った図。S.docId は前の図のまま残るので、docId で探さない
+function keepNewDoc(){ keepNow.fresh=clipDocGen; keepNow.resume=null; if(startShown()) startRelease(); else if(savedFingerprint!==null) docDetach(); }   // 白紙から作った図。S.docId は前の図のまま残るので、docId で探さない
 // スイッチがオフの間は、保存・開いた時・復元・別名で保存も含めて、図を一切保管しない（判定は keepPut と keepFork）。保管済みの図の表示と復元はできる
-function keepSaved(what){ try{ const c=keepCapture('save',what); keepQueue(()=>keepPut(c)); }catch(_){} }
+function keepSaved(what,took){ try{ const c=took||keepCapture('save',what); c.what=what; keepQueue(()=>keepPut(c)); }catch(_){} }
 function keepAuto(what){ const c=keepCapture('auto',what); return keepQueue(()=>keepPut(c)); }
 async function keepIdentify(c){
   const k=keepNow, begin=(id,saved,parent)=>Object.assign(k,{id,gen:c.gen,type:c.type,saved,parent,item:null});
@@ -24325,7 +24491,12 @@ async function startRecent(){
 // 開始画面から作る図は、開いていたファイルとは別の図にする（上書き保存で、開いていたファイルを置き換えない）
 function startRelease(){
   if(savedFingerprint===null) return;   // 図がまだない
-  S.docId=null; fileHandle=null; fileHandleTried=true; host.path=''; savedFingerprint=null;
+  docDetach(); savedFingerprint=null;
+}
+// v9.2.2: 新しい図を、開いていたファイルから切り離す（上書き保存で、元のファイルを別の図に置き換えないため）。name0＝変更前の名称。新しい図の名称がすでに入っている時は残す
+function docDetach(name0){
+  S.docId=null; fileHandle=null; fileHandleTried=true; host.path='';
+  if(name0!==undefined&&S_diagramName!==name0) return;
   S_diagramName=''; uiEl('diagram-name').value=''; document.title=uiEl('app-title-text').textContent;
 }
 function startTemplate(id){
@@ -25076,7 +25247,7 @@ function flowPlanNext(src,side,type,lane){
   if(beside&&!lane) return flowPlanBranch(src,side,type,z);
   if(beside&&lane!==flowOwnLane(src)) return flowPlanBeside(src,side,type,lane,z);
   const c=flowNextCross(src,lane,z), f=flowForward(src,c,z);
-  return {type,lane,side:beside?null:side,box:flowBox(f.a,c,z),shift:f.shift};
+  return {type,lane,side:beside&&!ckDecision(src)?null:side,box:flowBox(f.a,c,z),shift:f.shift};   // v9.2.2: 判断の左右の頂点から始めた線は、その頂点に固定する（下の頂点の線と重ならないように）
 }
 // 進む向きと反対の辺: 接続元の手前に置く（場所がなければ、接続元から先を動かす）
 function flowPlanBack(src,side,type,lane,z){
@@ -25302,7 +25473,7 @@ function flowSetLane(id){
 }
 // 選択欄を表示している間のキー（画面の枠組みの keydown から呼ぶ。処理したら true）
 function flowKey(ev){
-  if(!_flow||ev.ctrlKey||ev.metaKey||ev.altKey) return false;
+  if(!_flow||svgEditorActive()||ev.ctrlKey||ev.metaKey||ev.altKey) return false;
   if(ev.repeat&&ev.key==='Enter') return true;   // Enter を押し続けた時に、工程が続けて増えないように
   const type=FLOW_STEPS[+ev.key-1], d={ArrowRight:1,ArrowLeft:-1}[ev.key];
   if(type){ flowPick(type); return true; }
@@ -25528,7 +25699,7 @@ async function hostDownload(blob,name){
   }catch(e){ if(e&&e.code==='declined'){ hint('書き出しを中止しました'); return false; } toast('書き出しに失敗しました','ng',hostErr(e)); hint('書き出しに失敗しました: '+hostErr(e)); return false; }
 }
 async function hostSaveDoc(as){
-  const name=curSaveName();
+  const name=curSaveName(); let r=null;
   try{
     const fs=await hostFs();
     if(fs){
@@ -25536,14 +25707,14 @@ async function hostSaveDoc(as){
       if(asked){
         p=await hostPick({mode:'save',name:name.replace(/[\\/:*?"<>|]/g,'_')+'.html',title:'図を保存する場所を選択',yes:'保存'});
         if(!p){ hint('保存を中止しました（変更は保存されていません）'); return; }
-        S.docId=newDocId();
       }
-      await fs.writeFile(p,buildSaveHtml(name).html,'utf8'); host.path=p; markSaved(); keepSaved(asked?'名前をつけて保存':'上書き保存');
+      r=saveTake(name,asked); await fs.writeFile(p,r.html,'utf8'); if(r.same()) host.path=p; r.done(asked?'名前をつけて保存':'上書き保存',p);
       toast(asked?'保存しました':'上書き保存しました','',asked?p:''); hint((asked?'保存しました: ':'上書き保存しました: ')+p+(asked?'（以後は Ctrl+S でこのファイルに上書きします）':'')); return;
     }
-    const r=buildSaveHtml(name), nm=await hostDownloadOnly(new Blob([r.html],{type:'text/html;charset=utf-8'}),r.safe+'.html');
-    markSaved(); keepSaved('名前をつけて保存'); toast('保存しました','',nm); hint('保存しました: '+nm+'（続きは「インポート」で開けます）');
+    r=saveTake(name); const nm=await hostDownloadOnly(new Blob([r.html],{type:'text/html;charset=utf-8'}),r.safe+'.html');
+    r.done('名前をつけて保存'); toast('保存しました','',nm); hint('保存しました: '+nm+'（続きは「インポート」で開けます）');
   }catch(e){
+    if(r) r.undo();
     if(e&&e.code==='declined'){ hint('保存を中止しました（変更は保存されていません）'); return; }
     toast('保存に失敗しました','ng',hostErr(e)); hint('保存に失敗しました: '+hostErr(e));
   }

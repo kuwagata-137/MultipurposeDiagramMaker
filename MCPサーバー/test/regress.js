@@ -15,6 +15,11 @@ const { appPath, REPO } = require('../lib/app');
 const { launchChrome, openTab, killChrome, cleanUp, exitNow } = require('./test-browser');
 
 const BASE_REV = '6857294:アプリケーション本体/MultipurposeDiagramMaker_v9.0.0.html';   // main に v9.0.0 を入れたコミット（main が先へ進んでも変わらない）
+// 意図して変えた描画。基準の版にも同じ変更を入れてから比べる（ほかの違いは、これまでどおり不合格になる）
+const INTENDED = [
+  // v9.2.2: 命令で作るグループ枠は、横の図では左の見出しを避ける（上は空けない）
+  ["type:'group_box',x:Math.round(Math.max(0,x)),y:Math.round(Math.max(headerSize(),y))", "type:'group_box',x:Math.round(Math.max(isV()?0:headerSize(),x)),y:Math.round(Math.max(isV()?headerSize():0,y))"]
+];
 const PARALLEL = 3;   // 同時に試験する図種の数（ブラウザは 1 つ・図種ごとに 2 つの版のタブを開く）
 const VERT_HORZ = [{ label: '縦', orientation: 'vertical' }, { label: '横', orientation: 'horizontal' }];
 const VARIANTS = {
@@ -173,6 +178,11 @@ async function main() {
   const t0 = Date.now(), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mdm-regress-')), src = arg('app') ? path.resolve(arg('app')) : appPath();
   const base = path.join(tmp, 'base.html'), app = path.join(tmp, 'app.html');   // 試験中に編集されても変わらないよう、開始時の写しを使う
   fs.writeFileSync(base, arg('base') ? fs.readFileSync(path.resolve(arg('base'))) : execFileSync('git', ['show', BASE_REV], { cwd: REPO, maxBuffer: 64 * 1024 * 1024 }));
+  if (!arg('base')) {
+    let s = fs.readFileSync(base, 'utf8');
+    for (const [a, b] of INTENDED) { if (s.split(a).length !== 2) throw new Error('基準の版に、意図した変更を入れる所が見つかりません: ' + a); s = s.replace(a, () => b); }
+    fs.writeFileSync(base, s);
+  }
   fs.copyFileSync(src, app);
   console.log('基準の版: ' + (arg('base') || BASE_REV) + '\n新しい版: ' + src);
   const browser = await launchChrome(tmp), queue = types.slice(), reps = [];
