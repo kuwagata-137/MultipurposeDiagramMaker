@@ -33,7 +33,12 @@ MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.
 
 ## 現行ステータス
 
-- **最新版: `アプリケーション本体/MultipurposeDiagramMaker_v9.2.2.html`（2026-12-26／3 モデルの追加監査で見つけた不具合の修正）**（ユーザー指示「修正を始めて」。
+- **最新版: `アプリケーション本体/MultipurposeDiagramMaker_v9.2.3.html`（2026-12-28／3 体の監査と協議で決めた不具合の修正）**（ユーザー指示「基本的に全部直したい」。
+  ブランチ `feature/v9.2.3-audit-fixes-3`）
+  - 編集中の Ctrl+S の後に編集を続けられる（`saveKey`）・シーケンス図の整列（`seqLayout`）・複数レーンプロセスの前後の整列・往復する線のラベル（`labelPairApart`）・
+    印刷の範囲（`printViewBox`）・空振りしない Ctrl+Z など。経緯は `開発記録_v9.txt` の末尾、守る規則は `改修仕様書.md` の 20-4
+  - 回帰試験は `MCPサーバー/test/uitest-parts/audit-fixes-3.js`。操作マニュアルは v9.2.0 のまま（未更新）
+- 旧: `アプリケーション本体/MultipurposeDiagramMaker_v9.2.2.html`（2026-12-26／3 モデルの追加監査で見つけた不具合の修正）（ユーザー指示「修正を始めて」。
   ブランチ `feature/v9.2.2-audit-fixes`）
   - 新しい図と読み込みは前のファイルから切り離す（`docDetach`）・読み込みの失敗は元の図に戻す（`importState`・`sanShapes`）・保存の前に入力中の欄を確定する
     （`saveCommitInput`・`saveKey`・`saveTake`）・Esc で編集前に戻す・命令で変えた設定も Ctrl+Z で戻す（`snapWith`）・ダブルクリックの間隔など。
@@ -1627,7 +1632,7 @@ MCPサーバー/            server.js・lib/・test/（selftest.js・claudetest.
   依存しないため変更なし。空になった `#app-header` と、元から対応要素の無いデッドCSS `#app-title` は削除した。
   あわせて操作マニュアルを v8.12 として全面改訂＝v8.00 版から11版ぶん未反映だったものを反映し、スクリーンショットも
   44点すべて撮り直した）
-- 次の版: バグ修正・小規模改修なら v9.2.3／機能追加なら v9.3.0／大規模改修なら v10.0.0（ユーザーが版を指定したらそのとおり・
+- 次の版: バグ修正・小規模改修なら v9.2.4／機能追加なら v9.3.0／大規模改修なら v10.0.0（ユーザーが版を指定したらそのとおり・
   指定が無ければ 1 PR ごとに自動で 1 版上げる＝下の「運用」）
 
 ## 記録の役割分担（what は git・why は開発記録）

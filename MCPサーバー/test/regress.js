@@ -18,12 +18,23 @@ const BASE_REV = '6857294:アプリケーション本体/MultipurposeDiagramMake
 // 意図して変えた描画。基準の版にも同じ変更を入れてから比べる（ほかの違いは、これまでどおり不合格になる）
 const INTENDED = [
   // v9.2.2: 命令で作るグループ枠は、横の図では左の見出しを避ける（上は空けない）
-  ["type:'group_box',x:Math.round(Math.max(0,x)),y:Math.round(Math.max(headerSize(),y))", "type:'group_box',x:Math.round(Math.max(isV()?0:headerSize(),x)),y:Math.round(Math.max(isV()?headerSize():0,y))"]
+  ["type:'group_box',x:Math.round(Math.max(0,x)),y:Math.round(Math.max(headerSize(),y))", "type:'group_box',x:Math.round(Math.max(isV()?0:headerSize(),x)),y:Math.round(Math.max(isV()?headerSize():0,y))"],
+  // v9.2.3: 印刷の範囲に線とメッセージを加え、凡例と図の名称を狭い図の幅に収める
+  ["const b=contentBBox();", "const b=contentBBox(), q=document.getElementById('g-edges').getBBox(); if(b&&q.width+q.height>0){ const x=Math.min(b.x,q.x), y=Math.min(b.y,q.y); b.w=Math.max(b.x+b.w,q.x+q.width)-x; b.h=Math.max(b.y+b.h,q.y+q.height)-y; b.x=x; b.y=y; }"],
+  ["ptFs(S.printNamePt)||autoFs;", "ptFs(S.printNamePt)||(name?Math.min(autoFs,Math.max(1,(vbW-20)/legendTextW(name,1))):autoFs);"],
+  ["lgm=lgIt?exportLegendMetrics(lgIt):null", "lgm=lgIt?exportLegendMetrics(lgIt,vbW):null"],
+  ["function exportLegendMetrics(items){", "function exportLegendMetrics(items,maxW=SVG_W){"],
+  ["return {cols,rows,colW,titleW,bw,bh,w:bw*LEGEND_SCALE,h:bh*LEGEND_SCALE};", "const sc=Math.min(LEGEND_SCALE,(maxW-16)/bw); return {cols,rows,colW,titleW,bw,bh,sc,w:bw*sc,h:bh*sc};"],
+  ["scale(${LEGEND_SCALE})", "scale(${m.sc})"],
+  ["const fs=name?Math.round(Math.max(24,Math.min(48,W*0.02))):0;", "const fs=name?Math.min(Math.round(Math.max(24,Math.min(48,W*0.02))),(W-20)/legendTextW(name,1)):0;"],
+  ["exportLegendMetrics(_lgIt):null", "exportLegendMetrics(_lgIt,W):null"]
 ];
 const PARALLEL = 3;   // 同時に試験する図種の数（ブラウザは 1 つ・図種ごとに 2 つの版のタブを開く）
 const VERT_HORZ = [{ label: '縦', orientation: 'vertical' }, { label: '横', orientation: 'horizontal' }];
 const VARIANTS = {
   gantt: [{ label: '週', gantt: { startDate: '2026-04-01', endDate: '2026-06-30', scale: 'week' } }, { label: '日・月ごとに折り返し', gantt: { startDate: '2026-04-01', endDate: '2026-05-31', scale: 'day', wrap: 'month' } }],
+  // v9.2.3 から、シーケンス図は縦向きだけ。整列の結果も変えたため、整列しない図で比べる（整列は uitest の「監査の修正3: シーケンス図」で確かめる）
+  sequence: [{ label: '縦', orientation: 'vertical', noAlign: true }],
   mindmap: [{ label: '放射', mindLayout: 'radial' }, { label: 'ツリー', mindLayout: 'tree' }]
 };
 const TYPES = ['swimlane', 'flowchart', 'bpmn', 'statechart', 'er', 'orgchart', 'sequence', 'gantt', 'mindmap', 'uml'];
@@ -81,7 +92,10 @@ function installRegress() {
       const first = done.results.find(r => r.op === 'node.add').id;
       await run('edit.setFormat', { ids: [first], fill: '#FFEEDD', stroke: '#112233', weight: 3, font: '#C00000' });
       const before = await picture();
-      await run('layout.auto');
+      // v9.2.3 で、複数レーンプロセスにつないだ工程の整列を変えた。その線は、整列前の図で比べてから外す（整列は uitest の「監査の修正3: 整列」で確かめる）
+      const band = new Set(before.state.nodes.filter(n => /^crosslane/.test(n.type)).map(n => n.id)), cut = before.state.edges.filter(e => band.has(e.from) || band.has(e.to));
+      if (cut.length) await run('ops.apply', { ops: cut.map(e => ({ op: 'edge.delete', id: e.id })) });
+      if (!v.noAlign) await run('layout.auto');
       return { shapes, before, after: await picture() };
     },
     async output(second) {

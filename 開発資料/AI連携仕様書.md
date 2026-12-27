@@ -1,9 +1,9 @@
-# MultipurposeDiagramMaker — AI連携仕様書（v9.2.2）
+# MultipurposeDiagramMaker — AI連携仕様書（v9.2.3）
 
 AI（Claude など）がアプリのすべての機能を使えるようにする仕組みの仕様です。アプリ本体の中の**命令の登録簿 `window.MDM`** と、
 それを外から呼ぶ **MCP サーバー（`MCPサーバー/`）** の 2 つでできています。
 
-- 対象: `アプリケーション本体/MultipurposeDiagramMaker_v9.2.2.html`（`MDM` の区画は末尾の `init();` の直前・`mdmDef` で引く）と `MCPサーバー/`
+- 対象: `アプリケーション本体/MultipurposeDiagramMaker_v9.2.3.html`（`MDM` の区画は末尾の `init();` の直前・`mdmDef` で引く）と `MCPサーバー/`
 - 決めた経緯（why）は `開発資料/開発記録/開発記録_v9.txt`、運用の決まりは `開発資料/運用ルール.txt`
 
 ---
@@ -193,7 +193,8 @@ AI（Claude など）がアプリのすべての機能を使えるようにす�
 
 ### 4.3 登録
 
-- Claude Code: リポジトリのルートの `.mcp.json`（`node MCPサーバー/server.js`）。リポジトリで `npm install` してから Claude Code を開き直す。
+- Claude Code: リポジトリのルートの `.mcp.json`（`node MCPサーバー/server.js`）。リポジトリで `npm install` してから、リポジトリのルートで Claude Code を開き直す
+  （サーバーの場所を相対パスで指定しているため、ほかのフォルダで開くと接続できない）。
 - Claude Desktop: `claude_desktop_config.json` の `mcpServers` に、`command: "node"`・`args: ["<リポジトリ>/MCPサーバー/server.js"]`・
   読み書きする場所を `env.MDM_ALLOWED_DIRS` に。
 

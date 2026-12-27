@@ -40,7 +40,7 @@ module.exports = function registerRescheduleGroups({ group, setup, idOf, click, 
     ck('［移動しない］の後も、Ctrl+Z 1 回で戻る', JSON.stringify(await dates(p)) === JSON.stringify(was));
     await drag(p, '設計', 2, 'r'); ck('空き（土・日）の中で収まる延長は、窓を出さない', await dlg(p) === null && (await dates(p))['設計'] === '2026-12-07〜2026-12-13', await dates(p)); await key(p, 'z', 'Control');
     await drag(p, '設計', -2, ''); ck('早めた時は、窓を出さない', await dlg(p) === null && (await dates(p))['設計'] === '2026-12-05〜2026-12-09', await dates(p)); await key(p, 'z', 'Control');
-    await drag(p, '設計', 4, ''); const m = await dlg(p); ck('全体を後ろへ動かした時も窓を出し、空きで吸収できる後続は件数に入れない', m === '「設計」の日程を 4 日後ろへ変更しました。後続タスク 1 件を移動しますか。 運用開始 12月28日（変更なし）', m);
+    await drag(p, '設計', 4, ''); const m = await dlg(p); ck('全体を後ろへ動かした時も窓を出し、空きで吸収できる後続は件数に入れない', m === '「設計」の日程を 4 日後ろへ変更しました。後続タスク 1 件を移動しますか。 最後に終わるタスク 運用開始 12月28日（変更なし）', m);
     await key(p, 'Escape'); ck('Esc は［移動しない］と同じ', await dlg(p) === null && (await dates(p))['製作'] === was['製作']);
   });
 

@@ -263,7 +263,7 @@ Python の例（ほかの言語でも同じ手順です）:
 
 ===== AI作図の手引き ここまで ===== -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MultipurposeDiagramMaker v9.2.2</title>
+<title>MultipurposeDiagramMaker v9.2.3</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI','Helvetica Neue',sans-serif;background:#e2e8f0;display:flex;flex-direction:column;height:100vh;overflow:hidden;user-select:none}
@@ -638,7 +638,7 @@ body.show #canvas-box{--sheet-h:0px!important}
 #pane-progress .gchk input{margin:0}
 #pg-now{align-self:flex-start}
 #gantt-key-pad{position:absolute;left:0;width:1px;height:1px;pointer-events:none}
-#gantt-move-modal{background:transparent}
+#gantt-move-modal{background:rgba(15,23,42,.12)}
 #gantt-move-modal .dlg-box{position:absolute;box-shadow:0 8px 30px rgba(15,23,42,.32)}
 #gantt-move-modal .dlg-head{border-bottom:0;padding:14px 18px 2px}
 #gantt-move-modal .dlg-body{padding:4px 18px 10px}
@@ -1605,7 +1605,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 </div>
 <div class="uimenu" id="menu-save" style="display:none">
     <button type="button" onclick="overwriteSave()"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg><span>上書き保存</span><kbd>Ctrl+S</kbd></button>
-    <button type="button" onclick="openSaveAsDialog()"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg><span>名前をつけて保存</span></button>
+    <button type="button" onclick="openSaveAsDialog()"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg><span>名前をつけて保存</span><kbd>Ctrl+Shift+S</kbd></button>
 </div>
 <div class="uimenu" id="menu-out" style="display:none">
     <button type="button" onclick="expPDF()"><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg><span>印刷 (PDF)</span></button>
@@ -1695,7 +1695,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <div class="gset-body"><button type="button" class="sbtn" id="btn-ai-link" onclick="toggleAiLink()" title="AI（Claude などの MCP クライアント）がこの図を編集できるようにします。押している間だけ、このパソコンの中（127.0.0.1）の MCP サーバーへつなぎます"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>AI連携<span class="ai-state"></span></button></div>
       </div>
       <div class="gset-body" id="grp-install"><button type="button" class="sbtn" id="btn-install" style="display:none" title="自分の窓とアイコンを持つアプリとして、このパソコンに入れます"></button></div>
-      <div class="pnote" id="app-title-text">MultipurposeDiagramMaker v9.2.2</div>
+      <div class="pnote" id="app-title-text">MultipurposeDiagramMaker v9.2.3</div>
     </div>
     <div class="npane" data-pane="shape">
       <div id="palette"></div>
@@ -1890,7 +1890,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <div class="npane dyn" data-pane="route" id="pane-route"></div>
     <div class="npane dyn" data-pane="compare" id="pane-compare"></div>
     <div class="npane" data-pane="help">
-      <table class="keys"><tr><td>ダブルクリック</td><td>文字の編集</td></tr><tr><td>右クリック</td><td>操作メニューを表示</td></tr><tr><td>Ctrl+右クリック</td><td>すぐに削除</td></tr><tr><td>辺に近づけて○＋を押す</td><td>その辺から接続</td></tr><tr><td>何もない所で右クリック</td><td>接続・配置を取り消す</td></tr><tr><td>左右同時押し</td><td>選択とハンドの切替</td></tr><tr><td>Ctrl+K</td><td>機能検索</td></tr><tr><td>Ctrl+F</td><td>検索と置換</td></tr><tr><td>Ctrl+S</td><td>上書き保存</td></tr><tr><td>Ctrl+Z ／ Ctrl+Y</td><td>元に戻す ／ やり直す</td></tr><tr><td>Ctrl+C ／ Ctrl+V</td><td>コピー ／ 貼り付け</td></tr><tr><td>Ctrl+D</td><td>複製</td></tr><tr><td>Ctrl+ドラッグ</td><td>複製しながら移動</td></tr><tr><td>Ctrl+A</td><td>すべて選択</td></tr><tr><td>Ctrl+G</td><td>グループ化</td></tr><tr><td>Ctrl+Shift+G</td><td>グループ解除</td></tr><tr><td>矢印キー</td><td>1px 移動（Shift で 10px）</td></tr><tr><td>Alt+ドラッグ</td><td>吸着せずに移動</td></tr><tr><td>Delete</td><td>削除</td></tr><tr><td>V ／ C</td><td>選択 ／ 接続モード</td></tr><tr><td>Esc</td><td>操作の取り消し</td></tr><tr><td>Ctrl+ホイール</td><td>図の拡大と縮小</td></tr><tr><td>工程表: ← →</td><td>選択したタスクを1日移動</td></tr><tr><td>マインドマップ: Tab</td><td>子のノードを追加</td></tr><tr><td>マインドマップ: Enter</td><td>同じ階層にノードを追加</td></tr><tr><td>マインドマップ: Space</td><td>枝の折りたたみ</td></tr></table>
+      <table class="keys"><tr><td>ダブルクリック</td><td>文字の編集</td></tr><tr><td>右クリック</td><td>操作メニューを表示</td></tr><tr><td>Ctrl+右クリック</td><td>すぐに削除</td></tr><tr><td>辺に近づけて○＋を押す</td><td>その辺から接続</td></tr><tr><td>何もない所で右クリック</td><td>接続・配置を取り消す</td></tr><tr><td>左右同時押し</td><td>選択とハンドの切替</td></tr><tr><td>Ctrl+K</td><td>機能検索</td></tr><tr><td>Ctrl+F</td><td>検索と置換</td></tr><tr><td>Ctrl+S</td><td>上書き保存</td></tr><tr><td>Ctrl+Shift+S</td><td>名前をつけて保存</td></tr><tr><td>Ctrl+Z ／ Ctrl+Y</td><td>元に戻す ／ やり直す</td></tr><tr><td>Ctrl+C ／ Ctrl+V</td><td>コピー ／ 貼り付け</td></tr><tr><td>Ctrl+D</td><td>複製</td></tr><tr><td>Ctrl+ドラッグ</td><td>複製しながら移動</td></tr><tr><td>Ctrl+A</td><td>すべて選択</td></tr><tr><td>Ctrl+G</td><td>グループ化</td></tr><tr><td>Ctrl+Shift+G</td><td>グループ解除</td></tr><tr><td>矢印キー</td><td>1px 移動（Shift で 10px）</td></tr><tr><td>Alt+ドラッグ</td><td>吸着せずに移動</td></tr><tr><td>Delete</td><td>削除</td></tr><tr><td>V ／ C</td><td>選択 ／ 接続モード</td></tr><tr><td>Esc</td><td>操作の取り消し</td></tr><tr><td>Ctrl+ホイール</td><td>図の拡大と縮小</td></tr><tr><td>工程表: ← →</td><td>選択したタスクを1日移動</td></tr><tr><td>マインドマップ: Tab</td><td>子のノードを追加</td></tr><tr><td>マインドマップ: Enter</td><td>同じ階層にノードを追加</td></tr><tr><td>マインドマップ: Space</td><td>枝の折りたたみ</td></tr></table>
     </div>
     </div>
   </div>
@@ -2411,7 +2411,7 @@ const LC=[
 const VIRTUAL_LANE={id:'__virtual__',name:'',bg:'#f8fafc',hd:'#e2e8f0',w:800};
 // v8.14: このアプリの版番号。保存データに入れておき、読み込んだファイルが古い版で
 //   作られたものかを判断する（古ければ接続線の経路を今の仕組みで引き直す）。
-const APP_VER='9.2.2';
+const APP_VER='9.2.3';
 
 // v8.18: 点線スタイル。省略可能な工程（条件により実施しない処理）を点線の枠・線で表す業務フロー記法のため、
 //   ノード n.dashed / エッジ ed.dashed（true のみ保持・実線はキー削除＝fontSize と同じ流儀）。
@@ -3698,7 +3698,7 @@ function doSelectDiagramType(type){
   if(type==='mindmap'&&!S.nodes.some(n=>n.type==='mind_root')) mindCreateRoot();
   snapAsFirst(); render();   // v8.32（計画外の修正）: 「すべてリセット」＝切り替える前の図へは Ctrl+Z で戻らない
   mindCenterRoot();   // v9.1.0: 右側の欄が開いても中心トピックが画面の中央に見えるように
-  if(savedFingerprint===null) markSaved();   // v8.11追補: 起動直後の新規作成だけ基準を作る（2回目以降の図種切替は未保存にする）
+  markSaved();   // v9.2.3: 新しい図は、まだ何も描いていない状態を基準にする（捨てる変更の確認は、切り替える前に済んでいる）
   hint(type==='mindmap'
     ?'パレットの「問題」「対策」「補足情報」をクリックして枝を追加 / ダブルクリックで名称編集'
     :'シェイプをパレットからドラッグ、またはクリックしてキャンバスに配置');
@@ -3820,7 +3820,7 @@ function applyDiagramType(){
   if(isUml)updateUmlToolbar();
   // 縦横切替ボタン: 方向固定図種・マインドマップ・UMLクラス図（方向非依存）では非表示
   if(dt.fixedOrientation)S.orientation=dt.fixedOrientation;
-  const ob=document.getElementById('btn-orient'); if(ob)ob.style.display=(dt.fixedOrientation||isMind||isUml)?'none':'';
+  const ob=document.getElementById('btn-orient'); if(ob)ob.style.display=(dt.fixedOrientation||isMind||isUml||S.diagramType==='sequence')?'none':'';
   // 整列ボタン: 方向固定図種(ガント)では非表示。マインドマップでは表示（自動配置に使用）
   const ab=document.getElementById('btn-arrange'); if(ab)ab.style.display=dt.fixedOrientation?'none':'';
   // v7.00: 方眼グリッドボタン＝自由配置の図のみ（レーン図・ガント・シーケンスでは非表示）
@@ -4480,6 +4480,8 @@ function addCrosslaneNode(type,fromLid,toLid,mainPos){
            crossX,crossW,text:label,x:0,w:0,lid:fromLid};
   S.nodes.push(n); S.sel=[]; clearGuides(); snap(); render(); return n;   // v8.05: 配置直後は選択しない
 }
+// v9.2.3: 置いた後に大きさや中身を整える種類は、履歴を 1 件にする（Ctrl+Z 1 回で消えるように）
+const addNodeMute=(...a)=>{ _snapMute++; try{ return addNode(...a); } finally{ _snapMute--; } };
 function placeShape(type,px,py){
   // v5.02: 既存シェイプに重ねて配置したら種類の置き換えにする（スイムレーン図のみ）
   const _rtgt=replaceTargetAt(px,py,type);
@@ -4499,14 +4501,14 @@ function placeShape(type,px,py){
       addCrosslaneNode(type,fromLid,toLid,mainPos);
     }
   } else if(type==='entity'){
-    const n=addNode(type,px,py);
+    const n=addNodeMute(type,px,py);
     if(n){
       n.sections=[{text:n.text||'テーブル名',style:'header'},{rows:['id (PK)','カラム1','カラム2'],style:'list'}];
       n.text='';
       snap(); render();
     }
   } else if(type==='org_node'){
-    const n=addNode(type,px,py);
+    const n=addNodeMute(type,px,py);
     if(n){
       n.sections=[{text:n.text||'役職名',style:'header'},{style:'table',cols:1,rows:[['氏名']]}];   // v7.02: 表部＝行×列ミニ表（旧「氏名」段と同じ見た目）
       n.text='';
@@ -4516,14 +4518,14 @@ function placeShape(type,px,py){
     // v7.05: 役職なしシェイプ＝ヘッダ1段のみ（名前だけ・箱中央に表示）。実体は org_node＝
     //   整列・バス線・部下追加・付け替え等すべて同一。既定高さ48pxで統一。
     //   ダイアログ編集で表を追加すれば役職ありと同じ2段構成に拡張可能。
-    const n=addNode('org_node',px,py);
+    const n=addNodeMute('org_node',px,py);
     if(n){
       n.sections=[{text:'氏名',style:'header'}];
       n.text='';
       snap(); render();
     }
   } else if(type==='uml_class'){
-    const n=addNode(type,px,py);
+    const n=addNodeMute(type,px,py);
     if(n){
       n.sections=[
         {text:n.text||'クラス名',style:'header'},
@@ -4534,7 +4536,7 @@ function placeShape(type,px,py){
       snap(); render();
     }
   } else if(type==='uml_interface'){
-    const n=addNode(type,px,py);
+    const n=addNodeMute(type,px,py);
     if(n){
       n.sections=[
         {text:n.text||'インターフェース名',style:'header',stereotype:'interface'},
@@ -4547,7 +4549,7 @@ function placeShape(type,px,py){
     const d=SD.lifeline;
     // ライフラインはY座標固定（ヘッダー行に整列）
     const fixedY=20;
-    const n=addNode(type,px,fixedY+d.h/2);
+    const n=addNodeMute(type,px,fixedY+d.h/2);
     if(n){n.y=fixedY; snap(); render();}
   } else if(type==='activation'){
     // 最寄りのライフラインにスナップ
@@ -4556,7 +4558,7 @@ function placeShape(type,px,py){
     let closest=lls[0];
     lls.forEach(ll=>{if(Math.abs(ll.x+ll.w/2-px)<Math.abs(closest.x+closest.w/2-px))closest=ll;});
     const ax=closest.x+closest.w/2-SD.activation.w/2;
-    const n=addNode(type,ax+SD.activation.w/2,py);
+    const n=addNodeMute(type,ax+SD.activation.w/2,py);
     if(n){n.x=ax;n.lifelineId=closest.id;snap();render();}
   } else if(type==='event'){
     showEventChoice(px,py,(variant,label)=>{
@@ -5557,17 +5559,15 @@ function fontSizeInputBack(){ document.querySelector('#svg-editor textarea, #svg
 // v8.29: 編集中に文字サイズを変えたら、同じ欄の編集欄を開き直して組版（文字サイズ・行送り・欄の位置と大きさ）を描画に合わせる。
 //   入力中の文字とカーソル位置は引き継ぐ。確定も取消もしない（履歴は applyFontSize／stepFontSize の snap だけ）。
 //   開き直しは各編集関数（editText／editNote／editSection／mindEditNode）に任せる＝欄の位置・組版の計算を一本化
+const editOpen=(nid,field)=>{ if(S.diagramType==='mindmap') mindEditNode(nid); else if(field==='note') editNote(nid); else if(typeof field==='number') editSection(nid,field); else editText(nid); };
 function reopenSvgEditorKeepCaret(){
   const fo=document.getElementById('svg-editor'); if(!fo||!fo._detach||!_editTarget) return;
   const inp=fo.querySelector('textarea,input'); if(!inp) return;
   const {nid,field}=_editTarget, val=inp.value, s=inp.selectionStart, en=inp.selectionEnd, again=fo._onReopen, back=fo._back;
   fo._detach();
-  if(S.diagramType==='mindmap') mindEditNode(nid);
-  else if(field==='note') editNote(nid);
-  else if(typeof field==='number') editSection(nid,field);
-  else editText(nid);
+  editOpen(nid,field);
   const fo2=document.getElementById('svg-editor'), inp2=fo2&&fo2.querySelector('textarea,input'); if(!inp2) return;
-  if(back) fo2._back=back;   // v9.2.2: Esc で戻す文字は、最初に編集を始めた時のもの
+  fo2._kept=true; if(back) fo2._back=back;   // v9.2.2: Esc で戻す文字は、最初に編集を始めた時のもの
   if(again) again(fo2);   // v9.2.0: 連続作図の名称入力では、確定後の処理を新しい編集欄に引き継ぐ
   if(inp2.value!==val){ inp2.value=val; inp2.dispatchEvent(new Event('input',{bubbles:true})); }   // 入力中の文字（未確定ぶん）を引き継ぐ
   setTimeout(()=>{ if(fo2.isConnected&&document.activeElement===inp2){ try{ inp2.setSelectionRange(s,en); }catch(_){} } },0);   // openSvgEditor の focus/select の後にカーソルを戻す
@@ -9602,6 +9602,7 @@ function mindReservePlace(item,px,py){
   S.nodes.push(n);
   S.edges.push({id:uid(),from:parent.id,to:n.id,label:'',fromLabel:'',toLabel:'',fromLid:null,toLid:null});
   S.mindReserve=S.mindReserve.filter(r=>r.id!==item.id);   // 置いたらリザーブからは消す
+  if(tgt) mindPlaceBeside([n.id],tgt.id);
   S.sel=[parent.id]; snap(); render();
   hint('リザーブから配置しました: '+(n.text||''));
 }
@@ -9993,6 +9994,20 @@ function mindReorderSiblings(childId){
 //   新しい子が中心へ向かって置かれ、既存の枝の下へ潜り込んでいた。中心から見て外向きへ置く。
 const MIND_ADD_DIST=150;     // 親から新しい子までの距離
 const MIND_ADD_SPREAD=52;    // 兄弟を振り分ける間隔（外向きと直交する向き）
+// v9.2.3: 親の上に落とした（貼り付けた）ノードを、新しい子と同じ側の空いた所へ移す。子孫も一緒に動かす
+function mindPlaceBeside(ids,pid){
+  const p=S.nodes.find(n=>n.id===pid), put=mindChildren(pid).filter(n=>!ids.includes(n.id)), wait=new Set(ids.flatMap(i=>[i,...mindDescendants(i)])), hid=mindHiddenSet();
+  ids.forEach(id=>{
+    const c=S.nodes.find(n=>n.id===id), own=[c,...mindDescendants(id).map(i=>S.nodes.find(n=>n.id===i))], rt=mindRoot();
+    own.forEach(n=>wait.delete(n.id));
+    const rest=S.nodes.filter(n=>isMindShape(n.type)&&n.x!=null&&!own.includes(n)&&!wait.has(n.id)&&!hid.has(n.id));
+    const s=mindNewChildSpot(p,put), ox=c.x, oy=c.y, flip=own.reduce((a,n)=>a+n.x+n.w/2-ox-c.w/2,0)*(s.x+c.w/2-rt.x-rt.w/2)<0;
+    const at=n=>[s.x+(flip?ox+c.w-n.x-n.w:n.x-ox),s.y+n.y-oy], pos=own.map(at);
+    const free=dy=>!own.some((n,k)=>rest.some(q=>pos[k][0]<q.x+q.w+8&&q.x<pos[k][0]+n.w+8&&pos[k][1]+dy<q.y+q.h+8&&q.y<pos[k][1]+dy+n.h+8));
+    let dy=0; for(let i=1;i<120&&!free(dy);i++) dy=Math.ceil(i/2)*24*(i%2?1:-1);
+    own.forEach((n,k)=>{ n.x=pos[k][0]; n.y=pos[k][1]+dy; }); put.push(c);
+  });
+}
 function mindNewChildSpot(parent,sibs){
   const root=mindRoot();
   const px=parent.x+parent.w/2, py=parent.y+parent.h/2;
@@ -12103,7 +12118,7 @@ function renderNodes(){
     ng.style.cursor=S.mode==='connect'?'crosshair':'move';
     ng.addEventListener('mousedown',ev=>nodeMD(ev,n.id));
     ng.addEventListener('click',ev=>{
-      ev.stopPropagation();
+      ev.stopPropagation(); if(S.mode==='connect') closeSvgEditor();
       // v8.21: クイック接続（○＋）／接続モードの接続先クリック（v8.28: connectTargetClick に切り出し＝本体クリックは入る辺が自動）
       if(connectTargetClick(n,null)) return;
       if(S.mode==='connect'){   // 接続元の選択
@@ -12420,6 +12435,7 @@ function palHint(type){   // 配置待ちの案内
 function palDragStart(ev,type){
   if(ev.button!==0)return;
   ev.preventDefault(); ev.stopPropagation();
+  closeSvgEditor();
   exitPasteMode();
   if(S.mode!=='select')setMode('select');   // v8.10: 接続・ハンドツール中でもパレットのドラッグは配置として扱う
   const d=SD[type];
@@ -13154,9 +13170,9 @@ function pasteAt(px,py){
   const pc=pasteClip; if(!pc||!pc.nodes.length)return;
   const hi=S.hi, before=S.hist[hi];
   try{
-    const mindParent=S.diagramType==='mindmap'?mindPasteParent(px,py):null;   // v8.32追補（B-3）: 貼る前に決める（貼ったノード自身を拾わない）
+    const mindParent=S.diagramType==='mindmap'?mindPasteParent(px,py):null, _hitP=mindParent&&mindReserveTargetAt(px,py)===mindParent;   // v8.32追補（B-3）: 貼る前に決める（貼ったノード自身を拾わない）
     const ids=CLIP_SAME_DOC_TYPES.includes(S.diagramType)?pasteNodesKeep(pc,px,py):pasteNodesPlaced(pc,px,py);
-    if(mindParent) mindAttachPasted(pc,ids,mindParent);
+    if(mindParent){ mindAttachPasted(pc,ids,mindParent); if(_hitP) mindPlaceBeside(ids.filter(id=>S.edges.some(e=>e.from===mindParent.id&&e.to===id)),mindParent.id); }
     S.sel=ids; snap(); render();
     hint(`${ids.length}件のシェイプを貼り付けました`);
   }catch(err){
@@ -13626,7 +13642,7 @@ function nodeMD(ev,nid){
     const r=document.getElementById('diagram-svg').getBoundingClientRect();
     pasteAt((ev.clientX-r.left)/zoomLevel,(ev.clientY-r.top)/zoomLevel); exitPasteMode(); return;
   }
-  if(S.mode==='connect')return;
+  if(S.mode==='connect'){ if(svgEditorActive()) ev.preventDefault(); return; }   // v9.2.3: 編集欄のフォーカスを外さない＝描き直しでクリックが失われない（確定は click で行う）
   if(hoverConn)return;   // v8.21: クイック接続の接続先選択中はドラッグ移動を始めない（クリック＝接続先確定）
   // v8.24: グループ枠モード中でもシェイプ上のクリックは「選択」（従来はコーナー点として扱っていた）。
   //   コーナーは空白（svgMD）でだけ置ける。1点目が決まっていたら取り消してから通常の選択/ドラッグへ
@@ -13695,6 +13711,7 @@ function initHandTool(){
     //   作り直され、ダブルクリック（見出しの編集）が成立しない
     if(!hoverConn&&S.sel.length){ S.sel=[];
       if(ganttHeadHitTarget(ev.target)) nodeClickTimer=setTimeout(()=>{nodeClickTimer=null;render();},220); else render(); }
+    { const a=document.activeElement; if(a&&a.matches('input,textarea,select')) a.blur(); }
     ev.preventDefault(); ev.stopPropagation();
     panState={sx:ev.clientX,sy:ev.clientY,sl:wrap.scrollLeft,st:wrap.scrollTop};
     document.getElementById('diagram-svg').classList.add('grabbing');
@@ -14602,7 +14619,7 @@ document.addEventListener('mouseup',ev=>{   // v8.15追補: 繋ぎ替え確定�
   // マインドマップ ノード移動完了（ドロップ先があれば再ペアレント）
   if(mindDragState){
     const ds=mindDragState; mindDragState=null;
-    if(ds.dropTarget){ mindReparent(ds.nid,ds.dropTarget); mindReorderSiblings(ds.nid); snap(); render(); }
+    if(ds.dropTarget){ mindReparent(ds.nid,ds.dropTarget); mindPlaceBeside([ds.nid],ds.dropTarget); mindReorderSiblings(ds.nid); snap(); render(); }
     else if(ds.moved){ mindReorderSiblings(ds.nid); snap(); render(); }   // v8.09: 動かした位置で兄弟の順序を確定
     else {
       // 未移動（クリック）: 選択描画を220ms遅延（ダブルクリック編集と排他・ガント行と同方式）
@@ -15516,7 +15533,9 @@ function openSvgEditor(x,y,w,h,initVal,onCommit,placeholder,opts){
   let done=false;
   // v8.14: 編集が終わったら「どの欄を編集中か」の控えも消す（文字揃えの対象をシェイプ全体へ戻す）。
   // v9.2.0: fo._onDone＝編集が終わった後の処理（連続作図が、次の工程の選択欄へ進むため）
-  const commit=()=>{if(done)return;done=true;const v=inp.value;fo.remove();clearEditTarget();onCommit(v);if(fo._onDone)fo._onDone();};
+  // v9.2.3: 文字を変えずに閉じた時は、履歴に積まない（やり直しの履歴が消えていた）。編集中に文字サイズなどを変えて開き直した欄（fo._kept）は、確定する
+  const v0=inp.value;
+  const commit=()=>{if(done)return;if(inp.value===v0&&!fo._onDone&&!fo._kept){cancel();return;}done=true;const v=inp.value;fo.remove();clearEditTarget(); _snapMute++; try{ onCommit(v); } finally{ _snapMute--; } snapChanged(); if(fo._onDone)fo._onDone();};
   const cancel=()=>{if(done)return;done=true;fo.remove();clearEditTarget();const _hs=back();render();if(_hs)snapChanged();if(fo._onDone)fo._onDone();};
   // v8.29: 文字サイズの数値欄へフォーカスが移る blur では確定しない（編集中の欄に文字サイズを効かせるため。Enter で編集欄へ戻る／
   //   数値欄から他へ移ったら fontSizeInputBlur が fo._commit で確定する）。外から閉じる用に fo._commit・開き直し用に fo._detach を持たせる
@@ -15747,6 +15766,15 @@ function editEdgeEndLabel(eid,end){
     openSvgEditor(lp.x-ew/2,lp.y-eh/2,ew,eh,ed.toLabel||'',v=>{ed.toLabel=v;snap();render();});
   }
 }
+// v9.2.3: 往復する 2 本の線のラベルが重なる時だけ、互いに離す。働くのは、文字の確定・整列・テキスト作図・命令の時だけ
+//   （描く処理には入れない＝今の図は、開いただけでは動かさない。動かしたことのあるラベルも変えない）
+function labelPairApart(ed){
+  const o=S.edges.find(x=>x.from===ed.to&&x.to===ed.from&&x.label&&x!==ed), a=_edgeLabelGeom[ed.id], b=o&&_edgeLabelGeom[o.id], P=_edgeLabelPath[ed.id], Q=o&&_edgeLabelPath[o.id];
+  if(!ed.label||!b||!a||!a.w||!b.w||!P||!Q||ed.labelT!=null||o.labelT!=null) return false;
+  const dx=b.mx-a.mx, dy=b.my-a.my, ox=(a.w+b.w)/2+4-Math.abs(dx), oy=(a.h+b.h)/2+4-Math.abs(dy); if(ox<=0||oy<=0) return false;
+  const h=Math.abs(dx)>=Math.abs(dy), mx=h?(dx<0?-1:1)*ox/2:0, my=h?0:(dy<0?-1:1)*oy/2;
+  setLabelAnchor(ed,P,a.mx-mx,a.my-my,0); setLabelAnchor(o,Q,b.mx+mx,b.my+my,0); return true;
+}
 function edgeLabel(eid){
   uiMenuClose();   // v9.2.2: 連続作図の選択欄を表示したままにしない（入力した数字で工程が追加されていた）
   const ed=S.edges.find(e=>e.id===eid);
@@ -15769,7 +15797,7 @@ function edgeLabel(eid){
   const _lines=wrapText(ed.label||'',EDGE_LABEL_MAX_W,_fsn);
   const ew=EDGE_LABEL_MAX_W+14, eh=Math.max(26,_lines.length*_llh+10);
   const ph=S.diagramType==='statechart'?'[条件] / アクション':null;
-  openSvgEditor(mx-ew/2,my-eh/2,ew,eh,ed.label||'',v=>{ed.label=v;render();snap();},ph,
+  openSvgEditor(mx-ew/2,my-eh/2,ew,eh,ed.label||'',v=>{ed.label=v;render();if(labelPairApart(ed))render();snap();},ph,
     {multiline:true,fontPx:_fsn,lineH:_llh,padX:5,
      onInput:(v,fo)=>{   // 打つたびに行数ぶん背を伸ばす
        const ls=wrapText(v,EDGE_LABEL_MAX_W,_fsn), h=Math.max(26,ls.length*_llh+10);
@@ -15795,11 +15823,13 @@ window.addEventListener('blur',()=>{ if(S.drag&&S.drag.isCopy) revertDragToCopy(
 document.addEventListener('keydown',ev=>{
   // 微修正(v8.00据置): 見出し編集ダイアログが開いている間は Esc=閉じる（変更を破棄）
   if(document.getElementById('gantt-head-modal')&&document.getElementById('gantt-head-modal').style.display==='flex'){
+    modalKeyStop(ev);
     if(ev.key==='Escape'){ev.preventDefault();closeGanttHeadEditor(false);}
     return;
   }
   // ガント詳細モーダルが開いている間は Esc=閉じる / Enter=適用
   if(document.getElementById('gantt-modal').style.display==='flex'){
+    modalKeyStop(ev);
     if(ev.key==='Escape'){ev.preventDefault();closeGanttModal();}
     else if(ev.key==='Enter'&&ev.isComposing) return;   // v8.33追補: 日本語の変換を確定する Enter では適用しない
     else if(ev.key==='Enter'&&(ev.shiftKey||ev.altKey)&&ev.target.matches&&ev.target.matches('#gm-cols-field textarea.v')){ev.preventDefault();ganttModalInsertBreak(ev.target);}   // v8.33追補: 情報欄の本文は Shift／Alt＋Enter で改行
@@ -15810,7 +15840,7 @@ document.addEventListener('keydown',ev=>{
   // 検索・置換パネルを開く（Ctrl+F）— A-2 v4.15。INPUTガードより前に処理し常に有効化
   if((ev.ctrlKey||ev.metaKey)&&(ev.key==='f'||ev.key==='F')){ev.preventDefault();openSearch();return;}
   // v8.09: Ctrl+S＝上書き保存。Ctrl+F と同じくINPUTガードより前で処理し常に有効化
-  if((ev.ctrlKey||ev.metaKey)&&(ev.key==='s'||ev.key==='S')){ev.preventDefault();overwriteSave();return;}
+  if((ev.ctrlKey||ev.metaKey)&&(ev.key==='s'||ev.key==='S')){ev.preventDefault();ev.shiftKey?openSaveAsDialog():overwriteSave();return;}
   if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&(ev.key==='k'||ev.key==='K')){ev.preventDefault();openCommand();return;}   // v9.1.0: 機能検索
   if(ev.target.tagName==='INPUT'||ev.target.tagName==='TEXTAREA')return;
   if(ev.target.tagName==='SELECT'&&!ev.ctrlKey&&!ev.metaKey&&ev.key!=='Escape')return;   // v9.2.1: 選択欄の操作中のキーで、図を変えない
@@ -16199,7 +16229,17 @@ function saveCommitInput(){
   const m=_inputBad; _inputBad=''; toast('保存していません','ng',m+'。日付は変更前の値に戻しました'); hint('保存していません: '+m); return false;
 }
 // 文字の編集中の Ctrl+S（編集欄のキー操作は、画面全体のキー操作に届かないため）
-function saveKey(ev){ if(!(ev.ctrlKey||ev.metaKey)||ev.altKey||!/^s$/i.test(ev.key)) return false; ev.preventDefault(); if(!ev.repeat) overwriteSave(); return true; }
+function saveKey(ev){ if(!(ev.ctrlKey||ev.metaKey)||ev.altKey||!/^s$/i.test(ev.key)) return false; ev.preventDefault(); if(ev.repeat) return true;
+  if(ev.shiftKey){ openSaveAsDialog(); return true; }
+  const fo=uiEl('svg-editor'), i=fo&&fo.contains(ev.target)&&!fo._onDone&&ev.target, t=_editTarget&&{..._editTarget}, eid=_editingEdgeLabel, at=i&&[i.selectionStart,i.selectionEnd], gen=clipDocGen;
+  // v9.2.3: 保存が終わったら、同じ欄を同じカーソルの位置で開き直す。待つ間は選択を外す（続けて押した Backspace でシェイプを消さないため）
+  const done=overwriteSave(); if(i){ S.sel=[]; render(); }
+  done.finally(()=>{
+    if(!i||gen!==clipDocGen||S.sel.length||svgEditorActive()||uiModalOpen()||document.activeElement!==document.body) return;
+    if(t&&S.nodes.some(n=>n.id===t.nid)){ S.sel=[t.nid]; render(); editOpen(t.nid,t.field); } else if(eid&&S.edges.some(x=>x.id===eid)) edgeLabel(eid); else return;
+    const f=uiEl('svg-editor'), j=f&&f.querySelector('textarea,input'); if(j) setTimeout(()=>{ if(f.isConnected) j.setSelectionRange(...at); },0);
+  });
+  return true; }
 // 保存する内容を作る。書き込みを待つ間に変更した分は、保存済みにしない。done＝成功した時の処理、undo＝失敗した時にタブの名称と図の ID を戻す
 function saveTake(name,newId){
   const title=document.title, id=S.docId, gen=clipDocGen; if(newId) S.docId=newDocId();
@@ -16614,7 +16654,9 @@ function printViewBox(){
   const ext=laneExportMainExtent();
   let vbX=0, vbY=0, vbW=(ext!=null&&!isV())?ext:SVG_W, vbH=SVG_H;
   if(S.diagramType!=='gantt'&&!usesLanes()){
-    const b=contentBBox();
+    const b=contentBBox(), q=document.getElementById('g-edges').getBBox();
+    // v9.2.3: シェイプの外側を通る線・ラベル・メッセージも、印刷の範囲に入れる
+    if(b&&q.width+q.height>0){ const x=Math.min(b.x,q.x), y=Math.min(b.y,q.y); b.w=Math.max(b.x+b.w,q.x+q.width)-x; b.h=Math.max(b.y+b.h,q.y+q.height)-y; b.x=x; b.y=y; }
     if(b){ const p=Math.round(Math.max(24,Math.min(80,Math.max(b.w,b.h)*0.04)));
       vbX=Math.round(b.x-p); vbW=Math.round(b.w+p*2); vbY=Math.round(b.y-p); vbH=Math.round(b.h+p*2); }
   } else if(usesLanes()){
@@ -16668,11 +16710,11 @@ function printBandKey(){ return (S.printDate!==false?'D':'-')+(S.printNamePt||'a
 function printBandMetrics(W,vbW,name,u){
   const autoFs=Math.round(Math.max(24,Math.min(48,W*0.02)));
   const ptFs=pt=>(pt&&u>0)?pt*PT_MM/u:null;
-  const nameFs=ptFs(S.printNamePt)||autoFs;
+  const nameFs=ptFs(S.printNamePt)||(name?Math.min(autoFs,Math.max(1,(vbW-20)/legendTextW(name,1))):autoFs);
   const dateFs=ptFs(S.printDatePt)||Math.round(autoFs*0.45);   // 空欄＝従来の自動（図の名称の自動の大きさの 0.45 倍）
   const showDate=S.printDate!==false;
   const bandH=Math.round(nameFs*1.7);
-  const lgIt=exportLegendItems(), lgm=lgIt?exportLegendMetrics(lgIt):null;
+  const lgIt=exportLegendItems(), lgm=lgIt?exportLegendMetrics(lgIt,vbW):null;
   if(!name&&!showDate&&!lgm) return {nameFs,dateFs,bandH:0,lgIt,lgm,stack:false,bandH2:0,titleY:0,dateY:0,lgY:null,dateRight:10,dateOwnRow:false,showDate};
   const titleW=name?legendTextW(name,nameFs):0, dateW=showDate?legendTextW(pdfTodayStr(),dateFs):0;
   const dateRight=lgm?8:10;          // 日付の右端＝凡例があれば凡例の右端にそろえる
@@ -17087,7 +17129,7 @@ const LEGEND_SCALE=1.5;   // v8.16: 凡例が小さいとの指摘で1.5倍表�
 function legendTextW(s,fs){ let w=0; for(const ch of String(s||'')) w+=(ch.charCodeAt(0)>255?fs:fs*0.55); return w; }
 // グリッドの寸法（最大2行＝項目が増えたら列を横に足す。列幅は各列の最長項目に合わせる）。
 //   bw/bh=基準寸（描画コード用）、w/h=1.5倍後の実寸（配置・帯の高さ計算用）。
-function exportLegendMetrics(items){
+function exportLegendMetrics(items,maxW=SVG_W){
   const rows=Math.min(2,items.length), cols=Math.ceil(items.length/rows);   // v8.16: 3行にしない（ユーザー指示）
   const colW=[];
   for(let c=0;c<cols;c++){ let m=0;
@@ -17096,7 +17138,8 @@ function exportLegendMetrics(items){
   const titleW=legendTextW('凡例',LEGEND_FS)+8;
   const bw=LEGEND_PAD+titleW+colW.reduce((a,b)=>a+b,0)+LEGEND_COL_GAP*(cols-1)+LEGEND_PAD;
   const bh=rows*LEGEND_ROW_H+10;
-  return {cols,rows,colW,titleW,bw,bh,w:bw*LEGEND_SCALE,h:bh*LEGEND_SCALE};
+  const sc=Math.min(LEGEND_SCALE,(maxW-16)/bw);
+  return {cols,rows,colW,titleW,bw,bh,sc,w:bw*sc,h:bh*sc};
 }
 // 種類別の色見本（実シェイプの特徴＝ピル・二重線・波底・区画線などを縮小して再現）
 function legendSwatch(g,it,x,cy){
@@ -17139,7 +17182,7 @@ function legendSwatch(g,it,x,cy){
 // 凡例ボックスを (x,yTop) に描く（白地・枠#94a3b8・「凡例」見出し＋最大2行グリッド）。
 //   v8.16: 1.5倍は transform で実現＝見本・文字の描画コードは基準寸のまま、グループ全体を拡大。
 function drawExportLegend(host,items,m,x,yTop){
-  const g=e('g',{transform:`translate(${x},${yTop}) scale(${LEGEND_SCALE})`,'pointer-events':'none'});
+  const g=e('g',{transform:`translate(${x},${yTop}) scale(${m.sc})`,'pointer-events':'none'});
   g.appendChild(e('rect',{x:0,y:0,width:m.bw,height:m.bh,fill:'#ffffff',stroke:'#94a3b8','stroke-width':1}));
   const t=e('text',{x:LEGEND_PAD,y:5+LEGEND_ROW_H/2,'text-anchor':'start','dominant-baseline':'middle','font-size':String(LEGEND_FS),'font-weight':'700',fill:'#334155','font-family':"'Segoe UI','Yu Gothic UI',sans-serif"});
   t.textContent='凡例'; g.appendChild(t);
@@ -17186,11 +17229,11 @@ function buildExportSvg(skipTitle){
   const _ext=laneExportMainExtent();
   const W=(_ext!=null && !isV())? _ext : SVG_W;
   const baseH=(_ext!=null && isV())? _ext : SVG_H;
-  const fs=name?Math.round(Math.max(24,Math.min(48,W*0.02))):0;   // 図幅に応じた見出しサイズ
+  const fs=name?Math.min(Math.round(Math.max(24,Math.min(48,W*0.02))),(W-20)/legendTextW(name,1)):0;   // 図幅に応じた見出しサイズ
   // v8.16: シェイプ凡例（右上）はタイトル帯に同居させ、帯が無いときは凡例ぶんの帯を作る。
   //   PDF(skipTitle=true)は expPDF が自前の図面名帯に凡例を描くため、ここでは載せない。
   const _lgIt=skipTitle?null:exportLegendItems();
-  const _lgm=_lgIt?exportLegendMetrics(_lgIt):null;
+  const _lgm=_lgIt?exportLegendMetrics(_lgIt,W):null;
   // v8.16: 凡例が図面名と横に並びきらない幅のときは、図面名の下の段へ積む（重なり防止）
   const _nameH=name?Math.round(fs*1.8):0;
   const _lgStack=!!(_lgm&&name&&(legendTextW(name,fs)+20+_lgm.w+16>W));
@@ -18456,6 +18499,8 @@ function parseMermaidFlowchart(text){
     if(hm&&!started){ started=true; if(hm[1])dir=hm[1].toUpperCase(); line=line.slice(hm[0].length).trim(); if(!line)return; }
     line.split(';').forEach(stmt=>{
       stmt=stmt.trim(); if(!stmt)return;
+      if(/^subgraph\b/i.test(stmt)){ warnings.push('グループ枠は作成しません: '+stmt); return; }   // v9.2.3: 枠の指定を、工程として読まない
+      if(/^(?:end|direction\s+(?:TB|TD|BT|LR|RL))$/i.test(stmt)) return;
       _mmProcessStatement(stmt,ensure,edges,warnings);
     });
   });
@@ -18471,7 +18516,7 @@ function generateFromMermaid(text){
   const idMap={};
   parsed.nodes.forEach(nd=>{ idMap[nd.id]=uid(); });
   parsed.nodes.forEach(nd=>{ const d=SD[nd.type]||SD.rect;
-    S.nodes.push({id:idMap[nd.id],type:nd.type,x:0,y:0,w:d.w,h:d.h,text:nd.text,lid:VIRTUAL_LANE.id}); });
+    S.nodes.push({id:idMap[nd.id],type:nd.type,x:0,y:0,w:isV()?d.w:d.h,h:isV()?d.h:d.w,text:nd.text,lid:VIRTUAL_LANE.id}); });
   parsed.edges.forEach(e=>{ if(idMap[e.from]&&idMap[e.to])
     S.edges.push({id:uid(),from:idMap[e.from],to:idMap[e.to],label:e.label||'',fromLabel:'',toLabel:'',fromLid:null,toLid:null}); });
   lanePanel(); applyDiagramType();
@@ -18590,7 +18635,7 @@ function generateFromMermaidState(text){
   S.nodes=[]; S.edges=[]; S.mindReserve=[];   // v8.11追補: 図ごと作り直すのでリザーブも空にする
   const idMap={};
   parsed.states.forEach(st=>{ const nid=uid(); idMap[st.id]=nid;
-    S.nodes.push({id:nid,type:'state',x:0,y:0,w:SD.state.w,h:SD.state.h,text:st.label,lid:VIRTUAL_LANE.id}); });
+    S.nodes.push({id:nid,type:'state',x:0,y:0,w:isV()?SD.state.w:SD.state.h,h:isV()?SD.state.h:SD.state.w,text:st.label,lid:VIRTUAL_LANE.id}); });
   let initId=null, finId=null;
   if(parsed.hasInitial){ initId=uid(); S.nodes.push({id:initId,type:'initial',x:0,y:0,w:SD.initial.w,h:SD.initial.h,text:'',lid:VIRTUAL_LANE.id}); }
   if(parsed.hasFinal){ finId=uid(); S.nodes.push({id:finId,type:'final',x:0,y:0,w:SD.final.w,h:SD.final.h,text:'',lid:VIRTUAL_LANE.id}); }
@@ -19194,7 +19239,7 @@ function text2DiagramCore(fmt,text){
 }
 // v9.2.0: マインドマップを読み込んだ直後は、中心トピックを画面の中央に表示する（左上から表示すると、右側の欄に隠れていた）
 function mindCenterRoot(){
-  if(S.diagramType!=='mindmap') return;
+  if(S.diagramType!=='mindmap'){ const w=uiEl('canvas-wrap'); w.scrollLeft=0; w.scrollTop=0; return; }
   const r=S.nodes.find(n=>n.type==='mind_root'); if(r&&r.x!=null) centerOnRect(r);
 }
 function runText2Diagram(){
@@ -19296,7 +19341,7 @@ function ganttRangeOk(a,b){
 [['gantt-start-sb',v=>ganttSetStart(v)],['gantt-end-sb',v=>ganttSetEnd(v)]].forEach(([id,set])=>{
   const x=document.getElementById(id); let typing=false; const go=()=>{ typing=false; set(x.value); };
   x.addEventListener('keydown',ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); go(); } else if(ev.key!=='Tab'&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&!/^(Control|Shift|Alt|Meta|CapsLock)$/.test(ev.key)) typing=true; });   // v9.2.2: 修飾キーと Ctrl+S などは、日付の入力ではない
-  x.addEventListener('pointerdown',()=>{ if(!typing) return; go(); });
+  x.addEventListener('pointerdown',()=>{ if(!typing) return; const s=id==='gantt-start-sb'; if(!x.value||ganttRangeMsg(s?x.value:S.gantt.startDate,s?S.gantt.endDate:x.value)) return; go(); });   // v9.2.3: 欄の中の別の部分を押した時、使えない日付なら、まだ入力の途中とみなす
   x.addEventListener('change',()=>{ if(!typing) go(); }); x.addEventListener('blur',()=>{ if(typing) go(); });
 });
 // 年が 6 桁まで入らないように、すべての日付欄に上限を付ける
@@ -19597,15 +19642,33 @@ const LAYOUT_LANE_INSET=10;     // レーンの端から最低これだけ離す
 // v8.33追補: opts.linkedOverlays＝線でつながった書類・データ・補足情報も工程として並べる（AI が書いた図を開いたときの仕上げ
 //   finishAiDraftOnOpen だけが使う。AI はフローチャートの入出力に「データ」を手順の一つとして使う。ふだんの整列では従来どおり、
 //   重ね置きは近くの工程に付いて動く注記として扱う）
+// v9.2.3: シーケンス図の整列。ライフラインを、左右の順のまま同じ高さに並べる（メッセージの上下の位置は変えない）。
+//   間隔は 150。隣のライフラインへのメッセージが長い時は、その間だけ広げる。横向きで保存した図は、縦に戻す
+function seqLayout(){
+  if(!isV()){ _snapMute++; try{ toggleOrientation(); }finally{ _snapMute--; } }
+  const ls=S.nodes.filter(n=>n.type==='lifeline').sort((a,b)=>a.x-b.x||a.y-b.y); if(!ls.length) return;
+  const mid=n=>n.x+n.w/2, near=n=>ls.reduce((a,b)=>Math.abs(mid(b)-mid(n))<Math.abs(mid(a)-mid(n))?b:a);
+  const own=new Map(S.nodes.filter(n=>n.type==='activation').map(n=>[n,ls.find(l=>l.id===n.lifelineId)||near(n)]));
+  const at=id=>{ const n=S.nodes.find(x=>x.id===id); return ls.indexOf(own.get(n)||n); };
+  const gap=ls.map((n,i)=>i?Math.max(150,(ls[i-1].w+n.w)/2+50):0);
+  S.edges.forEach(e=>{ const a=at(e.from), b=at(e.to); if(a>=0&&b>=0&&Math.abs(a-b)===1) gap[Math.max(a,b)]=Math.max(gap[Math.max(a,b)],legendTextW(e.label,11)+50); });
+  const y=Math.min(...ls.map(n=>n.y)); let c=40+ls[0].w/2;
+  ls.forEach((n,i)=>{ c+=gap[i]; const dx=c-mid(n); own.forEach((l,a)=>{ if(l===n) a.x+=dx; }); n.x+=dx; n.y=y; });
+  snap(); render(); hint('ライフラインを等間隔に並べました（Ctrl+Z で戻せます）');
+}
 function autoLayout(opts={}){
   if(S.diagramType==='mindmap'){ mindLayout(); return; }
   if(S.diagramType==='orgchart'){ orgTreeLayout(); return; }   // v7.00: 組織図は本物のツリー整列へ
+  if(S.diagramType==='sequence'){ seqLayout(); return; }
   const linked=new Set(); if(opts.linkedOverlays) S.edges.forEach(e=>{ linked.add(e.from); linked.add(e.to); });
   const targets=S.nodes.filter(n=>!isCrosslaneType(n.type)&&!isGroupType(n.type)&&(!isOverlayShape(n.type)||linked.has(n.id)));
   if(!targets.length)return;
-  const rec=layoutRecordAttachments(targets);
-  if(usesLanes()&&S.lanes.length) laneFlowLayout(targets); else layoutRowsCentered(targets);
+  const inT=new Set(targets.map(n=>n.id)), bands=S.nodes.filter(n=>isCrosslaneType(n.type)&&S.edges.some(e=>(e.from===n.id&&inT.has(e.to))||(e.to===n.id&&inT.has(e.from))));
+  if(!usesLanes()) targets.push(...bands);
+  const rec=layoutRecordAttachments(usesLanes()?[...targets,...bands]:targets);
+  if(usesLanes()&&S.lanes.length) laneFlowLayout(targets,bands); else layoutRowsCentered(targets);
   layoutApplyAttachments(rec);
+  render(); S.edges.forEach(labelPairApart);
   snap();render();
   hint((usesLanes()&&S.lanes.length?'レーンを保ったまま工程順に並べました':'工程順に並べました')+'（Ctrl+Z で戻せます）');
 }
@@ -19682,7 +19745,7 @@ function layoutRowsCentered(targets){
     levels[lv].push(n);
   });
   const hdr=headerSize();
-  const gapMain=80, gapCross=40;
+  const gapMain=80;
   const onGuides=['swimlane','flowchart','bpmn'].includes(S.diagramType);
   const maxLv=Math.max(0,...Object.keys(levels).map(Number));
   let mainPos=hdr+40, center=hdr+GRID_STEP, prevH=null;
@@ -19694,6 +19757,8 @@ function layoutRowsCentered(targets){
       if(prevH!=null) center+=Math.ceil((prevH/2+maxMainSz/2+LAYOUT_MIN_ROW_GAP)/GRID_STEP)*GRID_STEP;
       prevH=maxMainSz;
     }
+    const row=new Set(nodes.map(n=>n.id));   // 同じ段どうしを結ぶ線の文字が入る幅を空ける
+    const gapCross=Math.max(40,...S.edges.filter(e=>e.label&&isV()&&row.has(e.from)&&row.has(e.to)).map(e=>Math.min(EDGE_LABEL_MAX_W,legendTextW(e.label,11))+(e.fromLabel||e.toLabel?64:24)));
     const totalCross=nodes.reduce((s,n)=>s+(isV()?n.w:n.h),0)+(nodes.length-1)*gapCross;
     const canvasCross=usesLanes()?totalLaneSpan():(isV()?SVG_W:SVG_H);
     let crossPos=Math.max(10,(canvasCross-totalCross)/2);
@@ -19723,7 +19788,7 @@ function layoutRowsCentered(targets){
 //   位置: 行の中心をガイド線（hdr+k*GRID_STEP）に。行間は前後の行の高さの半分ずつ＋LAYOUT_MIN_ROW_GAP を GRID_STEP 単位で切り上げ。
 //       交差軸は 1つ＝レーン中央、2つ＝1/4・3/4、3つ＝1/4・1/2・3/4（入らなければ等間隔）＝手動吸着のガイドと同じ位置。
 //   同じ図で何度押しても同じ結果になる（並び順の基準はすべて今の位置と作成順）
-function laneFlowLayout(targets){
+function laneFlowLayout(targets,bands=[]){
   const V=isV(), hdr=headerSize(), nL=S.lanes.length;
   const units=[], unitOf={}, flows={};
   targets.forEach((n,i)=>{
@@ -19739,6 +19804,9 @@ function laneFlowLayout(targets){
     let li=u.members.length===1?nodeLaneIdx(u.members[0]):S.lanes.indexOf(laneAt(V?(x0+x1)/2:(y0+y1)/2));
     u.lane=Math.max(0,Math.min(nL-1,li<0?0:li));
   });
+  // 複数レーンプロセスは、またぐレーンの段を 1 つ使う単位。流れの方向だけ動かす
+  bands.forEach((n,i)=>{ const a=S.lanes.findIndex(l=>l.id===n.fromLid), b=S.lanes.findIndex(l=>l.id===n.toLid); if(a<0||b<0) return;
+    const u={id:n.id,members:[n],idx:targets.length+i,band:[Math.min(a,b),Math.max(a,b)],lane:-1,main:V?n.y:n.x,cross:V?n.x:n.y,mw:V?n.h:n.w,cw:0}; units.push(u); unitOf[n.id]=u; });
   const byPos=(a,b)=>a.main-b.main||a.cross-b.cross||a.idx-b.idx;
   const byCross=(a,b)=>a.cross-b.cross||a.main-b.main||a.idx-b.idx;
   // 単位どうしの線（重複は1本に）
@@ -19759,7 +19827,7 @@ function laneFlowLayout(targets){
   // 最長経路で段を決める（minLvl＝横並びに入りきらず次の段へ送られた分の下限）
   const lvl={}, minLvl={}; units.forEach(u=>{minLvl[u.id]=0;});
   const computeLevels=()=>{ topo.forEach(u=>{ lvl[u.id]=minLvl[u.id]; }); topo.forEach(u=>{ fwd[u.id].forEach(v=>{ lvl[v.id]=Math.max(lvl[v.id],lvl[u.id]+1); }); }); };
-  const groupsOf=()=>{ const g={}; units.forEach(u=>{ const k=lvl[u.id]+'|'+u.lane; (g[k]=g[k]||[]).push(u); }); Object.values(g).forEach(us=>us.sort(byCross)); return g; };
+  const groupsOf=()=>{ const g={}; units.forEach(u=>{ if(u.band) return; const k=lvl[u.id]+'|'+u.lane; (g[k]=g[k]||[]).push(u); }); Object.values(g).forEach(us=>us.sort(byCross)); return g; };
   let groups;
   for(let iter=0;iter<units.length*4+4;iter++){
     computeLevels(); groups=groupsOf();
@@ -19773,6 +19841,9 @@ function laneFlowLayout(targets){
         else { sum=need; cnt++; }
       });
     });
+    const bs=units.filter(u=>u.band);
+    bs.forEach((b,i)=>units.forEach(u=>{ if(u===b||lvl[u.id]!==lvl[b.id]) return;
+      if(u.band?bs.indexOf(u)>i&&u.band[0]<=b.band[1]&&u.band[1]>=b.band[0]:u.lane>=b.band[0]&&u.lane<=b.band[1]){ minLvl[u.id]=Math.max(minLvl[u.id],lvl[u.id]+1); pushed=true; } }));
     if(!pushed) break;
   }
   computeLevels(); groups=groupsOf();
@@ -19781,6 +19852,7 @@ function laneFlowLayout(targets){
   const rowH={}; levels.forEach(k=>{ rowH[k]=Math.max(...units.filter(u=>lvl[u.id]===k).map(u=>u.mw)); });
   const rowC={}; let c=hdr+GRID_STEP, prevH=null;
   levels.forEach(k=>{ if(prevH!=null) c+=Math.ceil((prevH/2+rowH[k]/2+LAYOUT_MIN_ROW_GAP)/GRID_STEP)*GRID_STEP; rowC[k]=c; prevH=rowH[k]; });
+  units.forEach(u=>{ if(!u.band) return; const n=u.members[0], v=rowC[lvl[u.id]]-u.mw/2; if(V) n.y=v; else n.x=v; syncCrosslaneMain(n); });
   // レーン内の交差軸中心
   Object.values(groups).forEach(us=>{
     const lane=S.lanes[us[0].lane], lx=laneX(lane.id), W=lane.w, k=us.length;
@@ -20777,7 +20849,7 @@ mdmDef('doc.new',{title:'新しい図を作る',description:'指定した図種�
     doSelectDiagramType(type);
     if(type==='gantt'&&(t||!a.sample)){ S.nodes=S.nodes.filter(n=>!isGanttShape(n.type)); S.edges=[]; }
     if(Array.isArray(lanes)&&usesLanes()){ S.lanes=[]; lanes.forEach(nm=>addLane(String(nm))); }
-    if(a.orientation&&a.orientation!==S.orientation&&type!=='gantt'&&type!=='mindmap') toggleOrientation();
+    if(a.orientation&&a.orientation!==S.orientation&&!['gantt','mindmap','sequence'].includes(type)) toggleOrientation();
     if(t) templateFill(t);
     if(name!=null){ S_diagramName=String(name); const ni=document.getElementById('diagram-name'); if(ni) ni.value=S_diagramName; }
     lanePanel(); snapAsFirst();
@@ -20822,7 +20894,7 @@ mdmDef('doc.set',{title:'図の設定を変える',description:'図の名称・�
     if(a.printPaper!=null&&!Object.hasOwn(PAPER_SIZES,a.printPaper)) throw mdmErr('知らない用紙です: '+a.printPaper);
     if((a.mindLayout!=null||a.mindBranch!=null)) mdmNeed('mindmap');
     if(a.orientation!=null&&a.orientation!==S.orientation){
-      if(S.diagramType==='gantt'||S.diagramType==='mindmap') throw mdmErr('この図種は向きを変えられません');
+      if(['gantt','mindmap','sequence'].includes(S.diagramType)) throw mdmErr('この図種は向きを変えられません');
       toggleOrientation();
     }
     if(a.name!=null){ onDiagramNameInput(String(a.name)); const ni=document.getElementById('diagram-name'); if(ni) ni.value=S_diagramName; }
@@ -20847,6 +20919,8 @@ mdmDef('ops.apply',{title:'シェイプ・線・レーンをまとめて操作',
     _mdmRefs=(ctx&&ctx.refs)||{};
     try{
       const results=a.ops.map((op,i)=>{ try{ return mdmOp(op); }catch(e){ throw mdmErr('ops['+i+']（'+(op&&op.op)+'）: '+e.message); } });
+      const ls=a.ops.map((op,i)=>/^edge\.(add|update)$/.test(op.op)&&op.label&&S.edges.find(e=>e.id===results[i].id)).filter(Boolean);
+      if(ls.length){ render(); ls.forEach(labelPairApart); }
       return {results,refs:Object.assign({},_mdmRefs)};
     } finally { _mdmRefs=null; }
   }});
@@ -21431,7 +21505,7 @@ function clDiff(a,b,replaced){
   }
   [['diagramName','図の名称'],['orientation','図の向き'],['style','デザイン'],['stepNums','ステップ番号'],['gridOn','方眼'],['mindLayout','マインドマップの配置'],['mindBranch','枝の形'],['gantt','工程表の設定'],['mindReserve','リザーブ']]
     .forEach(([k,n])=>{ if(JSON.stringify(a[k])!==JSON.stringify(b[k])) out.push(Object.assign({k:'mod',t:n+(k==='diagramName'&&b[k]?'「'+b[k]+'」':'')},k==='orientation'?{}:{kind:'doc',keys:[k]})); });
-  const pk=['printPaper','printOrient','printFitTall','printFitWide'].filter(k=>a[k]!==b[k]); if(pk.length) out.push({k:'mod',t:'印刷の用紙とページ数',kind:'doc',keys:pk});
+  const pk=['printPaper','printOrient','printFitTall','printFitWide','printDate','printNamePt','printDatePt'].filter(k=>a[k]!==b[k]); if(pk.length) out.push({k:'mod',t:'印刷設定',kind:'doc',keys:pk});
   const moved=[];
   const none=v=>v==null||v===false||v==='';
   const cmp=(la,lb,name,kind)=>{
@@ -23937,7 +24011,7 @@ function ganttMoveBody(late,was,plan){
   const at=new Map(plan.moves.map(m=>[m.id,m.after])), last=ganttLastNode(at), old=was.get(last.id), a=ganttMd(ganttEndOf(old||S.nodes.find(n=>n.id===last.id))), b=ganttMd(last.date), end=S.gantt.endDate;
   const over=end&&!ganttWrapOn()&&ganttFmtDate(ganttParseDate(last.date))>end.slice(0,10);
   return [dom('div',{},ganttMoveText(late,plan.moves.length)),
-    dom('table',{class:'mv-fin',title:'最後に終わるタスクの日付（移動前 → 移動後）'},dom('tr',{},dom('th',{},last.name||'最後の終了日'),dom('td',{},a===b?a+'（変更なし）':[a+' → ',dom('b',{},b)]))),
+    dom('table',{class:'mv-fin',title:'最後に終わるタスクの日付（移動前 → 移動後）'},dom('tr',{},dom('th',{},'最後に終わるタスク',last.name?dom('br'):null,last.name||null),dom('td',{},a===b?a+'（変更なし）':[a+' → ',dom('b',{},b)]))),
     over?dom('p',{class:'mv-note'},'移動すると、工程表の完了日（'+ganttMd(end)+'）より後に終わるタスクがあります。'):null,
     plan.loops?dom('p',{class:'mv-note'},'依存関係が循環しているため、先に日程を変えたタスクへ戻る依存関係は計算に入れていません。'):null];
 }

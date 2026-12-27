@@ -71,7 +71,7 @@ module.exports = function registerWorkspaceGroups({ group, setup, node, key, st,
     await p.mouse.move(600, 400); await p.hover('#diagram-name'); ck('入り切らない名称は、カーソルを合わせると全文を表示する', await J(p, () => document.getElementById('diagram-name').title === S_diagramName));
     await click(p, '#dtype-label'); ck('図種の一覧は、2 段の欄のすぐ下に開く', await J(p, () => { const m = document.getElementById('dtype-menu').getBoundingClientRect(), d = document.getElementById('ab-doc').getBoundingClientRect(); return m.height > 0 && m.top >= d.bottom && m.top <= d.bottom + 6 && Math.abs(m.left - d.left) < 2; }));
     for (const type of ['swimlane', 'bpmn', 'gantt']) for (const width of [1280, 820, 760]) {
-      await setup(p, type); await name('図'); await p.setViewport({ width, height: 640 }); await sleep(60);
+      await setup(p, type); await name('図'); await p.setViewport({ width, height: 640 }); await p.waitForFunction(() => document.getElementById('ab-doc').classList.contains('dirty'), { timeout: 3000 }).catch(() => {});
       ck(type + ': 幅 ' + width + 'px で、「● 未保存」が欄の中に収まる', await J(p, () => { const a = document.getElementById('ab-doc').getBoundingClientRect(), b = document.getElementById('save-state').getBoundingClientRect(); return document.getElementById('ab-doc').classList.contains('dirty') && b.width > 30 && b.right <= a.right && b.left >= document.getElementById('dtype-label').getBoundingClientRect().right; }));
     }
   });
