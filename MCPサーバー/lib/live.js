@@ -66,6 +66,7 @@ class LiveHub {
           return ok;
         }
       });
+      wss.on('error', () => {});   // v9.2.3: ポートが使用中の時の処理は、下の server.on('error') が行う（受け手がないと、サーバーごと終了する）
       wss.on('connection', ws => this.onConnection(ws));
       server.on('error', e => {
         this.status = 'unavailable';
