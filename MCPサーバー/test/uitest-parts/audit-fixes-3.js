@@ -89,6 +89,11 @@ module.exports = function registerAuditFixGroups3({ group, setup, node, link, cl
         ck(lay + ': 「' + a + '」を「' + b + '」の上に落とすと、子になり、重ならない', await J(p, (a, b) => mindParentId(S.nodes.find(n => n.text === a).id) === S.nodes.find(n => n.text === b).id, a, b) && await overlap(p) <= o0, await overlap(p)); }
     }
     await setup(p, 'mindmap', [node('a', 'mind_topic', '話題')]); const k = await J(p, () => { const t = S.nodes.find(n => n.text === '話題'); for (let i = 0; i < 3; i++) { const it = { id: 'r' + i, type: 'mind_topic', text: '控え' + i }; S.mindReserve.push(it); mindReservePlace(it, t.x + 5, t.y + 5); } return S.nodes.filter(n => mindParentId(n.id) === t.id).length; }); ck('リザーブから同じノードへ 3 つ置いても、重ならない', k === 3 && await overlap(p) === 0, [k, await overlap(p)]);
+    // v9.2.4: 探す範囲（上下 1,440px）に空きが無い時は、遠くへ飛ばさず、新しい子の位置に置く
+    await setup(p, 'mindmap'); await text2(p, 'outline-mindmap', '中心\n  甲\n  乙');
+    const f = await J(p, () => { const a = S.nodes.find(n => n.text === '甲'), b = S.nodes.find(n => n.text === '乙'), s = mindNewChildSpot(a, []);
+      S.nodes.push({ id: 'wall', type: 'mind_topic', text: '壁', x: s.x - 300, y: s.y - 2500, w: 800, h: 5000 }); mindPlaceBeside([b.id], a.id); return [b.y - s.y, b.x - s.x]; });
+    ck('空きが無い時は、新しい子の位置に置く', Math.abs(f[0]) < 1 && Math.abs(f[1]) < 1, f);
   });
 
   group('監査の修正3: 印刷と書き出し', async (p, ck) => {
