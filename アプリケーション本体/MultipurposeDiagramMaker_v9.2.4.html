@@ -263,7 +263,7 @@ Python の例（ほかの言語でも同じ手順です）:
 
 ===== AI作図の手引き ここまで ===== -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MultipurposeDiagramMaker v9.2.3</title>
+<title>MultipurposeDiagramMaker v9.2.4</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI','Helvetica Neue',sans-serif;background:#e2e8f0;display:flex;flex-direction:column;height:100vh;overflow:hidden;user-select:none}
@@ -1695,7 +1695,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <div class="gset-body"><button type="button" class="sbtn" id="btn-ai-link" onclick="toggleAiLink()" title="AI（Claude などの MCP クライアント）がこの図を編集できるようにします。押している間だけ、このパソコンの中（127.0.0.1）の MCP サーバーへつなぎます"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>AI連携<span class="ai-state"></span></button></div>
       </div>
       <div class="gset-body" id="grp-install"><button type="button" class="sbtn" id="btn-install" style="display:none" title="自分の窓とアイコンを持つアプリとして、このパソコンに入れます"></button></div>
-      <div class="pnote" id="app-title-text">MultipurposeDiagramMaker v9.2.3</div>
+      <div class="pnote" id="app-title-text">MultipurposeDiagramMaker v9.2.4</div>
     </div>
     <div class="npane" data-pane="shape">
       <div id="palette"></div>
@@ -2411,7 +2411,7 @@ const LC=[
 const VIRTUAL_LANE={id:'__virtual__',name:'',bg:'#f8fafc',hd:'#e2e8f0',w:800};
 // v8.14: このアプリの版番号。保存データに入れておき、読み込んだファイルが古い版で
 //   作られたものかを判断する（古ければ接続線の経路を今の仕組みで引き直す）。
-const APP_VER='9.2.3';
+const APP_VER='9.2.4';
 
 // v8.18: 点線スタイル。省略可能な工程（条件により実施しない処理）を点線の枠・線で表す業務フロー記法のため、
 //   ノード n.dashed / エッジ ed.dashed（true のみ保持・実線はキー削除＝fontSize と同じ流儀）。
@@ -3966,9 +3966,12 @@ function groupBandFix(){
     const ids=new Set(groupContainedNodeIds(g)), th=groupTitleH(g)+8, top=Math.min(...S.nodes.filter(n=>ids.has(n.id)&&Number.isFinite(n.y)).map(n=>n.y));
     if(!Number.isFinite(top)||top>=g.y+groupTitleH(g)) return;
     const grow=y=>{ const rs={ocuts:g.cuts&&JSON.parse(JSON.stringify(g.cuts)),ox:g.x,oy:g.y,ow:g.w,oh:g.h}; g.h+=g.y-y; g.y=y; pinGroupCutsOnResize(g,rs); clampGroupCuts(g); };
-    const y=Math.floor(top-th), inG=n=>n.type==='group_box'&&n.x<=g.x&&n.y<=y&&n.x+n.w>=g.x+g.w&&n.y+n.h>=g.y+g.h;
-    const full=y<(isV()?headerSize():0)||(usesLanes()&&!isV()&&laneAt(y)!==laneAt(g.y))
-      ||S.nodes.some(n=>n!==g&&!ids.has(n.id)&&Number.isFinite(n.y)&&!inG(n)&&n.x<g.x+g.w&&g.x<n.x+n.w&&n.y<g.y&&y<n.y+n.h);
+    const lm=Math.floor(Math.min(...S.nodes.filter(n=>ids.has(n.id)&&Number.isFinite(n.x)).map(n=>n.x))-g.x), tm=Math.floor(top-g.y);
+    const fullAt=y=>{ const inG=n=>n.type==='group_box'&&n.x<=g.x&&n.y<=y&&n.x+n.w>=g.x+g.w&&n.y+n.h>=g.y+g.h;
+      return y<(isV()?headerSize():0)||(usesLanes()&&!isV()&&laneAt(y)!==laneAt(g.y))
+        ||S.nodes.some(n=>n!==g&&!ids.has(n.id)&&Number.isFinite(n.y)&&!inG(n)&&n.x<g.x+g.w&&g.x<n.x+n.w&&n.y<g.y&&y<n.y+n.h); };
+    if(lm>=groupTitleH(g)&&tm>=0&&!fullAt(Math.floor(top)-lm)){ grow(Math.floor(top)-lm); const rs={ocuts:g.cuts&&JSON.parse(JSON.stringify(g.cuts)),ox:g.x,oy:g.y,ow:g.w,oh:g.h}; g.x+=lm-tm; g.w-=lm-tm; pinGroupCutsOnResize(g,rs); clampGroupCuts(g); return; }   // 名称の余白が左にある＝左と上の余白を入れ替える
+    const y=Math.floor(top-th), full=fullAt(y);
     if(!full){ grow(y); return; }
     if(g.y>=top) grow(Math.floor(top)-1);   // 上に空きがない時は、中のシェイプから下を下げる
     insertGap('y',top,Math.ceil(th-(top-g.y)));
@@ -5433,7 +5436,7 @@ function setTextAlign(align){
       else { n.textAlign=align; label='名称'; }
       const inp=document.querySelector('#svg-editor textarea, #svg-editor input');
       if(inp) inp.style.textAlign=align;   // 打っている最中の見た目も合わせる
-      snap(); render();
+      const fo=uiEl('svg-editor'); if(fo) fo._fmt=true; render();   // 履歴は編集を閉じた時に 1 件（Esc なら戻す）
       hint(`${label}を${_alignJa(align)}揃えにしました`);
       return;
     }
@@ -5497,7 +5500,7 @@ function applyFontSize(px){
   if(ef){   // v8.29: 編集中＝その欄だけ（編集欄は閉じず、組版を合わせて開き直す）
     // 同じ値なら何もしない＝数値欄の Enter で適用したあと、フォーカスが編集欄へ戻るときの change（同じ値）で開き直さない
     //   （開き直すと、戻り先の編集欄が blur の relatedTarget と食い違って fontSizeInputBlur が確定してしまう）
-    if(_fsGet(ef.n,ef.field)!==v){ _fsSet(ef.n,ef.field,v); snap(); render(); reopenSvgEditorKeepCaret(); }
+    if(_fsGet(ef.n,ef.field)!==v){ _fsSet(ef.n,ef.field,v); render(); reopenSvgEditorKeepCaret(); }
     syncFontSizeUI();
     hint(`${_fsFieldJa(ef.field)}の文字サイズを ${v}px にしました`); return;
   }
@@ -5520,7 +5523,7 @@ function stepFontSize(dir){
   if(ef){   // v8.29: 編集中＝その欄だけ
     const cur=_fsGet(ef.n,ef.field), v=_fsStepFrom(cur,dir);
     if(v===cur){ hint(dir>0?'これ以上大きくできません':'これ以上小さくできません'); return; }
-    _fsSet(ef.n,ef.field,v); snap(); render(); reopenSvgEditorKeepCaret(); syncFontSizeUI();
+    _fsSet(ef.n,ef.field,v); render(); reopenSvgEditorKeepCaret(); syncFontSizeUI();
     hint(`${_fsFieldJa(ef.field)}の文字サイズを ${v}px にしました`); return;
   }
   const ns=fontSizeTargets();
@@ -5567,7 +5570,7 @@ function reopenSvgEditorKeepCaret(){
   fo._detach();
   editOpen(nid,field);
   const fo2=document.getElementById('svg-editor'), inp2=fo2&&fo2.querySelector('textarea,input'); if(!inp2) return;
-  fo2._kept=true; if(back) fo2._back=back;   // v9.2.2: Esc で戻す文字は、最初に編集を始めた時のもの
+  fo2._kept=true; if(back) fo2._back=back; if(fo._wrote) fo2._wrote=true; if(fo._fmt) fo2._fmt=true;   // v9.2.2: Esc で戻す文字は、最初に編集を始めた時のもの
   if(again) again(fo2);   // v9.2.0: 連続作図の名称入力では、確定後の処理を新しい編集欄に引き継ぐ
   if(inp2.value!==val){ inp2.value=val; inp2.dispatchEvent(new Event('input',{bubbles:true})); }   // 入力中の文字（未確定ぶん）を引き継ぐ
   setTimeout(()=>{ if(fo2.isConnected&&document.activeElement===inp2){ try{ inp2.setSelectionRange(s,en); }catch(_){} } },0);   // openSvgEditor の focus/select の後にカーソルを戻す
@@ -7072,7 +7075,7 @@ function bridgeArcPaths(crossings){
 //   クランク（midPos／段違いトラック autoMid＝d.crank）・バス経路は動かさない（ほかの線としては見る）
 const DETOUR_MAX=40, DETOUR_STEP=2, DETOUR_TRACK=10, DETOUR_GAP=8, DETOUR_PAD=9, DETOUR_STUB=16;   // PAD／STUB は orthoRoute と同じ値
 function centerDetourRoutes(edgeData){
-  const items=edgeData.filter(d=>d.fresh&&!d.crank&&!d.manual&&!d.bus&&d.wps&&d.wps.length>=5).sort((a,b)=>a.idx-b.idx);
+  const items=edgeData.filter(d=>d.fresh&&!d.crank&&!d.manual&&!d.bus&&d.wps&&d.wps.length>=4).sort((a,b)=>a.idx-b.idx);
   if(!items.length) return;
   const segsOf=P=>{ const out=[];
     for(let i=0;i<P.length-1;i++){ const a=P[i],b=P[i+1], dx=Math.abs(b[0]-a[0]), dy=Math.abs(b[1]-a[1]);
@@ -7153,7 +7156,7 @@ function centerDetourRoutes(edgeData){
       if(best===null||Math.abs(best-c)<1) return;
       P[j][k]=best; P[j+1][k]=best; changed=true;
     };
-    for(let j=1;j<=m-2;j++) tryMove(j,true);    // 先に段（曲がる位置）を決め
+    if(m>=4) for(let j=1;j<=m-2;j++) tryMove(j,true);    // 先に段（曲がる位置）を決め（曲がり 2 回の段＝Z 字は centerZ が中央へ寄せている）
     for(let j=1;j<=m-2;j++) tryMove(j,false);   // 次にコの字の底（迂回の線）
     if(!changed) return;
     d.wps=P; d.pd=wpPath(P,18);
@@ -8981,7 +8984,7 @@ function ganttEditCell(id,colId,row){
 }
 // 2フィールド（項目名＋本文）のインライン編集。onCommit(label,val)。
 function openGanttCellEditor(x,y,w,h,label,val,onCommit){
-  document.getElementById('svg-editor')?.remove();
+  { const o=document.getElementById('svg-editor'); if(o&&o._commit) o._commit(); document.getElementById('svg-editor')?.remove(); }   // 開いている欄は先に確定する（フォーカスのある欄を消すと、blur の確定と重なって例外になり、新しい欄が開かなかった）
   const fo=document.createElementNS(NS,'foreignObject');
   fo.id='svg-editor'; fo.setAttribute('x',x); fo.setAttribute('y',y); fo.setAttribute('width',w); fo.setAttribute('height',h);
   const wrap=document.createElement('div');
@@ -9136,10 +9139,14 @@ function openGanttEditor(id){
            {icon:OC_ICON.more,label:'その他の色',key:'M',dots:true,on:()=>ocDialog({cur:(_ganttEditColor&&_ganttEditColor.fill)||defFill,onOK:c=>setC(c,ganttStrokeFor(c))})}]}); });
   cw.appendChild(cbtn); paintBtn();
   ganttModalSizeBox(isSum?0:ganttColList().length);
+  _gmSig0=ganttModalSig();
   document.getElementById('gantt-modal').style.display='flex';
   ganttModalFitAreas();   // v8.33追補: 改行のある本文は欄を行数ぶんの高さに（表示してから測る）
   setTimeout(()=>document.getElementById('gm-name')?.focus(),50);
 }
+// 編集画面の欄の値（変えずに「適用」したかを見る）
+let _gmSig0='';
+const ganttModalSig=()=>JSON.stringify([[...document.querySelectorAll('#gantt-modal input,#gantt-modal textarea,#gantt-modal select')].map(x=>x.type==='checkbox'?x.checked:x.value),_ganttEditColor,_gmPendingCols.length,_gmPendingRows.length,_gmDelRows.length]);
 // v8.32: 編集画面の「＋ 列を追加」で足した列。「適用」（confirmGanttEdit）で S.gantt.cols に入れる。キャンセル・閉じるなら捨てる
 let _gmPendingCols=[];
 // v8.33: 編集画面で足した行（id）と消した行（id）。列と同じく「適用」で図に入れ、キャンセル・閉じるなら捨てる
@@ -9255,6 +9262,7 @@ function confirmGanttEdit(){
   const n=S.nodes.find(x=>x.id===_ganttEditId); if(!n){closeGanttModal();return;}
   const val=id=>document.getElementById(id)?.value;
   if(!ganttModalDatesOk()) return;   // v9.2.1: 図を変える前に確かめる
+  if(ganttModalSig()===_gmSig0){ closeGanttModal(); render(); return; }   // 変えずに「適用」した＝何も書かない（既定の項目名なども書き込まない）
   n.text=(val('gm-name')||'').trim();
   // v5.01: 情報欄のセル（項目名＋本文）を保存。フェーズ(summary)はセルを持たないため対象外。
   //   v8.32: c0 も追加列と同じ id（gm-col-c0-r3-v など）＝ganttSetCell が c0 の本文を desc/assignee に振り分ける。
@@ -9297,7 +9305,7 @@ function confirmGanttEdit(){
   }
   if(_ganttEditColor){ n.color=_ganttEditColor.fill; n.stroke=_ganttEditColor.stroke;
     if(n.type==='gantt_summary') ganttSyncPhaseTaskColors(n); }   // v4.30: フェーズ色→配下タスクへ追従
-  const base=S.hist[S.hi]; closeGanttModal(); snap(); render(); ganttMoveCheck(base);   // v9.2.0: 後続タスクの日程を確かめる
+  const base=S.hist[S.hi]; closeGanttModal(); snapChanged(); render(); ganttMoveCheck(base);   // v9.2.0: 後続タスクの日程を確かめる
 }
 function deleteGanttEdit(){
   const id=_ganttEditId; closeGanttModal();
@@ -10005,11 +10013,16 @@ function mindPlaceBeside(ids,pid){
     const at=n=>[s.x+(flip?ox+c.w-n.x-n.w:n.x-ox),s.y+n.y-oy], pos=own.map(at);
     const free=dy=>!own.some((n,k)=>rest.some(q=>pos[k][0]<q.x+q.w+8&&q.x<pos[k][0]+n.w+8&&pos[k][1]+dy<q.y+q.h+8&&q.y<pos[k][1]+dy+n.h+8));
     let dy=0; for(let i=1;i<120&&!free(dy);i++) dy=Math.ceil(i/2)*24*(i%2?1:-1);
+    if(!free(dy)) dy=0;   // v9.2.4: 空きが見つからない時は、新しい子の位置に置く（探した最後の位置＝最大 1,440px 先に飛んでいた）
     own.forEach((n,k)=>{ n.x=pos[k][0]; n.y=pos[k][1]+dy; }); put.push(c);
   });
 }
 function mindNewChildSpot(parent,sibs){
   const root=mindRoot();
+  if(S.mindLayout==='tree'&&root&&root.id===parent.id&&sibs.length){   // ツリー＝中心トピックの子は右の列。いちばん下のトピックの下へ（整列で並ぶ位置と同じ）
+    const hid=mindHiddenSet(), ns=mindDescendants(root.id).map(i=>S.nodes.find(n=>n.id===i)).filter(n=>n&&n.x!=null&&!hid.has(n.id));
+    return {x:Math.min(...sibs.map(k=>k.x)), y:Math.max(...ns.map(n=>n.y+n.h))+MIND_TREE_GAP_Y};
+  }
   const px=parent.x+parent.w/2, py=parent.y+parent.h/2;
   let ux=1, uy=0;
   if(root&&root.id!==parent.id){
@@ -10039,6 +10052,7 @@ function mindAddChild(parentId){
     x:spot.x, y:spot.y, w:SD.mind_topic.w, h:SD.mind_topic.h};
   S.nodes.push(n);
   S.edges.push({id:uid(),from:parentId,to:n.id,label:'',fromLabel:'',toLabel:'',fromLid:null,toLid:null});
+  if(S.mindLayout==='tree'&&parentId!==(mindRoot()||{}).id) mindPlaceBeside([n.id],parentId);   // ツリー＝中心以外の子が下の枝に重なる時は、空いた所へ（落とした時と同じ。中心の子は mindNewChildSpot が一番下に置く）
   S.sel=[n.id]; snap(); render();
   setTimeout(()=>mindEditNode(n.id),0);
 }
@@ -15441,8 +15455,10 @@ function renderSnapGuide(activePos){
 }
 
 // ── SVG内インラインエディタ ──
+const _BK=['text','note','x','y','w','h','fontSize','noteFontSize','textAlign','noteAlign','sections'];   // Esc で編集の前に戻す項目
+const _bkv=n=>Object.fromEntries(_BK.filter(k=>n[k]!==undefined).map(k=>[k,k==='sections'?JSON.parse(JSON.stringify(n[k])):n[k]]));
 function openSvgEditor(x,y,w,h,initVal,onCommit,placeholder,opts){
-  document.getElementById('svg-editor')?.remove();
+  { const o=document.getElementById('svg-editor'); if(o&&o._commit) o._commit(); document.getElementById('svg-editor')?.remove(); }   // 開いている欄は先に確定する（フォーカスのある欄を消すと、blur の確定と重なって例外になり、新しい欄が開かなかった）
   // 追補(v7.05): クリック由来の遅延render予約が残っているとエディタ表示中にDOMが作り替えられるため解除
   if(nodeClickTimer!==null){clearTimeout(nodeClickTimer);nodeClickTimer=null;}
   const fo=document.createElementNS(NS,'foreignObject');
@@ -15526,28 +15542,29 @@ function openSvgEditor(x,y,w,h,initVal,onCommit,placeholder,opts){
   }
   _syncVPad();
   // v9.2.2: 入力のたびにシェイプへ反映する欄は、編集を始めた時の文字・位置・大きさを控えて、Esc で戻す
-  const _bn=opts&&opts.onInput&&_editTarget&&S.nodes.find(q=>q.id===_editTarget.nid);
-  if(_bn) fo._back={id:_bn.id,hist:S.hist[S.hi],v:Object.fromEntries(['text','note','x','y','w','h'].filter(k=>_bn[k]!==undefined).map(k=>[k,_bn[k]]))};
+  const _bn=_editTarget&&S.nodes.find(q=>q.id===_editTarget.nid);
+  if(_bn) fo._back={id:_bn.id,hist:S.hist[S.hi],v:_bkv(_bn)};
   const back=()=>{ const b=fo._back, n=b&&S.nodes.find(q=>q.id===b.id); if(!n) return false;
-    ['text','note','x','y','w','h'].forEach(k=>{ if(k in b.v) n[k]=b.v[k]; else delete n[k]; }); return b.hist!==S.hist[S.hi]; };
+    _BK.forEach(k=>{ if(k in b.v) n[k]=b.v[k]; else delete n[k]; }); return b.hist!==S.hist[S.hi]; };
   let done=false;
   // v8.14: 編集が終わったら「どの欄を編集中か」の控えも消す（文字揃えの対象をシェイプ全体へ戻す）。
   // v9.2.0: fo._onDone＝編集が終わった後の処理（連続作図が、次の工程の選択欄へ進むため）
   // v9.2.3: 文字を変えずに閉じた時は、履歴に積まない（やり直しの履歴が消えていた）。編集中に文字サイズなどを変えて開き直した欄（fo._kept）は、確定する
   const v0=inp.value;
-  const commit=()=>{if(done)return;if(inp.value===v0&&!fo._onDone&&!fo._kept){cancel();return;}done=true;const v=inp.value;fo.remove();clearEditTarget(); _snapMute++; try{ onCommit(v); } finally{ _snapMute--; } snapChanged(); if(fo._onDone)fo._onDone();};
-  const cancel=()=>{if(done)return;done=true;fo.remove();clearEditTarget();const _hs=back();render();if(_hs)snapChanged();if(fo._onDone)fo._onDone();};
+  const commit=()=>{if(done)return;if(inp.value===v0&&!fo._onDone&&!fo._kept&&!fo._wrote&&!fo._fmt){cancel();return;}done=true;const v=inp.value;fo.remove();clearEditTarget(); _snapMute++; try{ onCommit(v); } finally{ _snapMute--; } snapChanged(); if(fo._onDone)fo._onDone();};
+  const cancel=()=>{if(done)return;done=true;fo.remove();clearEditTarget();const _hs=back();render();if(_hs||fo._wrote)snapChanged();if(fo._onDone)fo._onDone();};
   // v8.29: 文字サイズの数値欄へフォーカスが移る blur では確定しない（編集中の欄に文字サイズを効かせるため。Enter で編集欄へ戻る／
   //   数値欄から他へ移ったら fontSizeInputBlur が fo._commit で確定する）。外から閉じる用に fo._commit・開き直し用に fo._detach を持たせる
   //   （blur() はフォーカスが無いと何も起きないので、closeSvgEditor は _commit を呼ぶ）
-  inp.addEventListener('blur',ev=>{ if(ev.relatedTarget&&ev.relatedTarget.id==='font-size-input') return; commit(); });
+  inp.addEventListener('blur',ev=>{ if(ev.relatedTarget&&ev.relatedTarget.id==='font-size-input'||fo._keepOpen&&!document.hasFocus()) return; commit(); });   // 保存画面などでウィンドウから外れた時は閉じない
   fo._commit=commit;
+  fo._write=()=>{ if(done) return; _snapMute++; try{ onCommit(inp.value); } finally{ _snapMute--; } fo._wrote=true; const b=fo._back, n=b&&S.nodes.find(q=>q.id===b.id); if(n) b.v=_bkv(n); };   // 保存の時＝閉じずに今の文字を図に入れる（履歴は閉じた時に 1 件）
   fo._detach=()=>{ done=true; fo.remove(); };
   syncFontSizeUI();   // v8.29: 数値欄を「編集中の欄」の値に（editNote 等は render→openSvgEditor の順なので render 時点では欄が確定していない）
   inp.addEventListener('keydown',ev=>{
     ev.stopPropagation();
     // v7.03: 日本語IMEの変換確定 Enter で編集が閉じてしまう不具合の修正＝変換中のキーは無視
-    if(ev.isComposing||ev.keyCode===229)return;
+    if(ev.isComposing||ev.keyCode===229){ if((ev.ctrlKey||ev.metaKey)&&ev.code==='KeyS') ev.preventDefault(); return; }
     if(saveKey(ev)) return;   // v9.2.2
     if(ev.key==='Escape'){ev.preventDefault();cancel();}
     // 追補: Alt+Enter＝カーソル位置に改行を挿入（複数行エディタのみ。Enter確定と共存）
@@ -16222,23 +16239,19 @@ async function bindPickExisting(){
 let _inputBad='';
 ['pointerdown','keydown'].forEach(t=>window.addEventListener(t,()=>{ _inputBad=''; },true));
 function saveCommitInput(){
-  const fo=uiEl('svg-editor'); if(fo&&fo._commit) fo._commit();
+  const fo=uiEl('svg-editor'), keep=fo&&fo._keepOpen; if(fo&&fo._commit) (keep?fo._write:fo._commit)();
   const a=document.activeElement;
-  if(a&&a.matches('input,textarea,select,[contenteditable="true"]')){ a.blur(); if(a.isConnected&&a.offsetParent) a.focus({preventScroll:true}); }
+  if(!keep&&a&&a.matches('input,textarea,select,[contenteditable="true"]')){ a.blur(); if(a.isConnected&&a.offsetParent) a.focus({preventScroll:true}); }
   if(!_inputBad) return true;
   const m=_inputBad; _inputBad=''; toast('保存していません','ng',m+'。日付は変更前の値に戻しました'); hint('保存していません: '+m); return false;
 }
 // 文字の編集中の Ctrl+S（編集欄のキー操作は、画面全体のキー操作に届かないため）
 function saveKey(ev){ if(!(ev.ctrlKey||ev.metaKey)||ev.altKey||!/^s$/i.test(ev.key)) return false; ev.preventDefault(); if(ev.repeat) return true;
   if(ev.shiftKey){ openSaveAsDialog(); return true; }
-  const fo=uiEl('svg-editor'), i=fo&&fo.contains(ev.target)&&!fo._onDone&&ev.target, t=_editTarget&&{..._editTarget}, eid=_editingEdgeLabel, at=i&&[i.selectionStart,i.selectionEnd], gen=clipDocGen;
-  // v9.2.3: 保存が終わったら、同じ欄を同じカーソルの位置で開き直す。待つ間は選択を外す（続けて押した Backspace でシェイプを消さないため）
-  const done=overwriteSave(); if(i){ S.sel=[]; render(); }
-  done.finally(()=>{
-    if(!i||gen!==clipDocGen||S.sel.length||svgEditorActive()||uiModalOpen()||document.activeElement!==document.body) return;
-    if(t&&S.nodes.some(n=>n.id===t.nid)){ S.sel=[t.nid]; render(); editOpen(t.nid,t.field); } else if(eid&&S.edges.some(x=>x.id===eid)) edgeLabel(eid); else return;
-    const f=uiEl('svg-editor'), j=f&&f.querySelector('textarea,input'); if(j) setTimeout(()=>{ if(f.isConnected) j.setSelectionRange(...at); },0);
-  });
+  // 文字の編集欄は閉じずに、入力中の文字を図に入れて保存する（書き込みを待つ間に打った文字も欄に入る）
+  const fo=uiEl('svg-editor'), i=fo&&fo.contains(ev.target)&&!fo._onDone&&fo._write; if(i) fo._keepOpen=true;
+  const done=overwriteSave();
+  if(i) done.finally(()=>{ fo._keepOpen=false; });
   return true; }
 // 保存する内容を作る。書き込みを待つ間に変更した分は、保存済みにしない。done＝成功した時の処理、undo＝失敗した時にタブの名称と図の ID を戻す
 function saveTake(name,newId){
@@ -16352,7 +16365,7 @@ async function openImportFile(asked){
 // ── Save ──
 // v8.09: 保存用HTMLの生成。生成（ここ）と書き出し（ダウンロード／上書き）を分離した。
 function buildSaveHtml(name){
-  const _ed=document.getElementById('svg-editor'); if(_ed){ if(_ed._commit) _ed._commit(); document.getElementById('svg-editor')?.remove(); }   // v9.2.2: 入力中の文字は、捨てずに確定する
+  const _ed=document.getElementById('svg-editor'); if(_ed&&_ed._keepOpen) _ed._write(); else if(_ed){ if(_ed._commit) _ed._commit(); document.getElementById('svg-editor')?.remove(); }   // v9.2.2: 入力中の文字は、捨てずに確定する
   toastHide();   // v8.11追補: outerHTML を丸ごと文字列化するため、表示中のトーストが保存ファイルへ焼き込まれる
   if(!S.docId) S.docId=newDocId();   // v8.09: 上書き保存で保存先ファイルを照合するための一意ID
   const safe=(name||'ダイアグラム').replace(/[\\/:*?"<>|]/g,'_');
@@ -19525,8 +19538,9 @@ function ganttHeadDlgRefresh(){ if(!ganttHeadDlgOpen()||ganttHeadDlgEditing())re
 function ganttHeadDlgSetTitle(v){ onDiagramNameInput(v); const ni=document.getElementById('diagram-name'); if(ni&&document.activeElement!==ni) ni.value=v; }
 // v8.32: focusId＝最初にカーソルを置く入力欄（見出し欄をダブルクリックした場所＝ganttHeadHitField）。
 //   省略時は従来どおり工事名を全選択。情報行の値の欄はカーソルを末尾に置く（打つとすぐ消えないように）
+let _ghSig='';   // 見出しの編集を開いた時の図（変えずに閉じたかを見る。履歴の先頭は描画の位置を持たないことがあるため、履歴とは比べない）
 function openGanttHeadEditor(focusId){
-  if(S.diagramType!=='gantt')return; ganttEnsureHeader();
+  if(S.diagramType!=='gantt')return; _ghSig=snapData(); ganttEnsureHeader();
   if(!S.gantt.header.show) S.gantt.header.show=true;   // 編集できるよう見出しを表示に
   _ghBackup=JSON.parse(JSON.stringify({header:S.gantt.header,legend:S.gantt.legend,name:exportDiagramName()}));
   document.getElementById('ghm-body').innerHTML=ganttHeadDlgBody();
@@ -19539,7 +19553,7 @@ function openGanttHeadEditor(focusId){
   },40);
 }
 function closeGanttHeadEditor(commit){
-  if(commit){ snap(); }
+  if(commit){ if(snapData()!==_ghSig) snap(); }
   else if(_ghBackup){ S.gantt.header=_ghBackup.header; S.gantt.legend=_ghBackup.legend;
     S_diagramName=_ghBackup.name; const ni=document.getElementById('diagram-name'); if(ni)ni.value=_ghBackup.name; }
   _ghBackup=null;
@@ -20318,7 +20332,7 @@ function confirmOrgEdit(){
     else { n.sections[ti].rows=rows; n.sections[ti].cols=_orgEditCols; }
   }
   if(_orgEditCols!==_orgEditFrom) setSizeKeepCenter(n,n.w/_orgEditFrom*_orgEditCols,n.h);   // v9.2.2: 幅は、適用した時にだけ変える
-  closeOrgModal(); snap(); render();
+  closeOrgModal(); snapChanged(); render();
 }
 // v7.02: 縦積みリストのオン/オフ（表示形の切替のため、切替時はツリー全体を再整列して反映）
 function orgToggleStack(nid){
@@ -25217,7 +25231,7 @@ function openCommand(){
 // ── 保存する写しから、画面の見え方と、図の文字が入る欄を消す（保存ファイルは毎回同じ見え方で始まる）──
 function uiCleanClone(r){
   const q=s=>r.querySelector(s), hide=s=>r.querySelectorAll(s).forEach(x=>{ x.style.display='none'; });
-  r.querySelectorAll('#cmd-box,.ui-dyn,.flow-pv,#lane-choice,#mini svg').forEach(x=>x.remove()); if(q('body')) q('body').classList.remove('show');
+  r.querySelectorAll('#cmd-box,.ui-dyn,.flow-pv,#lane-choice,#mini svg,#svg-editor').forEach(x=>x.remove()); if(q('body')) q('body').classList.remove('show');
   hide('.uimenu,#print-pop,#dock,#fmt-pane,#right-sidebar,#mini,#info-pane,#task-pane,#sheet,#stage-bar,#new-modal,#btn-nm-draft,#btn-nm-close');
   const nd=q('#btn-nm-draft'); if(nd) nd.textContent='';
   r.querySelectorAll('.dyn,#g-mark').forEach(x=>{ x.textContent=''; }); const bx=q('#canvas-box'), sh=q('#sheet'); if(bx) bx.removeAttribute('style'); if(sh) sh.style.height='';

@@ -66,7 +66,7 @@ module.exports = function registerAuditFixGroups3({ group, setup, node, link, cl
       await J(p, id => editNote(id), await idOf(p, '見出し')); await sleep(150); await save(); ck('保存 ' + wait + 'ms: 説明欄も同じ', await all() && await active(p)); await key(p, 'Escape');
       await J(p, () => edgeLabel(S.edges[0].id)); await sleep(150); await p.keyboard.type('次へ'); await save(); ck('保存 ' + wait + 'ms: 接続線のラベルも同じ', await all() && await active(p)); await key(p, 'Escape');
     }
-    await edit(p, '承認'); await J(p, () => { window._wait = 600; }); await key(p, 's', 'Control'); await J(p, () => { const n = S.nodes.find(x => x.text === '見出し'); S.sel = [n.id]; render(); }); await sleep(900); ck('待つ間に別のシェイプを選んだ時は、開き直さない', !await active(p));
+    // v9.2.4: 保存の間も編集欄は閉じない。待つ間に別のシェイプを押した時は、audit-fixes-4.js で確かめる
     const was = await J(p, () => window._saved); await key(p, 'S', 'Control', 'Shift'); await sleep(200); ck('Ctrl+Shift+S は、上書きせずに名前を付ける窓を表示する', await J(p, () => window._saved) === was && await J(p, () => uiModalOpen()));
   });
 
@@ -89,6 +89,11 @@ module.exports = function registerAuditFixGroups3({ group, setup, node, link, cl
         ck(lay + ': 「' + a + '」を「' + b + '」の上に落とすと、子になり、重ならない', await J(p, (a, b) => mindParentId(S.nodes.find(n => n.text === a).id) === S.nodes.find(n => n.text === b).id, a, b) && await overlap(p) <= o0, await overlap(p)); }
     }
     await setup(p, 'mindmap', [node('a', 'mind_topic', '話題')]); const k = await J(p, () => { const t = S.nodes.find(n => n.text === '話題'); for (let i = 0; i < 3; i++) { const it = { id: 'r' + i, type: 'mind_topic', text: '控え' + i }; S.mindReserve.push(it); mindReservePlace(it, t.x + 5, t.y + 5); } return S.nodes.filter(n => mindParentId(n.id) === t.id).length; }); ck('リザーブから同じノードへ 3 つ置いても、重ならない', k === 3 && await overlap(p) === 0, [k, await overlap(p)]);
+    // v9.2.4: 探す範囲（上下 1,440px）に空きが無い時は、遠くへ飛ばさず、新しい子の位置に置く
+    await setup(p, 'mindmap'); await text2(p, 'outline-mindmap', '中心\n  甲\n  乙');
+    const f = await J(p, () => { const a = S.nodes.find(n => n.text === '甲'), b = S.nodes.find(n => n.text === '乙'), s = mindNewChildSpot(a, []);
+      S.nodes.push({ id: 'wall', type: 'mind_topic', text: '壁', x: s.x - 300, y: s.y - 2500, w: 800, h: 5000 }); mindPlaceBeside([b.id], a.id); return [b.y - s.y, b.x - s.x]; });
+    ck('空きが無い時は、新しい子の位置に置く', Math.abs(f[0]) < 1 && Math.abs(f[1]) < 1, f);
   });
 
   group('監査の修正3: 印刷と書き出し', async (p, ck) => {
