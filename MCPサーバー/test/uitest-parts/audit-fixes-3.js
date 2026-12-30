@@ -66,7 +66,7 @@ module.exports = function registerAuditFixGroups3({ group, setup, node, link, cl
       await J(p, id => editNote(id), await idOf(p, '見出し')); await sleep(150); await save(); ck('保存 ' + wait + 'ms: 説明欄も同じ', await all() && await active(p)); await key(p, 'Escape');
       await J(p, () => edgeLabel(S.edges[0].id)); await sleep(150); await p.keyboard.type('次へ'); await save(); ck('保存 ' + wait + 'ms: 接続線のラベルも同じ', await all() && await active(p)); await key(p, 'Escape');
     }
-    await edit(p, '承認'); await J(p, () => { window._wait = 600; }); await key(p, 's', 'Control'); await J(p, () => { const n = S.nodes.find(x => x.text === '見出し'); S.sel = [n.id]; render(); }); await sleep(900); ck('待つ間に別のシェイプを選んだ時は、開き直さない', !await active(p));
+    // v9.2.4: 保存の間も編集欄は閉じない。待つ間に別のシェイプを押した時は、audit-fixes-4.js で確かめる
     const was = await J(p, () => window._saved); await key(p, 'S', 'Control', 'Shift'); await sleep(200); ck('Ctrl+Shift+S は、上書きせずに名前を付ける窓を表示する', await J(p, () => window._saved) === was && await J(p, () => uiModalOpen()));
   });
 
