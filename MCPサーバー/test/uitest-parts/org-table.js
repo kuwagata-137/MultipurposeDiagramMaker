@@ -30,7 +30,8 @@ module.exports = function registerOrgTableGroups({ group, click, key, J, sleep }
     await cell(p, '小川', 'title'); ck('行の欄を押すと、図のノードを選択する', await names(p) === '小川' && await J(p, () => document.querySelector('#sheet-body tr.cur input').value) === '小川');
     ck('表に入力している間は、簡易書式を出さない', await J(p, () => { const q = document.querySelector('.quick-fmt'); return !q || q.style.display === 'none'; }));
     const c = await J(p, () => { const b = document.querySelector('[data-nid="' + orgRows()[5].id + '"]').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height * .3]; });
-    await p.mouse.click(c[0], c[1]); await sleep(320); ck('図でノードを選択すると、行を強調する', await J(p, () => document.querySelector('#sheet-body tr.cur input').value) === '加藤');
+    await p.mouse.click(c[0], c[1]); await p.waitForFunction(() => (document.querySelector('#sheet-body tr.cur input') || {}).value === '加藤', { timeout: 3000 }).catch(() => {});   // 決まった時間を待つと、ほかの組と同時に実行した時に、選択の描画より先に確かめてしまう
+    ck('図でノードを選択すると、行を強調する', await J(p, () => (document.querySelector('#sheet-body tr.cur input') || {}).value) === '加藤');
     await J(p, () => { const x = document.querySelector('[data-k="badge"]'); x.value = 'always'; x.dispatchEvent(new Event('change', { bubbles: true })); }); await button(p, '閉じる');
     ck('人数表示を「常時」にすると、欄を閉じても表示する', (await badges(p)).split(',').length === 7);
     ck('人数は PNG・SVG・印刷に入らない', await J(p, async () => { const a = (await MDM.run('export.svg')).result, b = (await MDM.run('export.printHtml')).result, s = JSON.stringify([a, b]); return s.length > 2000 && !s.includes('7 人'); }));

@@ -135,6 +135,7 @@ group('右クリックメニュー', async (p, ck) => {
 group('右クリックメニュー（工程表・マインドマップ・シーケンス図）', async (p, ck) => {
   for (const [t, ops, text] of [['gantt', [node('t', 'gantt_task', '測量', undefined, undefined, { props: { startDate: '2026-12-01', endDate: '2026-12-10' } })], '測量'], ['sequence', [node('a', 'lifeline', '利用者', 60, 40), node('b', 'lifeline', '画面', 300, 40)], '画面'], ['mindmap', null, '']]) {
     await setup(p, t, ops);
+    if (t === 'gantt') await J(p, async () => { const r = await MDM.run('gantt.set', { startDate: '2026-12-01', endDate: '2026-12-31' }); if (!r.ok) throw new Error(r.error); });   // 新しい工程表の開始日は実行した月の初日なので、タスクの月に合わせる（合わせないと、翌月からはバーが軸の外になる）
     if (t === 'mindmap') await J(p, async () => { const r = await MDM.run('ops.apply', { ops: [{ op: 'node.add', type: 'mind_topic', text: '論点', parent: S.nodes[0].id }] }); if (!r.ok) throw new Error(r.error); S.sel = []; render(); });
     const tx = text || '論点', sel = await J(p, tx => { const n = S.nodes.find(x => x.text === tx || (x.sections && JSON.stringify(x).includes(tx))); if (S.diagramType !== 'gantt') { centerOnRect(n); S.sel = []; render(); } const g = [...document.querySelectorAll('[data-nid="' + n.id + '"]')].filter(g => g.getBoundingClientRect().width).pop(), r = ([...g.querySelectorAll('text')].find(t => t.textContent.includes(tx)) || g).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, tx); await sleep(300);
     const n0 = (await st(p)).n;
