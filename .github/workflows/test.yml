@@ -1,0 +1,44 @@
+# プルリクエストごとに、アプリと MCP サーバーの試験を実行する（v9.2.5 で追加）。
+#   手元の全体の試験の代わりに使う。合格してからマージする。
+#   Windows で実行する（試験は、パソコンに入っている Chrome を使う。文字の幅の試験は日本語のフォントが要る）。
+# 部品（actions）は、あとから中身を差し替えられないよう、版の名前でなく番号（コミット）で指定する。
+name: 試験
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  # GitHub のパソコンには使用中の画面が無いので、表示しないデスクトップへの切り替えは行わない
+  MDM_HIDDEN_DESKTOP: '1'
+  PUPPETEER_SKIP_DOWNLOAD: '1'
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - name: 日本語のフォントと時刻を合わせる
+        shell: pwsh
+        run: |
+          try { Add-WindowsCapability -Online -Name 'Language.Fonts.Jpan~~~und-JPAN~0.0.1.0' -ErrorAction Stop | Out-Null } catch { Write-Host "フォントを追加できませんでした: $_" }
+          tzutil /s "Tokyo Standard Time"
+      - run: npm ci
+      - name: 配布の形を作る
+        run: node 配布/作成ツール/build.js
+      - name: 画面の試験
+        run: node MCPサーバー/test/uitest.js
+      - name: MCP サーバーの試験
+        if: ${{ !cancelled() }}
+        run: node MCPサーバー/test/selftest.js
+      - name: 攻撃を防げるかの試験
+        if: ${{ !cancelled() }}
+        run: node MCPサーバー/test/sectest.js
+      - name: 配布の形の試験
+        if: ${{ !cancelled() }}
+        run: node MCPサーバー/test/disttest.js
