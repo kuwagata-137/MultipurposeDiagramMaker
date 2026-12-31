@@ -14,7 +14,9 @@ module.exports = function registerFlowGroups({ group, setup, node, link, idOf, c
   const plus = async (p, text, side) => {
     const r = await client(p, await idOf(p, text)), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
     const at = { bottom: [cx, r.bottom + 12], top: [cx, r.top - 12], right: [r.right + 12, cy], left: [r.left - 12, cy] }[side];
-    await p.mouse.move(cx, cy); await p.mouse.move(at[0], at[1], { steps: 4 }); await sleep(60); await p.mouse.click(at[0], at[1]); await sleep(80);
+    await p.mouse.move(cx, cy); await p.mouse.move(at[0], at[1], { steps: 4 }); await sleep(60);
+    const ic = await J(p, () => { const c = document.querySelector('#g-nodes .qc-icon[opacity="1"] circle'); if (!c) return null; const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }) || at;   // v9.2.5（監査 A-2）: 線が出ている辺では、○＋は線と重ならない位置にずれている
+    await p.mouse.move(ic[0], ic[1], { steps: 2 }); await sleep(40); await p.mouse.click(ic[0], ic[1]); await sleep(80);
   };
   const menu = p => J(p, () => !!document.querySelector('.flow-menu'));
   const tag = p => J(p, () => { const t = document.querySelector('.flow-tag'); return t ? t.textContent : ''; });

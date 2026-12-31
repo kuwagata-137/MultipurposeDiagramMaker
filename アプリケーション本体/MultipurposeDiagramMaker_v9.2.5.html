@@ -12359,9 +12359,34 @@ function addQuickConnectIcon(ng,n,role){
       gs[s].setAttribute('opacity',on?'1':'0');
       gs[s].setAttribute('pointer-events',on?'all':'none');
       if(!on)hideTip(tips[s]);
+      else if(!isTarget){   // v9.2.5（監査 A-2）: 表示する時に、線と重ならない位置へずらす（隠れている間の図の DOM は、これまでと同じ）
+        const q=qcClearOfLines(n,s,POS[s]), t=q?`translate(${q.cx-POS[s].cx},${q.cy-POS[s].cy})`:null;
+        [gs[s],tips[s]].forEach(el=>{ if(t) el.setAttribute('transform',t); else el.removeAttribute('transform'); });
+      }
     }
   };
   _qcHover.set(n.id,{n,showSide});   // v8.29: 表示の切替は qcHoverMove（svg の mousemove）が距離で決める
+}
+// v9.2.5（監査 A-2）: ○＋が、そのシェイプにつながる接続線の上に重なる時は、辺に沿って線と重ならない位置へずらす。
+//   既定の間隔（隙間 43px）で並んだ工程の間の線は、上の工程の下辺の○＋と下の工程の上辺の○＋に全部覆われ、線を押すと
+//   選択欄が開いていた。辺からの距離 12px（v8.21）と、表示の判定（v8.29 の qcHoverMove）は変えない。線の無い辺は辺の中央のまま。
+//   線の位置は _edgeSnapSegs（renderEdges が控えた最終形）。ずらすのは、カーソルが近づいて表示する時（showSide）。隠れている間は
+//   辺の中央のまま＝図の DOM は変わらない。ずらす量は、辺の中央に近い順に 2px 刻みで探し、同じ量なら右・下。辺の端までに空きが無ければ中央のまま。QC_LINE_CLEAR＝○の半径 9＋線の当たり判定の半分 6＋余裕 3。
+//   接続先を選んでいる間の○＋（role='target'）は、線を押す場面ではないので動かさない
+const QC_LINE_CLEAR=18;
+let _qcSegs=null, _qcSegsOf=null;   // シェイプの id → つながる線の区間（_edgeSnapSegs が作り直されたら作り直す）
+function qcSegsOf(id){
+  if(_qcSegsOf!==_edgeSnapSegs){ _qcSegs=new Map(); _qcSegsOf=_edgeSnapSegs; const live=new Set(S.edges.map(ed=>ed.id));
+    _edgeSnapSegs.forEach(s=>{ if(!live.has(s.id)) return; [s.from,s.to].forEach(k=>{ if(!_qcSegs.has(k)) _qcSegs.set(k,[]); _qcSegs.get(k).push(s); }); }); }
+  return _qcSegs.get(id)||[];
+}
+// 戻り値: ずらした後の中心 {cx,cy}。ずらさない時は null
+function qcClearOfLines(n,side,p){
+  const segs=qcSegsOf(n.id); if(!segs.length) return null;
+  const H=side==='top'||side==='bottom', max=(H?n.w:n.h)/2;
+  const free=(x,y)=>segs.every(s=>{ const u=s.v?y:x, w=s.v?x:y; return Math.hypot(w-s.c,Math.max(s.a-u,0,u-s.b))>=QC_LINE_CLEAR; });
+  for(let d=0;d<=max;d+=2) for(const k of d?[d,-d]:[0]){ const x=p.cx+(H?k:0), y=p.cy+(H?0:k); if(free(x,y)) return d?{cx:x,cy:y}:null; }
+  return null;
 }
 // v8.29: ○＋の登録簿（renderNodes のたびに作り直す）と、距離で表示を決めるホバー判定。
 //   QC_NEAR＝辺の外側どこまでを「近い」とみなすか（従来の透明ブリッジの奥行き 25px と同じ。アイコンの外縁は 12+9=21px）

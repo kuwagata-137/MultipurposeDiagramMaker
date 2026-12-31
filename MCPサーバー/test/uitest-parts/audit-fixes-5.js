@@ -144,7 +144,9 @@ module.exports = function registerAuditFixGroups5({ group, setup, node, link, ke
 
   // ── A-3: 次の工程があるシェイプの ○＋ ──
   group('監査の修正5: 分岐になる ○＋ の予告', async (p, ck) => {
-    const plus = async (p, text) => { const r = await J(p, t => flowClient(S.nodes.find(n => n.text === t)), text), cx = (r.left + r.right) / 2; await p.mouse.move(cx, (r.top + r.bottom) / 2); await p.mouse.move(cx, r.bottom + 12, { steps: 4 }); await sleep(60); await p.mouse.click(cx, r.bottom + 12); await sleep(100); };
+    const plus = async (p, text) => { const r = await J(p, t => flowClient(S.nodes.find(n => n.text === t)), text), cx = (r.left + r.right) / 2; await p.mouse.move(cx, (r.top + r.bottom) / 2); await p.mouse.move(cx, r.bottom + 12, { steps: 4 }); await sleep(60);
+      const ic = await J(p, () => { const c = document.querySelector('#g-nodes .qc-icon[opacity="1"] circle'); if (!c) return null; const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }) || [cx, r.bottom + 12];   // 監査 A-2: 線が出ている辺では、○＋は線と重ならない位置にずれている
+      await p.mouse.move(ic[0], ic[1], { steps: 2 }); await sleep(40); await p.mouse.click(ic[0], ic[1]); await sleep(100); };
     const pv = p => J(p, () => [...document.querySelectorAll('.flow-pv text')].map(t => t.textContent).join('/'));
     await setup(p, 'swimlane', FLOW); await plus(p, '申請'); let h = await hintText(p);
     ck('次の工程があるシェイプの ○＋ は、予告に「分岐として追加」と出す', (await pv(p)).includes('分岐として追加'), await pv(p));
@@ -265,5 +267,29 @@ module.exports = function registerAuditFixGroups5({ group, setup, node, link, ke
     await load(p, { '台帳のシステム化': '2027-03-31', '棚卸を年4回に変更': '2027-04-30', '電子決裁の導入': '2027-02-26' }); await sleep(200); d = await dlg(p);
     ck('全部の対策に期限がある時は、出さない', d[0] === '' && /対策 3 件/.test(d[1]) && !/期限なし/.test(d[1]), d);
     await J(p, () => [...document.querySelectorAll('.dlg-foot button')].find(b => b.textContent === 'キャンセル').click());
+  });
+  // ── A-2: 既定の間隔で並んだ工程の間の線 ──
+  group('監査の修正5: 線の上に重ならない ○＋', async (p, ck) => {
+    const NEAR = [node('a', 'rect', '受付', 60, 120), node('b', 'rect', '確認', 60, 200), link('a', 'b')];   // 既定の間隔（80px ごと。隙間 43px）
+    const icon = p => J(p, () => { const c = document.querySelector('#g-nodes .qc-icon[opacity="1"] circle'); if (!c) return null; const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    const lineMid = p => J(p, () => { const m = polyAt(_edgeRouteCache[S.edges[0].id].wps, .5), r = document.getElementById('diagram-svg').getBoundingClientRect(); return [r.left + m[0] * zoomLevel, r.top + m[1] * zoomLevel]; });
+    for (const [type, o, name] of [['swimlane', 'vertical', 'スイムレーン図・縦'], ['swimlane', 'horizontal', 'スイムレーン図・横'], ['flowchart', 'vertical', 'フローチャート・縦']]) {
+      await setup(p, type, NEAR); await J(p, o => { if (S.orientation !== o) toggleOrientation(); S.sel = []; render(); }, o); await sleep(120);
+      const gap = await J(p, () => { const [a, b] = S.nodes; return isV() ? b.y - (a.y + a.h) : b.x - (a.x + a.w); });
+      const m = await lineMid(p); await p.mouse.move(m[0] + 90, m[1] + 90); await p.mouse.move(m[0], m[1], { steps: 6 }); await sleep(80); await p.mouse.click(m[0], m[1]); await sleep(300);
+      ck(name + ': 既定の間隔で並んだ工程の間の線の中央を押すと、線が選択される', gap < 60 && await J(p, () => S.sel.length === 1 && S.sel[0] === S.edges[0].id && !document.querySelector('.flow-menu')), [gap, await J(p, () => [S.sel, !!document.querySelector('.flow-menu')])]);
+      await key(p, 'Escape'); await J(p, () => { S.sel = []; render(); }); await sleep(60);
+      // 線が出ている辺の ○＋ は、線の横にずれて出る。押すと選択欄が開く
+      const r = await J(p, () => flowClient(S.nodes[0])), V = o === 'vertical', cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, e0 = V ? [cx, r.bottom + 12] : [r.right + 12, cy];
+      await p.mouse.move(cx, cy); await p.mouse.move(e0[0], e0[1], { steps: 4 }); await sleep(80); const ic = await icon(p);
+      ck(name + ': 線が出ている辺の ○＋ は、辺からの距離を変えずに、線と重ならない位置に出る', !!ic && Math.abs((V ? ic[1] : ic[0]) - (V ? e0[1] : e0[0])) < 1.5 && Math.abs((V ? ic[0] : ic[1]) - (V ? e0[0] : e0[1])) >= 17, [ic, e0]);
+      if (ic) { await p.mouse.move(ic[0], ic[1], { steps: 3 }); await sleep(60); await p.mouse.click(ic[0], ic[1]); await sleep(150); }
+      ck(name + ': その ○＋ を押すと、選択欄（フローチャートとスイムレーン図は「次の工程」）が開く', await J(p, () => !!document.querySelector('.flow-menu')));
+      await key(p, 'Escape'); await J(p, () => { S.sel = []; render(); }); await sleep(60);
+      // 線の無い辺は、辺の中央のまま
+      const e1 = V ? [r.right + 12, cy] : [cx, r.bottom + 12]; await p.mouse.move(cx, cy); await p.mouse.move(e1[0], e1[1], { steps: 4 }); await sleep(80); const ic1 = await icon(p);
+      ck(name + ': 線の無い辺の ○＋ は、辺の中央のまま', !!ic1 && Math.abs(ic1[0] - e1[0]) < 1.5 && Math.abs(ic1[1] - e1[1]) < 1.5, [ic1, e1]);
+      await p.mouse.move(5, 5);
+    }
   });
 };
