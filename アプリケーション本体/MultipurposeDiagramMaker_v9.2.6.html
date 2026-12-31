@@ -263,7 +263,7 @@ Python の例（ほかの言語でも同じ手順です）:
 
 ===== AI作図の手引き ここまで ===== -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MultipurposeDiagramMaker v9.2.5</title>
+<title>MultipurposeDiagramMaker v9.2.6</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI','Helvetica Neue',sans-serif;background:#e2e8f0;display:flex;flex-direction:column;height:100vh;overflow:hidden;user-select:none}
@@ -1696,7 +1696,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <div class="gset-body"><button type="button" class="sbtn" id="btn-ai-link" onclick="toggleAiLink()" title="AI（Claude などの MCP クライアント）がこの図を編集できるようにします。押している間だけ、このパソコンの中（127.0.0.1）の MCP サーバーへつなぎます"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>AI連携<span class="ai-state"></span></button></div>
       </div>
       <div class="gset-body" id="grp-install"><button type="button" class="sbtn" id="btn-install" style="display:none" title="自分の窓とアイコンを持つアプリとして、このパソコンに入れます"></button></div>
-      <div class="pnote" id="app-title-text">MultipurposeDiagramMaker v9.2.5</div>
+      <div class="pnote" id="app-title-text">MultipurposeDiagramMaker v9.2.6</div>
     </div>
     <div class="npane" data-pane="shape">
       <div id="palette"></div>
@@ -2413,7 +2413,7 @@ const LC=[
 const VIRTUAL_LANE={id:'__virtual__',name:'',bg:'#f8fafc',hd:'#e2e8f0',w:800};
 // v8.14: このアプリの版番号。保存データに入れておき、読み込んだファイルが古い版で
 //   作られたものかを判断する（古ければ接続線の経路を今の仕組みで引き直す）。
-const APP_VER='9.2.5';
+const APP_VER='9.2.6';
 
 // v8.18: 点線スタイル。省略可能な工程（条件により実施しない処理）を点線の枠・線で表す業務フロー記法のため、
 //   ノード n.dashed / エッジ ed.dashed（true のみ保持・実線はキー削除＝fontSize と同じ流儀）。
@@ -4129,6 +4129,7 @@ function init(){
     if(st.finishOnOpen===true){ finishAiDraftOnOpen(); snapAsFirst(); }   // v8.33追補: 並べる前の図へは Ctrl+Z で戻らない
     mindCenterRoot();
     markSaved();   // v8.11追補: 開いた直後＝ファイルの内容と一致
+    { const el=document.getElementById('swimlane-state'), m=el&&el.textContent.match(/^\s*window\.__SWIMLANE_STATE__\s*=\s*([\s\S]*?);?\s*$/); saveKnown=m?m[1]:null; }   // v9.2.6: 開いた時の図のデータ（上書き保存の前に、ファイルの今の中身と比べる）
     askBindSaveTarget();   // v8.11追補: 上書き保存の対象を開いた直後に決める（記憶した保存先の確認）
     hint('シェイプをパレットからドラッグ、またはクリックしてキャンバスに配置');
     return;
@@ -15620,7 +15621,7 @@ function openSvgEditor(x,y,w,h,initVal,onCommit,placeholder,opts){
   // v8.29: 文字サイズの数値欄へフォーカスが移る blur では確定しない（編集中の欄に文字サイズを効かせるため。Enter で編集欄へ戻る／
   //   数値欄から他へ移ったら fontSizeInputBlur が fo._commit で確定する）。外から閉じる用に fo._commit・開き直し用に fo._detach を持たせる
   //   （blur() はフォーカスが無いと何も起きないので、closeSvgEditor は _commit を呼ぶ）
-  inp.addEventListener('blur',ev=>{ if(ev.relatedTarget&&ev.relatedTarget.id==='font-size-input'||fo._keepOpen&&!document.hasFocus()) return; commit(); });   // 保存画面などでウィンドウから外れた時は閉じない
+  inp.addEventListener('blur',ev=>{ if(ev.relatedTarget&&ev.relatedTarget.id==='font-size-input'||fo._keepOpen&&(!document.hasFocus()||ev.relatedTarget&&ev.relatedTarget.closest('#save-changed-modal'))) return; commit(); });   // v9.2.6: 編集中の Ctrl+S で「ほかで変更されています」の窓が出た時も閉じない   // 保存画面などでウィンドウから外れた時は閉じない
   fo._commit=commit;
   fo._write=()=>{ if(done) return; _snapMute++; try{ onCommit(inp.value); } finally{ _snapMute--; } fo._wrote=true; const b=fo._back, n=b&&S.nodes.find(q=>q.id===b.id); if(n) b.v=_bkv(n); };   // 保存の時＝閉じずに今の文字を図に入れる（履歴は閉じた時に 1 件）
   fo._detach=()=>{ done=true; fo.remove(); };
@@ -16200,6 +16201,43 @@ async function fhIsSameDoc(h){
   }catch(e){ return false; }
 }
 async function fhWrite(h,html){ const w=await h.createWritable(); await w.write(new Blob([html],{type:'text/html;charset=utf-8'})); await w.close(); }
+// ── v9.2.6: 上書き保存で書く直前に、保存先のファイルがほかで変更されていないかを確かめる（監査 D-1・D-2）──
+//   2 つのタブで同じファイルを開いた時と、写しを開いて原本へ上書きする時に、先に保存された変更を通知なしに消していた。
+//   比べるのは、ファイルの中の図のデータ（swimlane-state の中身の文字列）だけ。ファイル全体や更新日時では比べない
+//   （同期のソフトが中身を変えずに書き直した時に、窓を出さない）。
+//   saveKnown＝このページが知っている、保存先のファイルの図のデータ。ファイルを開いた時（保存ファイルを直接開く・インポート）と、
+//   ファイルへ書いた時に入れる。図を別の図に置き換えた時（importStateBody・docDetach）は null に戻す。null＝基準なし＝確かめない。
+//   読めない・図のデータが無い・基準が無い時は、これまでどおり保存する（保存を止めない）。開いた直後の窓と、保存画面を出す条件は変えていない
+let saveKnown=null;
+const SAVE_DATA_KEY='window.__SWIMLANE_STATE__=';
+function saveDataOf(html){
+  try{
+    const el=new DOMParser().parseFromString(html,'text/html').getElementById('swimlane-state');
+    const m=el&&el.textContent.match(/^\s*window\.__SWIMLANE_STATE__\s*=\s*([\s\S]*?);?\s*$/);
+    if(m) return m[1];
+    if(el) return null;
+  }catch(_){}
+  const i=html.indexOf(SAVE_DATA_KEY); if(i<0) return null;
+  const rest=html.slice(i+SAVE_DATA_KEY.length), end=rest.indexOf(';</scr'+'ipt>');
+  return end<0||rest[0]!=='{'?null:rest.slice(0,end);   // 図のデータ（{ で始まる）でない所に当たった時は、取り出せなかった扱い
+}
+// read＝保存先のファイルの今の中身を読む処理。戻り値: 'go'＝書く／'as'＝名前をつけて保存へ／''＝取りやめ
+//   窓のボタンは、肯定を左・取りやめを右。開いた時のフォーカスは［キャンセル］（Enter で上書きしない）。Esc は［キャンセル］と同じ
+async function saveAskChanged(read,name){
+  if(saveKnown==null) return 'go';
+  let now=null;
+  try{ const t=await read(); if(typeof t!=='string'||t.includes(SAVE_DATA_KEY+saveKnown+';</scr'+'ipt>')) return 'go'; now=saveDataOf(t); }catch(_){ return 'go'; }
+  if(now==null||now===saveKnown) return 'go';
+  if(uiEl('save-changed-modal')) return '';
+  return new Promise(ok=>{ let a='';
+    const d=dlgOpen({id:'save-changed',title:'このファイルは、ほかで変更されています',w:500,focus:2,
+      body:dom('div',{},dom('div',{style:'font-weight:600;word-break:break-all'},name||''),
+        dom('div',{style:'margin-top:8px'},'このファイルを開いた後（または前回の保存の後）に、別のウィンドウやほかの人が、このファイルを保存しています。'),
+        dom('div',{style:'margin-top:8px'},'上書きすると、その変更は消えます。')),
+      buttons:[{label:'上書きする',run:()=>{ a='go'; }},{label:'名前をつけて保存',run:()=>{ a='as'; }},{label:'キャンセル'}],onClose:()=>ok(a)});
+    d.box.parentElement.style.zIndex=4300;   // 「保存していない変更があります」の窓（4100）から保存した時も、手前に出す
+  });
+}
 // v8.11追補: 保存の失敗理由を日本語にする。DOMException の name はブラウザ共通なので name で引く。
 //   知らない name のときは元のメッセージに name を添えて出す（黙って握り潰さない）。
 const SAVE_ERR_JA={
@@ -16355,7 +16393,7 @@ async function saveAsPick(){
   try{
     r=saveTake(name,true);                            // 別ファイルとして保存＝新しいID（複製元を上書きしないため）
     await fhWrite(h,r.html);
-    if(r.same()){ fileHandle=h; fileHandleTried=true; setTabTitleFromFilename(h.name); }
+    if(r.same()){ fileHandle=h; fileHandleTried=true; saveKnown=r.data; setTabTitleFromFilename(h.name); }
     await fhSave(r.docId,h);
     r.done('名前をつけて保存');
     toast('保存しました');
@@ -16383,11 +16421,16 @@ async function overwriteSave(){
     hint('記憶していた保存先が見つからない（または別のファイルになっている）ため、保存先を指定してください'); h=null;
   }
   if(!h) return saveAsWithPicker();
+  // v9.2.6: 書く直前に、ほかで変更されていないかを確かめる（確かめている間に図が別の図に替わった時は、書かない）
+  { const gen=clipDocGen, a=await saveAskChanged(async()=>(await h.getFile()).text(),h.name);
+    if(gen!==clipDocGen) return;
+    if(a==='as') return saveAsWithPicker();
+    if(!a){ hint('保存を中止しました（変更は保存されていません）'); return; } }
   let r=null;
   try{
     r=saveTake(curSaveName());
     await fhWrite(h,r.html);
-    if(r.same()){ fileHandle=h; setTabTitleFromFilename(h.name); }
+    if(r.same()){ fileHandle=h; saveKnown=r.data; setTabTitleFromFilename(h.name); }
     await fhSave(r.docId,h);
     r.done('上書き保存');
     toast('上書き保存しました');
@@ -16451,7 +16494,7 @@ function buildSaveHtml(name){
     });
   } finally { if(_clUnmask) _clUnmask(); if(_aiUnmask) _aiUnmask(); }
   html=html.replace(/\s+data-state="[^"]*"/g,'');
-  return {safe,html};
+  return {safe,html,data:stateJson};   // v9.2.6: data＝書いた図のデータ（次の上書き保存で、ファイルの中身と比べる）
 }
 // v8.09: 従来どおりダウンロードで保存（上書き保存が使えないブラウザ・失敗時のフォールバック）
 function saveHtmlCore(name){
@@ -18193,7 +18236,8 @@ function sanShapes(st){
 function importStateFromHtml(html,asked){
   const st=extractSavedState(html);
   if(!st||!Array.isArray(st.nodes)) throw new Error('編集データが見つかりません');
-  return importState(st,asked);
+  const ok=importState(st,asked); if(ok) saveKnown=saveDataOf(html);   // v9.2.6: 読み込んだファイルの図のデータを、上書き保存の前の確認の基準にする
+  return ok;
 }
 // v9.0.0: 状態（JSON）からの置き換えを切り出し（AI の doc.load と共用）。opt.noMarkSaved＝保存済みにしない（ファイル以外から来た内容）
 function importState(st,asked,opt){
@@ -18221,6 +18265,7 @@ function importStateBody(st,opt){
   S.edges=Array.isArray(st.edges)?st.edges:[];
   if(st.uid!=null)S.uid=st.uid;
   S.docId=st.docId||null;   // v8.09: 取り込んだファイル側のIDへ切り替え
+  saveKnown=null;           // v9.2.6: 前の図の基準を残さない（ファイルから読んだ時は、importStateFromHtml が入れ直す）
   exitPasteMode(); clipDocGen=++clipDocMax;   // v8.31追補⑬: 貼り付けモードを残さない・以後のコピー元は「別の文書」
   S.gantt=Object.assign(defaultGantt(),st.gantt||{});
   S.mindReserve=Array.isArray(st.mindReserve)?st.mindReserve:[];   // v8.11追補: 旧ファイルには無いキー
@@ -21023,7 +21068,7 @@ mdmDef('doc.importHtml',{title:'保存ファイルを読み込む',description:'
   run:a=>{
     mdmGuardReplace(a,'読み込み');
     if(!importStateFromHtml(a.html,true)) throw mdmErr('読み込めませんでした');
-    fileHandle=null; fileHandleTried=true; host.path='';
+    fileHandle=null; fileHandleTried=true; host.path=''; saveKnown=null;
     return {diagramType:S.diagramType,name:exportDiagramName(),counts:{lanes:S.lanes.length,nodes:S.nodes.length,edges:S.edges.length}};
   }});
 mdmDef('doc.saveHtml',{title:'保存する HTML を作る',description:'今の図を入れた、そのまま開ける HTML（アプリごと 1 ファイル）を返します。ファイルへ書くのは MCP サーバーの mdm_save。markSaved:true で「保存済み」にします。',
@@ -21612,14 +21657,16 @@ function clDocText(short){
 }
 
 // ── 実行・取り消し ──
-function clSnap(){ return {st:JSON.stringify(Object.assign(docState(),{appVer:APP_VER,docId:S.docId||null})),fp:docFingerprint(),hist:S.hist.slice(),hi:S.hi,gen:clipDocGen,fresh:keepNow.fresh===clipDocGen,file:{h:fileHandle,tried:fileHandleTried,path:host.path,title:document.title}}; }
+function clSnap(){ return {st:JSON.stringify(Object.assign(docState(),{appVer:APP_VER,docId:S.docId||null})),fp:docFingerprint(),hist:S.hist.slice(),hi:S.hi,gen:clipDocGen,fresh:keepNow.fresh===clipDocGen,file:{h:fileHandle,tried:fileHandleTried,path:host.path,title:document.title,known:saveKnown}}; }
 // 控えた図に戻す。keepHist＝履歴ごと戻す（指示の途中で失敗したとき＝無かったことにする）。そうでなければ 1 件積む（Ctrl+Z でも行き来できる）
 function clRestore(sn,keepHist){
   if(svgEditorActive()) closeSvgEditor();
   const uidMax=S.uid, type=S.diagramType, set0=setGet();
   if(sn.gen!==clipDocGen){ fileHandle=sn.file.h; fileHandleTried=sn.file.tried; host.path=sn.file.path; document.title=sn.file.title; }   // v9.2.2: 別の図から戻す時は、上書き先も戻す
+  const known=sn.gen!==clipDocGen?sn.file.known:saveKnown;   // v9.2.6: 上書き保存の前の確認の基準も、上書き先と一緒に戻す（同じ図に戻す時は、今の基準のまま）
   _snapMute++;
   try{ importState(JSON.parse(sn.st),true,{noMarkSaved:true}); } finally{ _snapMute--; _snapMuteFirst=false; }
+  saveKnown=known;
   S.uid=Math.max(S.uid,uidMax);
   clipDocGen=sn.gen; if(sn.fresh) keepNow.fresh=sn.gen;   // v9.2.0: 別の図を開いたのではなく、同じ図に戻す（自動バックアップの一覧を続ける）
   if(keepHist){ S.hist=sn.hist.slice(); S.hi=sn.hi; } else if(type!==S.diagramType) snapAsFirst(); else snapWith(set0);
@@ -24735,7 +24782,7 @@ function startRelease(){
 }
 // v9.2.2: 新しい図を、開いていたファイルから切り離す（上書き保存で、元のファイルを別の図に置き換えないため）。name0＝変更前の名称。新しい図の名称がすでに入っている時は残す
 function docDetach(name0){
-  S.docId=null; fileHandle=null; fileHandleTried=true; host.path='';
+  S.docId=null; fileHandle=null; fileHandleTried=true; host.path=''; saveKnown=null;
   if(name0!==undefined&&S_diagramName!==name0) return;
   S_diagramName=''; uiEl('diagram-name').value=''; document.title=uiEl('app-title-text').textContent;
 }
@@ -24890,7 +24937,7 @@ function mindPlanBuild(name,plan){   // 今の図を、工程表に置き換え�
     const t={id:uid(),type:'gantt_task',text:p.r.name,startDate:p.start,endDate:p.end,row:i,progress:0,phaseId:ph.get(p.r.issue)}; if(p.r.who) t.assignee=p.r.who; S.nodes.push(t);
   });
   ganttSyncAllTaskColors(); Object.assign(S.gantt,{startDate:from,endDate:to}); S.gantt.header.collapsed=true;
-  S.docId=null; fileHandle=null; fileHandleTried=true; host.path=''; S_diagramName=name; uiEl('diagram-name').value=name; setTabTitleFromFilename(name);
+  S.docId=null; fileHandle=null; fileHandleTried=true; host.path=''; saveKnown=null; S_diagramName=name; uiEl('diagram-name').value=name; setTabTitleFromFilename(name);
   ganttSetScale(days<=35?'day':days<=210?'week':'month');   // 目盛りの日付が重ならない範囲で、細かい方にする
   render(); ganttFit(); snapAsFirst();   // ganttFit は、全期間が見える列幅にし、表示位置を先頭に戻す
 }
@@ -25968,7 +26015,13 @@ async function hostSaveDoc(as){
         p=await hostPick({mode:'save',name:name.replace(/[\\/:*?"<>|]/g,'_')+'.html',title:'図を保存する場所を選択',yes:'保存'});
         if(!p){ hint('保存を中止しました（変更は保存されていません）'); return; }
       }
-      r=saveTake(name,asked); await fs.writeFile(p,r.html,'utf8'); if(r.same()) host.path=p; r.done(asked?'名前をつけて保存':'上書き保存',p);
+      if(!asked){   // v9.2.6: 上書き保存は、書く直前に、ほかで変更されていないかを確かめる
+        const gen=clipDocGen, a=await saveAskChanged(()=>fs.readFile(p,'utf8'),p);
+        if(gen!==clipDocGen) return;
+        if(a==='as') return hostSaveDoc(true);
+        if(!a){ hint('保存を中止しました（変更は保存されていません）'); return; }
+      }
+      r=saveTake(name,asked); await fs.writeFile(p,r.html,'utf8'); if(r.same()){ host.path=p; saveKnown=r.data; } r.done(asked?'名前をつけて保存':'上書き保存',p);
       toast(asked?'保存しました':'上書き保存しました','',asked?p:''); hint((asked?'保存しました: ':'上書き保存しました: ')+p+(asked?'（以後は Ctrl+S でこのファイルに上書きします）':'')); return;
     }
     r=saveTake(name); const nm=await hostDownloadOnly(new Blob([r.html],{type:'text/html;charset=utf-8'}),r.safe+'.html');
