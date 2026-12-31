@@ -76,6 +76,13 @@ function fakeClaude(mode, perm) {
     check('選んだ場所に保存・保存済みになる', await w.evaluate(q => /swimlane-state/.test(window.__fs[q]) && host.path === q && !isDirty(), F1));
     await w.evaluate(() => { S.nodes[0].text = '二回目'; render(); snap(); overwriteSave(); }); await sleep(200);
     check('上書き保存は選択画面を開かない', await w.evaluate(q => window.__ps.length === 1 && !!window.__fs[q] && window.__fs[q].includes('二回目'), F1));
+    // v9.2.6: 上書き保存で書く直前に、ファイルがほかで変更されていないかを確かめる
+    await w.evaluate(q => { window.__fs[q] = window.__fs[q].split('二回目').join('ほかの人の変更'); S.nodes[0].text = '二回目の続き'; render(); snap(); overwriteSave(); }, F1); await sleep(300);
+    check('ほかで変更されたファイルへの上書き保存は、窓を出して書かない', await w.evaluate(q => !!document.getElementById('save-changed-modal') && document.activeElement.textContent === 'キャンセル' && window.__fs[q].includes('ほかの人の変更') && !window.__fs[q].includes('二回目の続き') && window.__ps.length === 1, F1));
+    await btn(w, '#save-changed-modal button', 'キャンセル'); await sleep(150);
+    check('［キャンセル］で書かず、未保存のまま', await w.evaluate(q => !document.getElementById('save-changed-modal') && isDirty() && !window.__fs[q].includes('二回目の続き'), F1));
+    await w.evaluate(() => { overwriteSave(); }); await sleep(300); await btn(w, '#save-changed-modal button', '上書きする'); await sleep(250);
+    check('［上書きする］で書き、次の上書き保存では窓を出さない', await w.evaluate(q => window.__fs[q].includes('二回目の続き') && !isDirty(), F1) && await w.evaluate(async () => { S.nodes[0].text = '二回目の続き2'; render(); snap(); await overwriteSave(); return !document.getElementById('save-changed-modal') && !isDirty(); }));
     await w.evaluate(() => { S.nodes[0].text = '三回目'; render(); snap(); }); await pick('CANCEL', 'saveAsWithPicker');
     check('選択画面のキャンセル＝保存しない・ほかの画面も出さない', await w.evaluate(q => isDirty() && !!window.__fs[q] && !window.__fs[q].includes('三回目') && !document.getElementById('fs-modal') && /中止/.test(document.getElementById('hint').textContent), F1));
     await w.evaluate(() => { overwriteSave(); }); await sleep(200); await w.evaluate(() => doSelectDiagramType('flowchart'));
