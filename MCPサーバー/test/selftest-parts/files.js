@@ -75,6 +75,23 @@ async function checkSaveOpen({ check, call, J, tmp: TMP }, sess) {
   check('開き直すと同じ中身', pick(before) === pick(after), [pick(before).slice(0, 200), pick(after).slice(0, 200)]);
   const sv2 = J(await call('mdm_save', { session: op.session }));
   check('path を省くと開いたファイルへ上書き', sv2.path === save.path, sv2);
+  // v9.2.5（監査 D-4）: 開いた文書を別の図に置き換えた後は、path を省いた保存で、開いたファイルを書き換えない
+  const orig = fs.readFileSync(save.path, 'utf8'), same = () => fs.readFileSync(save.path, 'utf8') === orig;
+  const refused = (r, name) => check(name, r.isError && /path）を指定してください/.test(r.content[0].text) && same(), r.content[0].text.slice(0, 200));
+  await call('mdm_new', { session: op.session, type: 'flowchart', name: '別の図', force: true });
+  refused(await call('mdm_save', { session: op.session }), 'mdm_new で置き換えた後は、path を省いた保存を断り、開いたファイルは変わらない');
+  const listed = J(await call('mdm_sessions', {})).documents.find(x => x.session === op.session);
+  check('文書の一覧からも、開いたファイルの場所が消える', listed && !listed.filePath, listed);
+  for (const [command, args] of [['doc.new', { type: 'er', force: true }], ['import.text', { format: 'mermaid-flowchart', text: 'flowchart TD\nA[受付]-->B[登録]', force: true }], ['doc.load', { state: { diagramType: 'flowchart', lanes: [], nodes: [], edges: [] }, force: true }]]) {
+    const o2 = J(await call('mdm_open', { path: save.path, session: op.session, force: true }));
+    check('同じ文書で開き直すと、また上書き先になる（' + command + ' の前）', o2.path === save.path && J(await call('mdm_save', { session: op.session })).path === save.path);
+    const before2 = fs.readFileSync(save.path, 'utf8'), rr = await call('mdm_run', { session: op.session, command, args });
+    const sv = await call('mdm_save', { session: op.session });
+    check('mdm_run の ' + command + ' で置き換えた後も、path を省いた保存を断る', !rr.isError && sv.isError && /path）を指定してください/.test(sv.content[0].text) && fs.readFileSync(save.path, 'utf8') === before2, [rr.content[0].text.slice(0, 120), sv.content[0].text.slice(0, 120)]);
+  }
+  const other = J(await call('mdm_save', { session: op.session, path: path.join(TMP, 'replaced_saved') }));
+  check('別の名前で保存すると、以後はそのファイルへ上書きする', other.path && other.path !== save.path && J(await call('mdm_save', { session: op.session })).path === other.path, other);
+  const keep = J(await call('mdm_run', { session: op.session, command: 'layout.auto', args: {} })); check('図を置き換えない命令の後は、上書き先を忘れない', keep && J(await call('mdm_save', { session: op.session })).path === other.path);
 }
 
 async function checkText({ check, call, J, run }, sess) {

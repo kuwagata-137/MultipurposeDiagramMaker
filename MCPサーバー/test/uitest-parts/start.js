@@ -64,7 +64,7 @@ module.exports = function registerStartGroups({ group, setup, node, link, key, c
   group('開始画面: 最近使用した図', async (p, ck) => {
     await clear(p); await keep(p, 'swimlane', '購入申請', FLOW, 0); await keep(p, 'flowchart', '受付', FLOW, 1); await keep(p, 'orgchart', '組織', [node('a', 'org_node', '社長', 60, 60)], 2.2); await keep(p, 'mindmap', '', [{ op: 'node.add', type: 'mind_topic', text: '課題' }], 5); await keep(p, 'er', '古い図', [node('a', 'entity', '商品', 60, 60)], 9);
     await J(p, () => location.reload()); await p.waitForFunction(() => window.MDM && document.querySelector('.nm-docs button')); const l = await cards(p);
-    ck('新しい順に 4 件を表示する', l.length === 4 && l[0].startsWith('購入申請／スイムレーン図・今日 ') && l[1].startsWith('受付／フローチャート・昨日 ') && /^組織／樹状図・\d+月\d+日$/.test(l[2]) && /^名称未入力／マインドマップ・/.test(l[3]), l);
+    ck('新しい順に 4 件を表示する', l.length === 4 && l[0].startsWith('購入申請／スイムレーン図・今日 ') && l[1].startsWith('受付／フローチャート・昨日 ') && /^組織／樹状図・(\d+年)?\d+月\d+日$/.test(l[2])   /* 年が今年と違う日（年の初めに実行した時）は、年も表示する */ && /^名称未入力／マインドマップ・/.test(l[3]), l);
     ck('縮小画像を表示し、先頭を強調する', await J(p, () => [...document.querySelectorAll('.nm-docs img')].every(i => i.complete && i.naturalWidth === 480) && document.querySelectorAll('.nm-docs .first').length === 1));
     const id = await J(p, () => keepTx('readonly', s => keepAsk(s('docs').getAll())).then(d => d.find(x => x.name === '受付').id)); await p.click('.nm-docs button:nth-child(2)'); await gone(p); await settle(p); const a = await now(p);
     ck('ファイルが不明の時は、保管した図を開く', a.type === 'flowchart' && a.name === '受付' && a.n === 2 && a.hi === 0 && a.title === '受付', a); ck('保管した日時と、保存先の指定が必要なことを知らせる', /\d+月\d+日 \d+:\d\d に保管した図を開きました/.test(a.hint) && a.dirty && !a.file, a.hint);

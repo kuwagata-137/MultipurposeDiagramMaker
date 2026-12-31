@@ -17,7 +17,8 @@ const puppeteer = require('puppeteer');
 
 const NAV_TIMEOUT = 90000;   // 負荷が高いとアプリの表示に 30 秒（puppeteer の既定）以上かかることがある
 const READY_TIMEOUT = 8000;   // 小さなページの表示を待つ時間（ふだんは 1〜5 秒で表示される）
-const ARGS = ['--proxy-server=direct://', '--proxy-bypass-list=*', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE localhost'];
+// --lang=ja: 日付の欄の入力の順序（年/月/日）を、パソコンの表示の言語に関係なく同じにする（GitHub のパソコンは英語）
+const ARGS = ['--lang=ja', '--proxy-server=direct://', '--proxy-bypass-list=*', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE localhost'];
 
 // ページを表示できる状態のブラウザを返す。launch は起動する関数、tmp は確かめるための小さなページを置くフォルダ
 async function launchReady(launch, tmp, note) {

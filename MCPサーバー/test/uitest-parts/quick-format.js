@@ -22,7 +22,8 @@ module.exports = function registerQuickFormatGroups({ group, setup, node, link, 
         [node('a', 'terminal', '開始', ...at(160, 110)), node('b', 'rect', '受付', ...at(260, 110)), node('c', 'rect', '登録', ...at(360, 110)), link('a', 'b'), link('b', 'c')]);
       ck(name + ': 選択していない時は出さない', await bar(p) === null);
       await pick(p, '受付'); let q = await bar(p); const r = await client(p, '受付');
-      ck(name + ': 選択すると、すぐ上に全部のボタンを表示する', !!q && q.keys === FULL && Math.abs(r.top - q.bottom - 9) <= 1, [q, r]);
+      // v9.2.5（監査 A-4）: つながる線の上を避ける。縦の図は上下に線があるので右横、横の図は左右に線があるのですぐ上
+      ck(name + ': 選択すると、線に重ならない位置（縦の図は右横、横の図はすぐ上）に全部のボタンを表示する', !!q && q.keys === FULL && Math.abs(v ? q.left - r.right - 9 : r.top - q.bottom - 9) <= 1, [q, r]);
       let h = (await st(p)).hi; await press(p, 'fill'); ck(name + ': 塗りつぶしの色の一覧が開く', await menuOpen(p));
       await press(p, 'fill'); ck(name + ': 同じボタンをもう一度押すと、色の一覧が閉じる', !await menuOpen(p));
       await press(p, 'fill'); await J(p, () => document.querySelectorAll('#lane-choice .oc-sw')[14].click()); await sleep(80);
@@ -44,7 +45,7 @@ module.exports = function registerQuickFormatGroups({ group, setup, node, link, 
   group('簡易書式の位置と表示条件', async (p, ck) => {
     await setup(p, 'swimlane', [node('a', 'terminal', '開始', 110, 80), node('b', 'rect', '受付', 110, 300), node('c', 'rect', '登録', 330, 300), node('z', 'rect', '最後', 110, 2000), link('a', 'b')]);
     const view = await J(p, () => { const r = document.getElementById('canvas-wrap').getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; });
-    await pick(p, '開始'); let q = await bar(p), r = await client(p, '開始'); ck('上に入らない時は、すぐ下に出す', !!q && Math.abs(q.top - r.bottom - 9) <= 1 && q.left >= view.left, [q, r]);
+    await pick(p, '開始'); let q = await bar(p), r = await client(p, '開始'); ck('上に入らず、下に線がある時は、右横に出す', !!q && Math.abs(q.left - r.right - 9) <= 1 && q.top >= view.top, [q, r]);   // v9.2.5（監査 A-4）: 下は、出ていく線に重なる
     await J(p, () => { document.getElementById('canvas-wrap').scrollTop = 400; }); await sleep(80); ck('画面の外へスクロールすると隠れる', await bar(p) === null);
     await J(p, () => { document.getElementById('canvas-wrap').scrollTop = 0; }); await sleep(80); ck('戻すと表示する', !!await bar(p));
     await pick(p, '受付'); r = await client(p, '受付'); const c = [(r.left + r.right) / 2, (r.top + r.bottom) / 2];

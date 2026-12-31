@@ -28,7 +28,11 @@ module.exports = function registerDialogKeyGroups({ group, setup, node, link, ke
   group('窓の表示中のキー操作: 重なった窓', async (p, ck) => {
     await setup(p, 'mindmap'); await J(p, async () => { await MDM.run('import.text', { format: 'outline-mindmap', force: true, text: '備品\n  在庫\n    台帳' }); S.nodes.find(n => n.text === '台帳').type = 'mind_action'; snap(); render(); mindTaskPlanOpen(); }); await sleep(200);
     await J(p, () => [...document.querySelectorAll('#mind-plan-modal .dlg-foot button')][0].click()); await sleep(200); ck('未保存の時は、確認の窓を手前に表示する', await open(p, 'save4-modal') && await open(p, 'mind-plan-modal'));
-    await J(p, () => document.activeElement.blur()); await key(p, 'Escape'); ck('Esc で、後ろの窓だけが閉じることはない', await open(p, 'mind-plan-modal'));
-    await J(p, () => document.getElementById('save4-cancel').click()); await sleep(100); await J(p, () => document.activeElement.blur()); await key(p, 'Escape'); ck('確認の窓を閉じた後の Esc で、残った窓を閉じる', !await open(p, 'save4-modal') && !await open(p, 'mind-plan-modal'));
+    // v9.2.5（監査 D-5）: 確認の窓は、Esc で［キャンセル］と同じに閉じる。後ろの窓は残る（従来は Esc で閉じなかった）
+    ck('確認の窓を開くと、フォーカスは［キャンセル］に入る', await J(p, () => document.activeElement && document.activeElement.id) === 'save4-cancel');
+    await key(p, 'Escape'); ck('Esc で、手前の確認の窓だけを閉じる（後ろの窓は残る）', !await open(p, 'save4-modal') && await open(p, 'mind-plan-modal'));
+    await J(p, () => [...document.querySelectorAll('#mind-plan-modal .dlg-foot button')][0].click()); await sleep(200); await J(p, () => document.activeElement.blur()); await key(p, 'Escape');
+    ck('フォーカスが窓の外にある時の Esc でも、手前の確認の窓だけを閉じる', !await open(p, 'save4-modal') && await open(p, 'mind-plan-modal'));
+    await J(p, () => document.activeElement.blur()); await key(p, 'Escape'); ck('確認の窓を閉じた後の Esc で、残った窓を閉じる', !await open(p, 'save4-modal') && !await open(p, 'mind-plan-modal'));
   });
 };

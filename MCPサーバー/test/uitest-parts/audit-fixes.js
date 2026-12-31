@@ -26,7 +26,9 @@ module.exports = function registerAuditFixGroups({ group, setup, node, link, cli
     for (const t of ['swimlane', 'flowchart']) {
       await setup(p, t, FLOW); const r = await mid(p, '#g-nodes [data-nid="' + await idOf(p, '承認') + '"]'); await p.mouse.move(r[0], r[1]); await sleep(60);
       const q = await J(p, () => { const n = S.nodes.find(x => x.text === '承認'), o = document.getElementById('diagram-svg').getBoundingClientRect(); return [o.left + (n.x + n.w / 2) * zoomLevel, o.top + (n.y + n.h + 12) * zoomLevel]; });
-      await p.mouse.move(q[0], q[1], { steps: 5 }); await sleep(80); await p.mouse.click(q[0], q[1], { count: 2, delay: 30 }); await sleep(300);
+      await p.mouse.move(q[0], q[1], { steps: 5 }); await sleep(80);
+      const ic = await J(p, () => { const c = document.querySelector('#g-nodes .qc-icon[opacity="1"] circle'); if (!c) return null; const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }) || q;   // v9.2.5（監査 A-2）: 線が出ている辺では、○＋は線と重ならない位置にずれている
+      await p.mouse.move(ic[0], ic[1], { steps: 2 }); await sleep(40); await p.mouse.click(ic[0], ic[1], { count: 2, delay: 30 }); await sleep(300);
       ck(t + ': ○＋のダブルクリックで、余計なシェイプを作らない', await J(p, () => S.nodes.length) === 2, await J(p, () => S.nodes.map(n => n.text))); await key(p, 'Escape');
       await J(p, () => { const w = document.getElementById('canvas-wrap'); w.scrollTo(0, 0); }); const c = await J(p, () => { const o = document.getElementById('diagram-svg').getBoundingClientRect(); return [o.left + 380 * zoomLevel, o.top + 400 * zoomLevel]; });
       await sleep(600); await p.mouse.click(c[0], c[1], { count: 2, delay: 30 }); await sleep(200); ck(t + ': 余白のダブルクリックでは、これまでどおり「プロセス」を作る', await J(p, () => S.nodes.length) === 3);

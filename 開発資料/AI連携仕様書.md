@@ -171,7 +171,7 @@ AI（Claude など）がアプリのすべての機能を使えるようにす�
 | `mdm_sessions` | 文書の一覧（画面なし `h1`… と開いている画面 `live:…`）・連携の状態・使える場所 |
 | `mdm_new` | 新しい図（session を省くと画面なしの新しい文書） |
 | `mdm_open` | 保存した .html を開く＝**中の古いアプリではなく最新のアプリに取り込む** |
-| `mdm_save` | 自己完結の .html に保存（path を省くと開いた・前に保存したファイルへ上書き） |
+| `mdm_save` | 自己完結の .html に保存（path を省くと開いた・前に保存したファイルへ上書き。その文書を `mdm_new`・`doc.new`・`doc.load`・`doc.importHtml`・`import.text`・`mind.toGantt` で別の図に置き換えた後は、path が必要＝開いたファイルを別の図で書き換えない。v9.2.5） |
 | `mdm_get_document` | 図の中身（JSON） |
 | `mdm_apply` | `ops.apply` |
 | `mdm_list_commands` | 命令の一覧とスキーマ |
