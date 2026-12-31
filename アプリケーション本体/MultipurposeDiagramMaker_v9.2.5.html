@@ -263,7 +263,7 @@ Python の例（ほかの言語でも同じ手順です）:
 
 ===== AI作図の手引き ここまで ===== -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MultipurposeDiagramMaker v9.2.4</title>
+<title>MultipurposeDiagramMaker v9.2.5</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI','Helvetica Neue',sans-serif;background:#e2e8f0;display:flex;flex-direction:column;height:100vh;overflow:hidden;user-select:none}
@@ -1695,7 +1695,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <div class="gset-body"><button type="button" class="sbtn" id="btn-ai-link" onclick="toggleAiLink()" title="AI（Claude などの MCP クライアント）がこの図を編集できるようにします。押している間だけ、このパソコンの中（127.0.0.1）の MCP サーバーへつなぎます"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>AI連携<span class="ai-state"></span></button></div>
       </div>
       <div class="gset-body" id="grp-install"><button type="button" class="sbtn" id="btn-install" style="display:none" title="自分の窓とアイコンを持つアプリとして、このパソコンに入れます"></button></div>
-      <div class="pnote" id="app-title-text">MultipurposeDiagramMaker v9.2.4</div>
+      <div class="pnote" id="app-title-text">MultipurposeDiagramMaker v9.2.5</div>
     </div>
     <div class="npane" data-pane="shape">
       <div id="palette"></div>
@@ -2411,7 +2411,7 @@ const LC=[
 const VIRTUAL_LANE={id:'__virtual__',name:'',bg:'#f8fafc',hd:'#e2e8f0',w:800};
 // v8.14: このアプリの版番号。保存データに入れておき、読み込んだファイルが古い版で
 //   作られたものかを判断する（古ければ接続線の経路を今の仕組みで引き直す）。
-const APP_VER='9.2.4';
+const APP_VER='9.2.5';
 
 // v8.18: 点線スタイル。省略可能な工程（条件により実施しない処理）を点線の枠・線で表す業務フロー記法のため、
 //   ノード n.dashed / エッジ ed.dashed（true のみ保持・実線はキー削除＝fontSize と同じ流儀）。
@@ -3612,9 +3612,22 @@ function confirmSave4(msg,sub,opts){
   dis.style.display=_save4Opts.onDiscard?'':'none';
   dis.textContent=_save4Opts.discardLabel||'保存しない';
   document.getElementById('save4-cancel').textContent=_save4Opts.cancelLabel||'キャンセル';
-  document.getElementById('save4-modal').style.display='flex';
+  // v9.2.5: Esc は［キャンセル］と同じ。開いた時のフォーカスは［キャンセル］（Enter で「保存しない」が実行されない）。Tab は窓の中だけを回る
+  const m=document.getElementById('save4-modal'), was=m.style.display==='flex'; m.style.display='flex';
+  if(!was) _save4Prev=document.activeElement;
+  m._esc=()=>save4Pick('cancel');
+  if(!m._keys){ m._keys=true; m.addEventListener('keydown',ev=>{ ev.stopPropagation(); modalKeyStop(ev);   // 後ろの窓と図にキーを渡さない（dlgOpen の窓と同じ）
+    if(ev.key==='Escape'&&!ev.isComposing){ ev.preventDefault(); m._esc(); return; }
+    if(ev.key!=='Tab'||ev.isComposing) return;
+    const f=[...m.querySelectorAll('button')].filter(x=>!x.disabled&&x.offsetParent); if(!f.length) return; const i=f.indexOf(document.activeElement);
+    if(ev.shiftKey?i<=0:i===f.length-1){ ev.preventDefault(); f[ev.shiftKey?f.length-1:0].focus(); } }); }
+  document.getElementById('save4-cancel').focus();
 }
-function hideSave4(){ document.getElementById('save4-modal').style.display='none'; _save4Opts=null; }
+let _save4Prev=null;
+function hideSave4(){
+  const m=document.getElementById('save4-modal'), p=_save4Prev, had=m.contains(document.activeElement); m.style.display='none'; _save4Opts=null; _save4Prev=null;
+  if(had&&p&&p.isConnected&&p!==document.body) p.focus({preventScroll:true});   // フォーカスを、窓を開く前の所へ戻す
+}
 async function save4Pick(which){
   const o=_save4Opts||{};
   if(which==='cancel'){ hideSave4(); return; }
@@ -4047,6 +4060,7 @@ function fillGanttDefaults(st){
   if(g.header){ const dh=defaultGanttHeader(); if(g.header.approval) g.header.approval=Object.assign(dh.approval,g.header.approval); g.header=Object.assign(dh,g.header); }
   if(g.legend) g.legend=Object.assign(defaultGanttLegend(),g.legend);
   if(g.holidays) g.holidays=Object.assign({sat:true,sun:true,jp:true},g.holidays);
+  ganttSpanFit(g,st.nodes);   // v9.2.5: 目盛りの数が上限を超える図は、目盛りを粗くして開く（描画で画面が応答しなくなるため）
 }
 // v8.33追補: 図のデータに「finishOnOpen: true」があれば、開いたときに一度だけ仕上げる＝AI が座標を計算しなくても図になる。
 //   ガント＝色の無いタスクにフェーズの色を写す（アプリでフェーズに入れたタスクと同じ色）・シーケンス図＝ライフラインと
@@ -9252,6 +9266,8 @@ function ganttModalDatesOk(){
   const show=(at,inp,msg)=>{ at.after(dom('div',{class:'gm-err',role:'alert'},msg)); inp.focus(); inp.scrollIntoView({block:'center'}); return false; };
   for(const x of box.querySelectorAll('input[type=date],input[type=datetime-local]')) if((x.value&&!ganttYearOk(x.value))||x.validity.badInput) return show(x.closest('.gm-susp-row,.gm-dates,.gm-field')||x,x,'日付を確認してください（年は 1900〜2100）');
   const s=document.getElementById('gm-start'), ed=document.getElementById('gm-end'); if(bad(s,ed)) return show(ed.closest('.gm-dates')||ed.closest('.gm-field'),ed,'終了日が開始日より前です。日付を修正してください');
+  // v9.2.5: 完了日が空の工程表は、タスクの日付まで軸が延びる。目盛りの数が上限を超える日付は適用しない
+  if(!S.gantt.endDate){ const x=ed||document.getElementById('gm-date'); if(x&&x.value&&ganttDiffUnit(S.gantt.startDate,x.value,S.gantt.scale)+3>GANTT_MAX_UNITS) return show(x.closest('.gm-dates')||x.closest('.gm-field')||x,x,ganttSpanText(S.gantt.scale)+'（工程表の開始日から数えます）'); }
   const n0=S.nodes.find(x=>x.id===_ganttEditId), had=new Set(((n0&&n0.suspensions)||[]).map(x=>x.start+x.end));   // 登録済みの休工期間は、期間の外でも適用を止めない
   for(const r of box.querySelectorAll('.gm-susp-row')){ const a=r.querySelector('.gm-susp-s'), b=r.querySelector('.gm-susp-e'); if(bad(a,b)) return show(r,b,'休工期間の終了日が開始日より前です。日付を修正してください');
     if(!a.value!==!b.value) return show(r,a.value?b:a,'休工期間は、開始日と終了日の両方を入力してください');
@@ -17296,8 +17312,7 @@ function ganttPageGroups(titleH){
 function expSVG(){
   const {svg}=withExportView(()=>buildExportSvg());
   const s=svgXml(svg);
-  const fname=S.diagramType==='gantt'?'gantt_chart.svg':(S.diagramType==='mindmap'?'mindmap.svg':(S.diagramType==='uml'?'uml_class.svg':'diagram.svg'));
-  dl(new Blob(['<?xml version="1.0"?>\n'+s],{type:'image/svg+xml'}),fname);
+  dl(new Blob(['<?xml version="1.0"?>\n'+s],{type:'image/svg+xml'}),exportFileBase()+'.svg');
 }
 // PDFエクスポート（D-5 v4.29）: 単一HTML・オフライン厳守のため PDF ライブラリは使わず、
 // 図SVGを印刷用ウィンドウに展開し、ブラウザの印刷→「PDFとして保存」で出力する。
@@ -17620,8 +17635,11 @@ async function expPDF(){
 }
 function expPNG(){
   const {svg,W,H}=withExportView(()=>buildExportSvg());   // v4.30: 白背景＋図面名タイトル帯付き
-  svgToPng(svg,W,H).then(b=>dl(b,S.diagramType==='gantt'?'gantt_chart.png':(S.diagramType==='mindmap'?'mindmap.png':(S.diagramType==='uml'?'uml_class.png':'diagram.png'))));
+  const name=exportFileBase()+'.png';   // 画像ができるまでに図の名称が変わっても、押した時の名称で保存する
+  svgToPng(svg,W,H).then(b=>dl(b,name));
 }
+// v9.2.5: PNG・SVG のファイル名＝図の名称（監査 C-11。従来は diagram.png などの固定）。名称が空の時は、印刷（export.pdf）と同じく図種の名前
+function exportFileBase(){ return (exportDiagramName()||getDT().name||'diagram').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_'); }
 function svgToPng(svg,W,H){   // 2 倍の解像度の PNG（Blob）
   return new Promise((ok,ng)=>{
     const url=URL.createObjectURL(new Blob([svgXml(svg)],{type:'image/svg+xml'})), img=new Image(), sc=2;
@@ -18880,6 +18898,7 @@ function generateFromMermaidGantt(text){
     else S.nodes.push({id:uid(),type:'gantt_task',text:r.name,startDate:r.start,endDate:r.end,row:i,progress:0,phaseId:pid}); });
   ganttPruneEmptyPhases();
   ganttSyncAllTaskColors();   // v8.33追補: タスクをフェーズの色に
+  ganttSpanFit(S.gantt,S.nodes);   // v9.2.5: 目盛りの数が上限を超える時は、目盛りを粗くする
   lanePanel(); applyDiagramType();
   snap(); render();
   const lbl=document.getElementById('dtype-label'); if(lbl)lbl.textContent=getDT().name;
@@ -19179,6 +19198,7 @@ function generateFromGanttCsv(text){
   });
   ganttPruneEmptyPhases();
   ganttSyncAllTaskColors();   // v8.33追補: タスクをフェーズの色に
+  ganttSpanFit(S.gantt,S.nodes);   // v9.2.5: 目盛りの数が上限を超える時は、目盛りを粗くする
   lanePanel(); applyDiagramType();
   snap(); render();
   const lbl=document.getElementById('dtype-label'); if(lbl)lbl.textContent=getDT().name;
@@ -19331,6 +19351,8 @@ function ganttFit(){
 function ganttSetScale(scale){
   const g=S.gantt;
   if(g.scale===scale)return;
+  { const m=ganttSpanMsg(scale,g.startDate,g.endDate);   // v9.2.5: 目盛りの数が上限を超える時は、変えずに知らせる
+    if(m){ updateGanttToolbar(); toast('時間スケールを変更できません','ng',m); hint(m); return false; } }
   g.scale=scale;
   if(ganttWrapChoices(scale).indexOf(g.wrap)<0) g.wrap='off';   // v8.08: 目盛りに合わない折り返し単位は自動でOFF
   g.colWidth=GANTT_SCALE_COL_W[scale]||32;
@@ -19345,7 +19367,31 @@ function ganttSetStart(v){
 }
 // v9.2.1: 使えない日付は反映せずに知らせる（年の打ち間違いで、数百年分の工程表を描いて画面が止まっていた）
 const ganttYearOk=v=>{ const y=parseInt(v,10); return y>=1900&&y<=2100; };
-const ganttRangeMsg=(a,b)=>!ganttYearOk(a)||(b&&!ganttYearOk(b))?'日付の年は 1900〜2100 の範囲で入力してください':b&&ganttParseDate(b)<ganttParseDate(a)?'開始日は完了日以前の日付にしてください（期間を後ろへ移す時は、完了日を先に変更）':'';
+const ganttRangeMsg=(a,b)=>!ganttYearOk(a)||(b&&!ganttYearOk(b))?'日付の年は 1900〜2100 の範囲で入力してください':b&&ganttParseDate(b)<ganttParseDate(a)?'開始日は完了日以前の日付にしてください（期間を後ろへ移す時は、完了日を先に変更）':ganttSpanMsg(S.gantt.scale,a,b);
+// v9.2.5: 目盛りの数の上限（監査 D-3）。目盛りが「時」で完了日の年を打ち間違えると、数十万本の目盛りを描いて画面が 60 秒以上応答しなかった。
+//   実測（1440×860・目盛り 1 本あたり約 0.2 ミリ秒）: 時 1 年＝8,760 本で約 2 秒・時 2 年＝17,544 本で約 4 秒・日 60 年＝22,280 本で約 4.5 秒・
+//   日 200 年＝73,414 本で約 17 秒。20,000 本＝時は約 2 年・日は約 54 年まで（週と月は、年の範囲 1900〜2100 では超えない）。
+//   画面の入力（開始日・完了日・時間スケール・タスクの編集）と命令は、超える値を断る。読み込みは、目盛りを粗くして開く（ganttSpanFit）
+const GANTT_MAX_UNITS=20000, GANTT_SCALE_NAME={hour:'時',day:'日',week:'週',month:'月'};
+// 軸の目盛りの数。完了日が空の時は、いちばん後ろのタスク・マイルストーンまで（calcCanvasSize と同じ数え方）
+function ganttSpanUnits(scale,start,end,nodes){
+  if(end) return ganttDiffUnit(start,end,scale)+1;
+  let u=0; (nodes||S.nodes).forEach(n=>{ if(!n||!isGanttShape(n.type)) return; const d=n.type==='gantt_milestone'?n.date:(n.endDate||n.startDate); if(d) u=Math.max(u,ganttDiffUnit(start,d,scale)+3); });
+  return u;
+}
+const ganttSpanText=scale=>'期間が長すぎます。時間スケールが「'+GANTT_SCALE_NAME[scale]+'」の時は、期間を約 '+Math.floor(GANTT_MAX_UNITS/({hour:8760,day:365,week:52,month:12}[scale]||365))+' 年までにしてください';
+function ganttSpanMsg(scale,start,end,nodes){ return ganttSpanUnits(scale,start,end,nodes)>GANTT_MAX_UNITS?ganttSpanText(scale):''; }
+// 読み込んだ工程表が上限を超える時は、収まるまで目盛りを粗くする（図を開けなくしない）。変えた時は知らせる
+function ganttSpanFit(g,nodes){
+  const order=['hour','day','week','month'], s0=g.scale||'day', d=defaultGantt(), start=typeof g.startDate==='string'&&g.startDate?g.startDate:d.startDate, end='endDate' in g?(typeof g.endDate==='string'?g.endDate:''):d.endDate;
+  let i=order.indexOf(s0); if(i<0) return '';
+  while(i<3&&ganttSpanUnits(order[i],start,end,nodes)>GANTT_MAX_UNITS) i++;
+  if(order[i]===s0) return '';
+  g.scale=order[i]; g.colWidth=GANTT_SCALE_COL_W[g.scale]; if(g.wrap&&g.wrap!=='off'&&ganttWrapChoices(g.scale).indexOf(g.wrap)<0) g.wrap='off';
+  const m='期間が長いため、時間スケールを「'+GANTT_SCALE_NAME[s0]+'」から「'+GANTT_SCALE_NAME[g.scale]+'」に変更しました';
+  setTimeout(()=>{ toast('時間スケールを変更しました','',m,6000); hint(m); },0);
+  return m;
+}
 function ganttRangeOk(a,b){
   const m=ganttRangeMsg(a,b); _inputBad=m;
   if(m){ updateGanttToolbar(); toast('日付を変更できません','ng',m); hint(m); } return !m;
@@ -19362,7 +19408,7 @@ document.addEventListener('focusin',ev=>{ const x=ev.target; if(x&&x.tagName==='
 // v5.00 ①: 表示範囲の「完了日」（任意）。空なら従来どおり自動延長。
 function ganttSetEnd(v){
   if((v||'')===(S.gantt.endDate||'')) return;
-  if(v&&!ganttRangeOk(S.gantt.startDate,v)) return;
+  if(!ganttRangeOk(S.gantt.startDate,v||'')) return;   // v9.2.5: 空（自動）にする時も、タスクの日付までの目盛りの数を確かめる
   S.gantt.endDate=v||'';
   snap(); render();
 }
@@ -20473,7 +20519,7 @@ let _pdfCapture=null;
 function mdmPdfWin(){ const c=_pdfCapture; return {document:{open(){c.html='';},write(s){c.html+=s;},close(){}},focus(){},print(){},close(){}}; }
 // ── 一覧（プロパティの説明）──
 const MDM_NODE_PROPS={
-  text:'表示する文字（改行は \\n）', x:'左上の x（px）', y:'左上の y（px）', w:'幅（px）', h:'高さ（px）', lid:'所属レーンの id',
+  text:'表示する文字（改行は \\n）', x:'左上の x（px。複数レーン系は x・y・w・h を使えない＝mainPos・crossX・crossW・thick）', y:'左上の y（px）', w:'幅（px）', h:'高さ（px）', lid:'所属レーンの id',
   note:'説明欄の文字（説明有シェイプ）', sections:'区画（ER のテーブル・UML のクラス・樹状図の役職と表）。[{text,style:"header"},{rows:[...],style:"list"|"table",cols}]',
   color:'塗りの色（#rrggbb）', stroke:'枠線の色（#rrggbb）', dashed:'true で点線', textColor:'文字の色（#rrggbb）', fillNone:'true で塗りなし', strokeNone:'true で枠線なし',
   fillT:'塗りの透過性 1〜100（%）', strokeT:'枠線の透過性 1〜100（%）', sw:'枠線の太さ（px・既定 1.5）', grad:'グラデーション {dir:"r"|"b"|"d"|"l"|"t"|"u", color:"#rrggbb"}（color から塗りの色へ）', fontSize:'文字の大きさ（px・既定 12・グループ枠 16）',
@@ -20481,8 +20527,8 @@ const MDM_NODE_PROPS={
   groupId:'グループ化の id（同じ値どうしがまとめて動く）', flowId:'ステップ図の id', flowKind:'ステップ図の種類 circle / pill / chevron',
   variant:'イベントの種類 start / mid / end', mainPos:'複数レーン系: 主軸の位置', crossX:'複数レーン系: 開始レーンの左端からの位置', crossW:'複数レーン系: 幅',
   thick:'複数レーン系: 帯の厚み', fromLid:'複数レーン系: 開始レーン', toLid:'複数レーン系: 終了レーン', cuts:'グループ枠の切り欠き',
-  startDate:'ガント: 開始日 YYYY-MM-DD（時の目盛りは YYYY-MM-DDTHH:00）', endDate:'ガント: 終了日', date:'ガント: マイルストーンの日付',
-  progress:'ガント: 進捗 0〜100', row:'ガント: 行の順（0 から）', phaseId:'ガント: 所属フェーズの id', assignee:'ガント: 担当', desc:'ガント: 概要',
+  startDate:'ガント: 開始日 YYYY-MM-DD（時の目盛りは YYYY-MM-DDTHH:00）。実在する日付・年は 1900〜2100（外は誤り）', endDate:'ガント: 終了日（開始日以後。前の日付は誤り）', date:'ガント: マイルストーンの日付',
+  progress:'ガント: 進捗 0〜100 の数値（外は誤り）',row:'ガント: 行の順（0 から）', phaseId:'ガント: 所属フェーズの id', assignee:'ガント: 担当', desc:'ガント: 概要',
   plan:'ガント: 当初計画の日程 {start:"YYYY-MM-DD",end:"YYYY-MM-DD"}（マイルストーンは start だけ。全部のタスクにまとめて設定する時は gantt.setPlan）',
   cells:'ガント: 追加列の本文 {列id:{r3:{v},r4:{v}}}', status:'マインドマップ: agreed / open / objection', importance:'マインドマップ: high / mid / low',
   confidence:'マインドマップ: high / mid / low', effort:'マインドマップ: high / mid / low', collapsed:'マインドマップ: 折り畳み', branchIdx:'マインドマップ: 枝の色の番号',
@@ -20507,8 +20553,24 @@ function mdmMergeProps(obj,props,allowed,kind){
   for(const [k,v] of Object.entries(props)){
     if(k==='id'||k==='type'||k==='from'||k==='to') throw mdmErr(kind+'の '+k+' は props では変えられません');
     if(!allowed[k]) throw mdmErr(kind+'に知らないプロパティ '+k+'（使えるものは catalog.props で確かめてください）');
+    if(allowed===MDM_NODE_PROPS&&v!==null&&['x','y','w','h'].includes(k)&&isCrosslaneType(obj.type)&&usesLanes()) throw mdmErr('複数レーン系の位置は props の mainPos・crossX・crossW・thick で変えてください（'+k+' は使えません）');   // v9.2.5: 成功を返して無視していた
     if(v===null) delete obj[k]; else if(k==='task'){ const t=mindTaskMerge(obj,v); if(t) obj.task=t; else delete obj.task; } else obj[k]=mdmClone(v);
   }
+}
+// v9.2.5: 命令で渡した工程表の値を、画面の入力と同じ規則で確かめる（監査 C-7）。読み込んだ図の値には掛けない
+function ganttDateReal(v){
+  const m=typeof v==='string'&&/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(v); if(!m) return false;
+  const d=new Date(+m[1],+m[2]-1,+m[3]); return d.getFullYear()===+m[1]&&d.getMonth()===+m[2]-1&&d.getDate()===+m[3]&&(m[4]==null||(+m[4]<24&&+m[5]<60));
+}
+function mdmGanttCheck(n,pr){
+  if(!pr||!isGanttShape(n.type)) return;
+  const has=k=>k in pr&&pr[k]!=null, dates=['startDate','endDate','date'].filter(has);
+  dates.forEach(k=>{ const v=pr[k];
+    if(!ganttDateReal(v)) throw mdmErr(k+'（'+v+'）は、実在する日付を YYYY-MM-DD（時の目盛りは YYYY-MM-DDTHH:00）で指定してください');
+    if(!ganttYearOk(v)) throw mdmErr(k+'（'+v+'）の年は 1900〜2100 の範囲で指定してください'); });
+  if((has('startDate')||has('endDate'))&&n.startDate&&n.endDate&&ganttParseDate(n.endDate)<ganttParseDate(n.startDate)) throw mdmErr('endDate（'+n.endDate+'）が startDate（'+n.startDate+'）より前です。終了日は開始日以後の日付にしてください');
+  if(has('progress')&&!(typeof pr.progress==='number'&&pr.progress>=0&&pr.progress<=100)) throw mdmErr('progress（'+pr.progress+'）は 0〜100 の数値で指定してください');
+  if(dates.length&&!S.gantt.endDate){ const m=ganttSpanMsg(S.gantt.scale,S.gantt.startDate,''); if(m) throw mdmErr(m+'（工程表の開始日 '+S.gantt.startDate+' から数えます）'); }
 }
 function mdmAllowedTypes(){
   const t=new Set(getDT().palette||[]);
@@ -20667,7 +20729,7 @@ function mdmAddNode(a){
   if(!n) throw mdmErr('シェイプを置けませんでした: '+type+'（'+((document.getElementById('hint')||{}).textContent||'')+'）');
   if(type!=='group_box') { if(mdmApplyGeom(n,a)) mdmRelane(n); }
   if(a.text!=null) mdmSetText(n,a.text);
-  mdmMergeProps(n,a.props,MDM_NODE_PROPS,'シェイプ');
+  mdmMergeProps(n,a.props,MDM_NODE_PROPS,'シェイプ'); mdmGanttCheck(n,a.props);
   if(n.type==='gantt_summary'&&a.props&&'color' in a.props) ganttSyncPhaseTaskColors(n);
   if(ganttIsRowNode(n.type)&&a.props&&'row' in a.props) ganttNodesSorted().forEach((nd,i)=>nd.row=i);
   return n;
@@ -20691,7 +20753,7 @@ function mdmUpdateNode(a){
     mindReparent(n.id,p.id);
     if(mindParentId(n.id)!==p.id) throw mdmErr('親を付け替えられません（中心トピック・自分の子孫へは付け替えられません）');
   }
-  mdmMergeProps(n,pr,MDM_NODE_PROPS,'シェイプ');
+  mdmMergeProps(n,pr,MDM_NODE_PROPS,'シェイプ'); mdmGanttCheck(n,pr);
   if(S.diagramType==='gantt'){
     if('row' in pr) ganttNodesSorted().forEach((nd,i)=>nd.row=i);
     if(n.phaseId!==phaseBefore&&!('color' in pr)) mdmGanttTaskColor(n);
@@ -20917,6 +20979,7 @@ mdmDef('doc.set',{title:'図の設定を変える',description:'図の名称・�
     if(a.grid!=null&&!!a.grid!==!!S.gridOn) toggleGrid();
     if(a.printPaper!=null) S.printPaper=a.printPaper;
     if(a.printOrient!=null) S.printOrient=a.printOrient;
+    ['printFitTall','printFitWide'].forEach(k=>{ if(k in a&&a[k]!=null&&printFitNorm(a[k])==null) throw mdmErr(k+'（'+a[k]+'）は 1〜10 の整数です（null で指定なし）'); });   // v9.2.5: 範囲の外を、成功を返して無視していた
     if('printFitTall' in a) S.printFitTall=printFitNorm(a.printFitTall);
     if('printFitWide' in a&&S.diagramType!=='gantt') S.printFitWide=printFitNorm(a.printFitWide);
     if(a.printDate!=null) S.printDate=!!a.printDate;
@@ -21075,14 +21138,17 @@ mdmDef('gantt.set',{title:'工程表の設定',description:'ガント工程表�
     header:_mO('見出し欄 {show,collapsed,title,showDate,rows:[{label,value}],approval:{show,slots:[{role,name}]}}'),legend:_mO('凡例 {show,auto}'),
     nameLabel:_mS('タスク名の項目名（既定「タスク名」）')}),
   run:a=>{ mdmNeed('gantt'); const g=S.gantt; ganttEnsureHeader();
-    const dOk=v=>/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(v);
-    if(a.startDate!=null||'endDate' in a){   // v9.2.2: 変更した後の期間で、開始日と完了日の順序を確かめる
-      const s=a.startDate!=null?a.startDate:g.startDate, t='endDate' in a?a.endDate||'':g.endDate||'';
-      if(dOk(s)&&t&&dOk(t)&&ganttYearOk(s)&&ganttYearOk(t)&&ganttRangeMsg(s,t)) throw mdmErr('startDate（'+s+'）が endDate（'+t+'）より後です。期間を後ろへ移す時は、両方を指定してください');
+    const dOk=ganttDateReal;   // v9.2.5: 形だけでなく、実在する日付かも確かめる（2027-02-31 は誤り）
+    if(a.startDate!=null){ if(!dOk(a.startDate)) throw mdmErr('startDate は、実在する日付を YYYY-MM-DD で指定してください'); if(!ganttYearOk(a.startDate)) throw mdmErr('startDate の年は 1900〜2100 です'); }
+    if('endDate' in a&&a.endDate){ if(!dOk(a.endDate)) throw mdmErr('endDate は、実在する日付を YYYY-MM-DD で指定してください'); if(!ganttYearOk(a.endDate)) throw mdmErr('endDate の年は 1900〜2100 です'); }
+    if(a.startDate!=null||'endDate' in a||a.scale!=null){   // v9.2.2: 変更した後の期間で、開始日と完了日の順序を確かめる／v9.2.5: 目盛りの数も確かめる
+      const s=a.startDate!=null?a.startDate:g.startDate, t='endDate' in a?a.endDate||'':g.endDate||'', sc=a.scale!=null?a.scale:g.scale;
+      if((a.startDate!=null||'endDate' in a)&&t&&ganttParseDate(t)<ganttParseDate(s)) throw mdmErr('startDate（'+s+'）が endDate（'+t+'）より後です。期間を後ろへ移す時は、両方を指定してください');
+      const m=ganttSpanMsg(sc,s,t); if(m) throw mdmErr(m+'（scale '+sc+'・'+s+'〜'+(t||'最後のタスク')+'。目盛りは '+GANTT_MAX_UNITS+' 本まで）');
     }
+    if(a.startDate!=null) g.startDate=a.startDate;
+    if('endDate' in a) g.endDate=a.endDate||'';
     if(a.scale!=null) ganttSetScale(a.scale);
-    if(a.startDate!=null){ if(!dOk(a.startDate)) throw mdmErr('startDate は YYYY-MM-DD です'); if(!ganttYearOk(a.startDate)) throw mdmErr('startDate の年は 1900〜2100 です'); g.startDate=a.startDate; }
-    if('endDate' in a){ if(a.endDate&&!dOk(a.endDate)) throw mdmErr('endDate は YYYY-MM-DD です'); if(a.endDate&&!ganttYearOk(a.endDate)) throw mdmErr('endDate の年は 1900〜2100 です'); g.endDate=a.endDate||''; }
     if(a.wrap!=null){ if(a.wrap!=='off'&&ganttWrapChoices(g.scale).indexOf(a.wrap)<0) throw mdmErr('この時間の目盛りでは選べない折り返しです（'+(ganttWrapChoices(g.scale).join(' / ')||'なし')+'）'); g.wrap=a.wrap; }
     if(a.holidays){ g.holidays=g.holidays||{sat:true,sun:true,jp:true}; ['sat','sun','jp'].forEach(k=>{ if(k in a.holidays) g.holidays[k]=!!a.holidays[k]; }); }
     if(a.nameLabel!=null) g.nameLabel=String(a.nameLabel);
@@ -22596,7 +22662,9 @@ function sheetInit(){
 }
 // 窓。buttons は左から順（肯定の選択肢を左に置く）。run が false を返した時は閉じない。Esc は最後のボタンと同じ
 //   余白を押してもキーの届く先が窓の外に移らないように、窓の全体にも tabindex を付ける
-const modalKeyStop=ev=>{ if((ev.ctrlKey||ev.metaKey)&&/^[spfkdo]$/i.test(ev.key)) ev.preventDefault(); };   // ブラウザのページ保存・印刷などを始めさせない
+const modalKeyStop=ev=>{ if(!(ev.ctrlKey||ev.metaKey)||!/^[spfkdo]$/i.test(ev.key)) return; ev.preventDefault();   // ブラウザのページ保存・印刷などを始めさせない
+  // v9.2.5: 窓を開いている間の Ctrl+S は保存しない。保存したと思わせないように知らせる（監査 D-6）
+  if(/^s$/i.test(ev.key)&&!ev.repeat&&!ev.isComposing){ toast('保存していません','ng','窓を閉じてから保存してください'); hint('保存していません: 窓を閉じてから保存してください'); } };
 function modalKey(ev){   // 窓を表示中に、窓の外に届いたキー
   modalKeyStop(ev); const w=uiModals().sort((a,b)=>getComputedStyle(a).zIndex-getComputedStyle(b).zIndex).at(-1);   // いちばん手前の窓
   if(ev.key==='Escape'&&!ev.isComposing&&w&&w._esc){ ev.preventDefault(); w._esc(); }
@@ -22732,7 +22800,12 @@ function shapeCheck(){
     S.nodes.forEach(n=>{ if(!isGanttShape(n.type)) return;
       if(!uiNodeName(n)) add('名称',n.id,mdmShapeLabel(n.type)+'の名称がありません');
       if(n.type==='gantt_task'&&n.startDate&&n.endDate&&n.endDate<n.startDate) add('期間',n.id,nm(n)+'の終了日が開始日より前です');
-      const s=n.startDate||n.date; if(s&&S.gantt.endDate&&n.type!=='gantt_summary'&&s.slice(0,10)>S.gantt.endDate.slice(0,10)) add('期間',n.id,nm(n)+'が工程表の完了日より後に始まります'); });
+      const s=n.startDate||n.date; if(s&&S.gantt.endDate&&n.type!=='gantt_summary'&&s.slice(0,10)>S.gantt.endDate.slice(0,10)) add('期間',n.id,nm(n)+'が工程表の完了日より後に始まります');
+      // v9.2.5: 完了日より後に終わるタスク（完了日までに始まるもの。後に始まるものは上の指摘）
+      else if(n.type==='gantt_task'&&s&&n.endDate&&S.gantt.endDate&&n.endDate>=n.startDate&&n.endDate.slice(0,10)>S.gantt.endDate.slice(0,10)) add('期間',n.id,nm(n)+'が工程表の完了日より後に終わります'); });
+    // v9.2.5: 依存関係を満たしていないタスク（日程自動調整と同じ判定。循環した依存関係でたどらない線も、1 本ずつ見る）
+    { const {by,links}=ganttLinks(); links.forEach(l=>{ const a=by.get(l.from), b=by.get(l.to); if(ganttLinkNeed(ganttSpan(a),ganttSpan(b),l.type)<=0) return;
+        add('依存',b.id,nm(b)+'が、先行の'+nm(a)+'が'+(l.type==='SS'||l.type==='SF'?'始まる':'終わる')+'前に'+(l.type==='FF'||l.type==='SF'?'終わります':'始まります'),[b.id,a.id]); }); }
     return out;
   }
   if(flow||t==='er'||t==='uml'||t==='orgchart') if(shapes.length>1) shapes.forEach(n=>{ if(!deg.has(n.id)&&!n.flowId) add('未接続',n.id,nm(n)+'に接続線がありません'); });
@@ -22749,7 +22822,7 @@ function shapeCheck(){
     for(let i=0;i<r.length;i++) for(let j=i+1;j<r.length&&r[j].y<r[i].y+r[i].h-3;j++){ const a=r[i], b=r[j]; if(Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>3) add('重なり',b.id,nm(a)+'と'+nm(b)+'が重なっています',[a.id,b.id]); } }
   return out;
 }
-mdmDef('doc.check',{title:'作図点検',description:'図の形を点検し、指摘の一覧（key・kind・id・ids・message・fix）を返します。接続線のないシェイプ・文字のない分岐・文字のないシェイプ・レーンからのはみ出し・重なり・工程表の期間の誤り。スイムレーン図とフローチャートでは、行き止まり・開始からたどれない工程・表記の混在も点検し、fix に修正案の説明を付けます（適用は doc.fixFindings）。確認済みの指摘は all:true の時だけ返します。図は変えません。',params:mdmP({all:_mB('true＝確認済みの指摘も返す')}),run:a=>{ const f=diagramCheck(), open=f.filter(x=>!ckOk(x)); return {findings:(a.all?f:open).map(x=>({key:x.key,kind:x.kind,id:x.id,ids:x.ids,message:x.message,fix:x.fix?x.fix.text:null,...(ckOk(x)?{confirmed:true}:{})})),confirmed:f.length-open.length}; }});
+mdmDef('doc.check',{title:'作図点検',description:'図の形を点検し、指摘の一覧（key・kind・id・ids・message・fix）を返します。接続線のないシェイプ・文字のない分岐・文字のないシェイプ・レーンからのはみ出し・重なり・工程表の期間の誤り（終了日が開始日より前・完了日より後に始まる／終わる）・工程表の依存関係を満たしていないタスク（kind＝依存。直すのは gantt.reschedule）。スイムレーン図とフローチャートでは、行き止まり・開始からたどれない工程・表記の混在も点検し、fix に修正案の説明を付けます（適用は doc.fixFindings）。確認済みの指摘は all:true の時だけ返します。図は変えません。',params:mdmP({all:_mB('true＝確認済みの指摘も返す')}),run:a=>{ const f=diagramCheck(), open=f.filter(x=>!ckOk(x)); return {findings:(a.all?f:open).map(x=>({key:x.key,kind:x.kind,id:x.id,ids:x.ids,message:x.message,fix:x.fix?x.fix.text:null,...(ckOk(x)?{confirmed:true}:{})})),confirmed:f.length-open.length}; }});
 function checkRun(){
   _ckHi=S.hist[S.hi]; const all=diagramCheck(), f=all.filter(x=>!ckOk(x)), done=all.filter(ckOk), box=uiEl('check-list'), cur=S.sel.length===1?S.sel[0]:null; box.textContent='';
   uiEl('check-sum').textContent=!S.nodes.length?'図にシェイプがありません。':f.length?'指摘 '+f.length+' 件':'指摘はありません。';
