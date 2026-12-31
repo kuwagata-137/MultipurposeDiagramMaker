@@ -292,4 +292,22 @@ module.exports = function registerAuditFixGroups5({ group, setup, node, link, ke
       await p.mouse.move(5, 5);
     }
   });
+  // ── C-1: ［整列］が循環を切る線の選び方 ──
+  group('監査の修正5: 整列と戻り線', async (p, ck) => {
+    // 受付B → 検品 が先に探索されると、これまでは本流の「着工前打合せ → 検品」が戻り線になり、「再発注」の線が前向きになった
+    const LOOP = [node('r2', 'rect', '受付B', 60, 120), node('r', 'rect', '受付A', 60, 200), node('p', 'rect', '発注登録', 60, 280), node('q', 'rect', '注文書の発行', 60, 360), node('t', 'rect', '着工前打合せ', 60, 440),
+      node('u', 'rect', '検品', 60, 520), node('v', 'diamond', '合格か', 60, 600), link('r2', 'u'), link('r', 'p'), link('p', 'q'), link('q', 't'), link('t', 'u'), link('u', 'v'), link('v', 'p', '再発注')];
+    const up = p => J(p, () => S.edges.map(e => { const a = S.nodes.find(n => n.id === e.from), b = S.nodes.find(n => n.id === e.to), c = n => isV() ? n.y + n.h / 2 : n.x + n.w / 2; return c(b) < c(a) - 1 ? a.text + '→' + b.text : null; }).filter(Boolean).join('/'));
+    const pos = p => J(p, () => JSON.stringify(S.nodes.map(n => [n.text, n.x, n.y])));
+    for (const o of ['vertical', 'horizontal']) {
+      await setup(p, 'swimlane', LOOP); await J(p, o => { if (S.orientation !== o) toggleOrientation(); S.sel = []; render(); }, o); await sleep(100);
+      const u0 = await up(p); await click(p, '#btn-arrange'); await sleep(300); const u1 = await up(p), p1 = await pos(p);
+      ck(o + ': 整列の前に流れと逆向きだった線だけが、整列の後も逆向きになる（本流の線は逆向きにならない）', u0 === '合格か→発注登録' && u1 === u0, [u0, u1]);
+      await click(p, '#btn-arrange'); await sleep(300); ck(o + ': もう一度押しても、同じ結果になる', await pos(p) === p1);
+    }
+    // 循環の無い図では、逆向きの線も前向きの線として段を決める（これまでと同じ）
+    await setup(p, 'swimlane', [node('a', 'rect', '工程1', 60, 360), node('b', 'rect', '工程2', 60, 120), node('c', 'rect', '工程3', 60, 240), link('a', 'b'), link('b', 'c')]); await click(p, '#btn-arrange'); await sleep(300);
+    const y = await J(p, () => ['工程1', '工程2', '工程3'].map(t => S.nodes.find(n => n.text === t).y));
+    ck('循環の無い図では、逆向きに描いた線も、線の向きの順に並べ直す', y[0] < y[1] && y[1] < y[2], y);
+  });
 };

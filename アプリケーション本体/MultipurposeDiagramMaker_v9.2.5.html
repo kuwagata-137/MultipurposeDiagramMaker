@@ -19942,15 +19942,24 @@ function laneFlowLayout(targets,bands=[]){
   S.edges.forEach(ed=>{ const a=unitOf[ed.from], b=unitOf[ed.to]; if(!a||!b||a===b)return; const k=a.id+'>'+b.id; if(seen.has(k))return; seen.add(k); out[a.id].push(b); inCnt[b.id]++; });
   Object.values(out).forEach(arr=>arr.sort(byPos));
   // DFS: 戻り線（探索中の単位へ戻る線）を除いた前向きの線 fwd と、帰りがけ順（逆順＝トポロジカル順）
+  // v9.2.5（監査 C-1）: 循環を切る線（戻り線）は、整列の前に流れと逆向き（終点の中心が始点の中心より手前）だった線を先に選ぶ。
+  //   これまでは探索の順で決まり、描いた人が戻り線として引いた線（再発注など）が前向きに、本流の線が戻り線になることがあった。
+  //   手順: 逆向きの線を除いて探索する → 逆向きの線のうち、足しても循環にならない線だけを前向きの線に戻す（今の位置の順）。
+  //   循環の無い図は、逆向きの線も全部戻るので、段は変わらない。整列の後は、戻り線だけが逆向きになるので、もう一度押しても同じ
   const state={}, fwd={}, order=[];
   units.forEach(u=>{fwd[u.id]=[];});
-  const dfs=u=>{ state[u.id]=1; out[u.id].forEach(v=>{ if(state[v.id]===1)return; fwd[u.id].push(v); if(!state[v.id]) dfs(v); }); state[u.id]=2; order.push(u); };
+  const mainC=u=>u.main+u.mw/2, isUp=(u,v)=>mainC(v)<mainC(u)-.5;
+  const dfs=u=>{ state[u.id]=1; out[u.id].forEach(v=>{ if(isUp(u,v)||state[v.id]===1)return; fwd[u.id].push(v); if(!state[v.id]) dfs(v); }); state[u.id]=2; order.push(u); };
   const sorted=[...units].sort(byPos);
   let roots=sorted.filter(u=>inCnt[u.id]===0);
   if(!roots.length) roots=[sorted[0]];
   roots.forEach(u=>{ if(!state[u.id]) dfs(u); });
   sorted.forEach(u=>{ if(!state[u.id]) dfs(u); });   // 根から届かない塊
-  const topo=order.slice().reverse();
+  let topo=order.slice().reverse();
+  const reaches=(s,t)=>{ const got=new Set([s.id]), q=[s]; while(q.length){ const x=q.pop(); if(x===t) return true; fwd[x.id].forEach(v=>{ if(!got.has(v.id)){ got.add(v.id); q.push(v); } }); } return false; };
+  let back=false;
+  sorted.forEach(u=>out[u.id].forEach(v=>{ if(isUp(u,v)&&!reaches(v,u)){ fwd[u.id].push(v); back=true; } }));
+  if(back){ const done={}, ord=[], walk=u=>{ done[u.id]=1; fwd[u.id].forEach(v=>{ if(!done[v.id]) walk(v); }); ord.push(u); }; topo.forEach(u=>{ if(!done[u.id]) walk(u); }); topo=ord.reverse(); }
   // 最長経路で段を決める（minLvl＝横並びに入りきらず次の段へ送られた分の下限）
   const lvl={}, minLvl={}; units.forEach(u=>{minLvl[u.id]=0;});
   const computeLevels=()=>{ topo.forEach(u=>{ lvl[u.id]=minLvl[u.id]; }); topo.forEach(u=>{ fwd[u.id].forEach(v=>{ lvl[v.id]=Math.max(lvl[v.id],lvl[u.id]+1); }); }); };
