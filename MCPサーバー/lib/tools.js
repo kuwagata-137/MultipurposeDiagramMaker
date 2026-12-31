@@ -96,6 +96,11 @@ function register(server, ctx) {
     });
   }));
 
+  // 図を別の図に置き換える命令。実行した後は、開いた・保存したファイルを上書き先にしない（v9.2.5・監査 D-4。
+  //   mdm_open で開いた文書を mdm_new や doc.new で別の図にした後、path を省いた mdm_save が、開いたファイルを確認なしで別の図に書き換えていた）
+  const REPLACES = new Set(['doc.new', 'doc.load', 'doc.importHtml', 'import.text', 'mind.toGantt']);
+  const forgetFile = s => { const d = s.kind === 'headless' ? ss.docs.get(s.id) : null; if (d && d.filePath) { d.filePath = null; d.replaced = true; } };
+
   server.registerTool('mdm_new', {
     title: '新しい図を作る',
     description: '新しい図を作ります。session を省くと画面なしの新しい文書（h1 など）を作り、その id を返します。session を指定するとその文書を新しい図に置き換えます（開いている画面で未保存の変更があるときは force:true が必要＝先にユーザーに確かめる）。',
@@ -113,6 +118,7 @@ function register(server, ctx) {
     const args = { type: a.type };
     ['name', 'orientation', 'lanes', 'sample', 'force'].forEach(k => { if (a[k] !== undefined) args[k] = a[k]; });
     const r = must(await ss.run(s, 'doc.new', args));
+    forgetFile(s);
     return text(Object.assign({ session: s.id }, r));
   }));
 
@@ -128,7 +134,7 @@ function register(server, ctx) {
     const f = files.readText(a.path);
     const s = a.session ? ss.resolve(a.session) : await ss.createHeadless();
     const r = must(await ss.run(s, 'doc.importHtml', { html: f.text, force: !!a.force }));
-    if (s.kind === 'headless') ss.docs.get(s.id).filePath = f.path;
+    if (s.kind === 'headless') { const d = ss.docs.get(s.id); d.filePath = f.path; d.replaced = false; }
     return text(Object.assign({ session: s.id, path: f.path }, r));
   }));
 
@@ -145,12 +151,12 @@ function register(server, ctx) {
     const s = ss.resolve(a.session);
     const d = s.kind === 'headless' ? ss.docs.get(s.id) : null;
     const target = a.path || (d && d.filePath);
-    if (!target) throw new Error('保存先（path）を指定してください');
+    if (!target) throw new Error(d && d.replaced ? '保存先（path）を指定してください。この文書は、開いたファイルとは別の図に置き換わっています（開いたファイルへは、path を省いて上書きできません）' : '保存先（path）を指定してください');
     const args = { markSaved: s.kind === 'headless' };
     if (a.name !== undefined) args.name = a.name;
     const r = must(await ss.run(s, 'doc.saveHtml', args));
     const w = files.writeFile(target, r.html, '.html', { overwrite: a.overwrite, own: d && d.filePath });
-    if (d) d.filePath = w.path;
+    if (d) { d.filePath = w.path; d.replaced = false; }
     return text({ session: s.id, path: w.path, bytes: w.bytes });
   }));
 
@@ -206,6 +212,7 @@ function register(server, ctx) {
   }, wrap(async (a) => {
     const s = ss.resolve(a.session);
     const r = must(await ss.run(s, a.command, a.args || {}));
+    if (REPLACES.has(a.command)) forgetFile(s);
     return text({ session: s.id, result: r });
   }));
 
