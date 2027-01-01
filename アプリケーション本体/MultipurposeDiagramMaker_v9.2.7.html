@@ -2658,7 +2658,7 @@ let _laneChoiceRemoveClose=null;
 //   _lastPointer＝直近に押した点（document のキャプチャ段階の mousedown で記録＝シェイプ・○＋のハンドラが stopPropagation
 //   しても先に拾える）。showLaneChoice はこれを錨にする＝どの帯・どのズームでも「押した点の右下」に一定して出る ──
 let _lastPointer=null;
-document.addEventListener('mousedown',ev=>{ _lastPointer={x:ev.clientX,y:ev.clientY}; },true);
+document.addEventListener('mousedown',ev=>{ _lastPointer={x:ev.clientX,y:ev.clientY}; palOutClear(); },true);
 function placePopupAt(dlg,x,y,opts={}){
   const dx=opts.dx??12, dy=opts.dy??12;
   dlg.style.left='0px'; dlg.style.top='0px';
@@ -4990,11 +4990,13 @@ function showLaneChoice(n,callback){
   });
   const cancel=document.createElement('button'); cancel.className='lc-cancel';
   cancel.textContent='キャンセル';
-  cancel.addEventListener('click',ev=>{ev.stopPropagation();closeDlg();S.conn=null;render();});
+  // v9.2.7（監査 A-2 の残り）: 取りやめた後は、今の状態の案内に戻す（接続元が消えたのに「接続先のシェイプをクリック…」が残っていた）。○＋の接続元が残っている時は、そのまま
+  const stop=()=>{ closeDlg(); S.conn=null; render(); if(!hoverConn&&!svgEditorActive()){ const m=selHintMsg(); hint(m||modeHint()); _hintSel=!!m; } };
+  cancel.addEventListener('click',ev=>{ev.stopPropagation();stop();});
   dlg.appendChild(cancel);
   placePopupAt(dlg,ax,ay);   // v8.30: 実寸で画面内に収める
   // v8.29: 外側の押下＝接続の取り消し（従来どおり）。キャプチャ段階で拾うので、シェイプの上を押しても閉じて取り消される
-  _laneChoiceRemoveClose=bindOutsideClose(dlg,()=>{closeDlg();S.conn=null;render();});
+  _laneChoiceRemoveClose=bindOutsideClose(dlg,stop);
 }
 function renderGuides(lane,snappedCross,snapMain){
   const g=document.getElementById('g-guides');g.innerHTML='';
@@ -8807,8 +8809,9 @@ function ganttNodeMD(ev,id){
   //   （← → キーの ganttNudgeSel と同じ結果）。動かさずに離した時は、これまでどおり掴んだ 1 本だけの選択にする（mouseup）。
   //   選択していないバーを掴んだ時と、両端のつまみ・進捗（ganttStartDrag）は 1 本だけ。フェーズは対象外
   const others=ganttIsRowNode(n.type)&&S.sel.length>1&&S.sel.includes(id)?S.nodes.filter(x=>x.id!==id&&S.sel.includes(x.id)&&ganttIsRowNode(x.type)):[];
+  const sel0=S.sel.slice();   // v9.2.7（監査 B-1・E-3 の残り）: 掴む前の選択（ドラッグ中の Esc で戻す＝dragEsc）
   if(!others.length) S.sel=[id];
-  ganttDragState={mode:'move',nid:id,startX:pt.x,startY:pt.y,moved:false,
+  ganttDragState={mode:'move',nid:id,startX:pt.x,startY:pt.y,moved:false,sel0,
     orig:{startDate:n.startDate,endDate:n.endDate,date:n.date},
     others:others.map(x=>({id:x.id,startDate:x.startDate,endDate:x.endDate,date:x.date}))};
   // ※ ここで render() しない（要素が差し替わるとダブルクリック編集が成立しないため）。
@@ -9968,14 +9971,14 @@ function mindNodeMD(ev,id){
   const pt=svgPt(ev);
   // v8.05追補: 既に複数選択されていてその一部を掴んだら、選択を保ったまま選択全体をまとめて移動。
   //   単独クリック（未選択 or 単一選択）はそのノードだけを選択して従来どおりサブツリー移動。
-  const multi=S.sel.length>1&&S.sel.includes(id);
+  const multi=S.sel.length>1&&S.sel.includes(id), sel0=S.sel.slice();   // sel0＝掴む前の選択（v9.2.7: ドラッグ中の Esc で戻す＝dragEsc）
   if(!multi)S.sel=[id];
   // 移動対象＝（複数選択なら選択中の全ノード／単独ならそのノード）＋各サブツリーの子孫（重複排除）
   const roots=multi?S.sel.slice():[id];
   const idset=new Set();
   roots.forEach(rid=>{ idset.add(rid); mindDescendants(rid).forEach(d=>idset.add(d)); });
   const subtree=[...idset].map(i=>{const m=S.nodes.find(x=>x.id===i);return m?{id:i,ox:m.x,oy:m.y}:null;}).filter(Boolean);
-  mindDragState={nid:id,sx:pt.x,sy:pt.y,subtree,moved:false,dropTarget:null,multi};
+  mindDragState={nid:id,sx:pt.x,sy:pt.y,subtree,moved:false,dropTarget:null,multi,sel0};
   // 追補: mousedownで即renderしない（DOM作り替えでダブルクリック編集が不成立になるため・ガント/汎用ノードと同方式）
 }
 function mindEditNode(id){
@@ -12551,7 +12554,15 @@ function wrapGray(cx,cy){
   const w=document.getElementById('canvas-wrap'), r=w.getBoundingClientRect(), g=document.getElementById('diagram-svg').getBoundingClientRect();
   return cx>=r.left&&cx<r.left+w.clientWidth&&cy>=r.top&&cy<r.top+w.clientHeight&&!(cx>=g.left&&cx<g.right&&cy>=g.top&&cy<g.bottom);
 }
+// v9.2.7（監査 A-7 の残り）: 置けない理由の案内は、次の操作（次に押した時・選択や図が変わった時）で、今の状態の案内に戻す。
+//   同じ所をもう一度押した時は、押した後の処理が案内を出し直す
+let _palOutSig='';
+function palOutClear(){
+  if(!_palOut) return; _palOut=false;
+  const h=document.getElementById('hint'); if(h&&[PAL_OUT_LANE,PAL_OUT_GRAY].includes(h.textContent)){ const m=svgEditorActive()?'':selHintMsg(); hint(m||modeHint()); _hintSel=!!m; }
+}
 function palOutHint(cx,cy){
+  _palOutSig=S.sel.join(',')+'|'+S.hi;
   if(!usesLanes()){ if(S.diagramType!=='gantt'&&wrapGray(cx,cy)){ hint(PAL_OUT_GRAY); _palOut=true; } return; }
   const w=document.getElementById('canvas-wrap'), r=w.getBoundingClientRect();
   if(cx>=r.left&&cx<r.left+w.clientWidth&&cy>=r.top&&cy<r.top+w.clientHeight){ hint(PAL_OUT_LANE); _palOut=true; }
@@ -13939,8 +13950,11 @@ function opAbort(){
 // v9.2.7（監査 E-3）: シェイプの移動・大きさの変更（厚み・切り欠きを含む）・レーンの見出しの並べ替えのドラッグ中の Esc＝ドラッグだけを取りやめ、掴む前に戻す。
 //   履歴は増えない（mouseup で snap されない）。選択とモードは変えない。戻した後は、ボタンを離すまでシェイプは指に付いてこない（S.drag が無い）
 function dragEsc(){
-  if(!((S.drag&&S_didDrag)||nodeResizeState||crosslaneResizeState||crosslaneThickState||groupCutState||groupNotchState||groupPeakState||(laneDragState&&laneDragState.moved))) return false;
-  const sel=S.sel.slice(); opAbort(); clearGuides();
+  // v9.2.7（監査 B-1・E-3 の残り）: 工程表のバー・マイルストーン（1 本・複数）・両端・進捗・行・列幅のドラッグと、マインドマップのドラッグも同じ。
+  //   選択は掴む前に戻す（sel0）。フェーズの並べ替えは、これまでの Esc（「フェーズの並べ替えを中止しました」）のまま
+  const gd=ganttDragState&&ganttDragState.moved&&ganttDragState.mode!=='phase-move'?ganttDragState:null, md=mindDragState&&mindDragState.moved?mindDragState:null;
+  if(!((S.drag&&S_didDrag)||nodeResizeState||crosslaneResizeState||crosslaneThickState||groupCutState||groupNotchState||groupPeakState||(laneDragState&&laneDragState.moved)||gd||md)) return false;
+  const sel=((gd&&gd.sel0)||(md&&md.sel0)||S.sel).slice(); opAbort(); clearGuides();
   S.sel=sel.filter(i=>S.nodes.some(n=>n.id===i)||S.edges.some(e=>e.id===i)); render();
   hint('ドラッグをキャンセルしました（掴む前に戻しました）'); return true;
 }
@@ -16109,9 +16123,16 @@ function lanePanel(){
     // v9.2.7（監査 B-7）: 欄に入った時（押して入った時も）は、名前の全部を選択する＝そのまま打って書き換えられる。
     //   押して入った時は、その 1 回の mouseup が選択を外さないように止める。既にフォーカスがある欄を押した時は、押した位置にカーソルを置ける
     { const nm=row.querySelector('.lname');
-      nm.addEventListener('mousedown',()=>{ nm._enter=document.activeElement!==nm; });
-      nm.addEventListener('focus',()=>nm.select());
-      nm.addEventListener('mouseup',ev=>{ if(nm._enter){ nm._enter=false; if(nm.selectionStart===nm.selectionEnd||nm.selectionEnd-nm.selectionStart===nm.value.length){ ev.preventDefault(); nm.select(); } } }); }
+      // v9.2.7（監査 B-7 の差し戻し）: 全部を選択するのは、キーで入った時と、1 回のクリック（ドラッグなし）で入った時だけ。
+      //   ドラッグして一部を選ぶ操作と、ダブルクリック（単語の選択）は、ブラウザーの動きのまま（押して入った瞬間に全部を選択すると、ドラッグの選択が全部になっていた）
+      nm.addEventListener('mousedown',ev=>{ nm._enter=document.activeElement!==nm; nm._md=[ev.clientX,ev.clientY];
+        if(ev.detail>=2&&nm._didAll) nm.setSelectionRange(0,0);   // 全部を選択した直後の 2 回目の押下＝選択を外してから、ブラウザーの単語の選択に任せる（全部の選択が残っていると、単語の選択にならない）
+        nm._didAll=false; });
+      nm.addEventListener('focus',()=>{ if(!nm._md) nm.select(); });
+      nm.addEventListener('blur',()=>{ nm._md=null; });
+      //   選択は click で行う
+      nm.addEventListener('mouseup',ev=>{ const d=nm._md; nm._md=null; nm._all=nm._enter&&!!d&&Math.hypot(ev.clientX-d[0],ev.clientY-d[1])<4&&ev.detail<=1; nm._enter=false; });
+      nm.addEventListener('click',()=>{ if(nm._all){ nm._all=false; nm.select(); nm._didAll=true; } }); }
     const handle=row.querySelector('.lhandle');
     handle.addEventListener('dragstart',ev=>{laneDragSrc=l.id;row.classList.add('dragging');ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain',l.id);});
     handle.addEventListener('dragend',()=>{laneDragSrc=null;document.querySelectorAll('.lr').forEach(r=>r.classList.remove('dragging','drop-before','drop-after'));});
@@ -17091,10 +17112,10 @@ function printPagePlan(userScale){
   //   （強制分割なし・指定のページ数以下）を 1% ごとに確かめ、満たす倍率が無ければ元のまま。結果は printFitScale と同じ鍵で覚える（f.tail）。
   //   余白だけのページができない図の倍率とページ数は変わらない。工程表（ganttPrintPlan）はここを通らない
   if(fit){ const f=printFitScale(pv,headPx,sideHead,name,W,fit);
-    if(f.ok&&f.tail===undefined){ f.tail=null; const hx=printPlanHeadEmpty(p), ax=printPlanTailEmpty(p)||hx;   /* v9.2.7（監査 C-1 の残り）: 先頭の行・列が余白だけの時も同じ扱い */
+    if(f.ok&&f.tail===undefined){ f.tail=null; const tx=printPlanTailEmpty(p), hx=tx?false:printPlanHeadEmpty(p), ax=tx||hx;   /* v9.2.7（監査 C-1 の残り）: 先頭の行・列が余白だけの時も同じ扱い */
       if(ax){ const good=q=>q.forced===0&&q.cols.forced===0&&(!fit.wide||q.cols.starts.length<=fit.wide)&&(!fit.tall||q.starts.length<=fit.tall);
         for(let s=scale-1;s>=10;s--){ const q=printPlanAt(pv,headPx,sideHead,name,W,s); if(good(q)&&!printPlanTailEmpty(q)&&!printPlanHeadEmpty(q)){
-          f.tail={scale:s,note:'縦'+(fit.tall||'－')+'×横'+(fit.wide||'－')+'ページの指定に対して、倍率を'+s+'%にしました（'+scale+'%では、図の'+(ax===hx?(ax==='x'?'左':'上'):(ax==='x'?'右':'下'))+'の余白だけのページができるため。実際は縦'+q.rows+'×横'+q.cols.starts.length+'ページ）'}; break; } } } }
+          f.tail={scale:s,note:'縦'+(fit.tall||'－')+'×横'+(fit.wide||'－')+'ページの指定に対して、倍率を'+s+'%にしました（'+scale+'%では、図の'+(hx?(ax==='x'?'左':'上'):(ax==='x'?'右':'下'))+'の余白だけのページができるため。実際は縦'+q.rows+'×横'+q.cols.starts.length+'ページ）'}; break; } } } }
     if(f.tail){ scale=f.tail.scale; fitNote=f.tail.note; p=printPlanAt(pv,headPx,sideHead,name,W,scale); } }
   // v8.34追補: 最後のページが図の余白だけ（シェイプ・接続線・ラベルが 1 つも無い）なら、倍率を 1% ずつ下げて 1 つ前のページに収める
   //   （ユーザー決定 2026-11-12 質問 P3＝案A）。原因は pageBlocks が最後の切れ端を中身を見ずに 1 ブロックにすること（v8.22 から）。
@@ -19959,6 +19980,7 @@ function selHintMsg(){
   return 'ドラッグで移動 / Ctrl+ドラッグでコピー / 矢印キーで微調整 / ダブルクリックで文字編集 / Deleteで削除';
 }
 function syncSelectionHint(){
+  if(_palOut&&_palOutSig!==S.sel.join(',')+'|'+S.hi) palOutClear();   // v9.2.7（監査 A-7 の残り）: 選択か図が変わった
   if(svgEditorActive())return;   // 編集中は openSvgEditor の編集操作案内を維持
   const m=selHintMsg();
   if(m){hint(m);_hintSel=true;}
@@ -22902,7 +22924,13 @@ async function fmtGeom(k,v){
   uiSelNow(true);
 }
 // v9.2.7（監査 C-3）: 位置と大きさの欄は、Enter で確定した後にフォーカスを欄から外す（次の Ctrl+Z が、欄ではなく図に効く）。Tab で次の欄へ進む動きは変えない
-document.addEventListener('keydown',ev=>{ const t=ev.target; if(ev.key==='Enter'&&!ev.isComposing&&t&&t.matches&&t.matches('#fmt-geo input.fn')){ ev.preventDefault(); t.blur(); } },true);
+// v9.2.7（監査 C-3 の残り）: 欄の数字が図と同じ時（確定した後・Tab で次の欄へ移った後）の Ctrl+Z・Ctrl+Y は、図の「元に戻す」「やり直す」にする。
+//   ブラウザーの取り消しは、確定した前の欄の数字だけを戻し、図と食い違っていた。入力の途中（欄の数字が図と違う時）は、これまでどおり欄の中の取り消し
+document.addEventListener('keydown',ev=>{ const t=ev.target; if(ev.isComposing||!(t&&t.matches&&t.matches('#fmt-geo input.fn'))) return;
+  if(ev.key==='Enter'){ ev.preventDefault(); t.blur(); }
+  else if((ev.ctrlKey||ev.metaKey)&&!ev.altKey&&/^[zy]$/i.test(ev.key)){ const n=uiGeoNode(), k=t.id.slice(4);
+    if(!n||t.value.trim()===String(Math.round(n[k]))){ ev.preventDefault(); ev.stopPropagation(); if(ev.key.toLowerCase()==='z'&&!ev.shiftKey) undo(); else redo(); } }
+},true);
 // ── 描画の後の追従（1 フレームに 1 回）──
 let _uiRaf=0;
 function uiAfterRender(){ if(!_uiRaf) _uiRaf=requestAnimationFrame(()=>{ _uiRaf=0; flowSync(); quickSync(); uiSelNow(); miniDraw(); saveStateSoon(); uiFollowers.forEach(f=>f()); markDraw(); if(ui.side&&ui.pane==='check'&&_ckHi!==S.hist[S.hi]) checkRun(); if(ui.dock==='claude'&&_clHi!==S.hist[S.hi]){ _clHi=S.hist[S.hi]; if(clSyncOff()&&!cl.busy) clRender(); } }); }
@@ -23657,7 +23685,8 @@ function infoInput(n,k,where,props){
   const text=v=>v==null?'':String(v), x=dom(k==='note'?'textarea':'input',{class:'fin','aria-label':INFO_FIELDS[k],autocomplete:'off',inputmode:INFO_NUMS.has(k)?'decimal':null,maxlength:INFO_NUMS.has(k)?12:k==='note'?1000:200,...props,dataset:{k:where+':'+n.id+':'+k,f:k,id:n.id}});
   const gen=clipDocGen; let was=x.value=text(infoOf(n)[k]); if(_infoDraft&&_infoDraft.k===x.dataset.k&&_infoDraft.gen===gen) x.value=_infoDraft.v;
   x._put=()=>{ _infoDraft=null; if(x.value===was||gen!==clipDocGen) return;   // 別の図に替わった後は、入力の途中の文字を書き込まない
-     const v=infoRead(k,x.value); if(v===undefined){ x.value=was; const m=INFO_FIELDS[k]+'には、0 以上の数値を入力してください'; hint(m); toast(INFO_FIELDS[k]+'を変更できません','ng',m); return; }   /* v9.2.7（監査 C-10）: 案内は、次の行の選択の案内で消える（工程一覧表）＝トーストでも知らせる */ was=x.value=text(v); infoSet(n.id,k,v); };
+     const v=infoRead(k,x.value); if(v===undefined){ const big=/^\d{8,}(\.\d+)?$/.test(x.value.trim().normalize('NFKC').replace(/,/g,'').replace(/\s*[分件]$/,''));   /* v9.2.7（監査 C-10 の残り）: 大きすぎる値の時は、上限も書く（infoRead は整数部 7 桁まで） */
+       x.value=was; const m=INFO_FIELDS[k]+'には、0 以上の数値を入力してください'+(big?'（上限は 9,999,999 です）':''); hint(m); toast(INFO_FIELDS[k]+'を変更できません','ng',m); return; }   /* v9.2.7（監査 C-10）: 案内は、次の行の選択の案内で消える（工程一覧表）＝トーストでも知らせる */ was=x.value=text(v); infoSet(n.id,k,v); };
   x.addEventListener('input',()=>{ _infoDraft={k:x.dataset.k,v:x.value,gen}; });
   x.addEventListener('blur',()=>queueMicrotask(()=>{ if(x.isConnected) x._put(); }));   // 描き直しで入力欄が消えた時の blur では確定しない
   x.addEventListener('keydown',ev=>{
@@ -25687,6 +25716,8 @@ function uiCleanClone(r){
     if(b.c===null) ce.removeAttribute('class'); else ce.setAttribute('class',b.c);
     if(b.s===null) ce.removeAttribute('style'); else ce.setAttribute('style',b.s);
   });
+  // Claude版・html版: 戻した中身に入っている配布用の要素と印を、hostPageHtml と同じように外す（［インストール］も出さない）
+  if(HOST!=='file'){ r.querySelectorAll('body [data-mdm="host"]').forEach(e=>e.remove()); r.querySelectorAll('body [data-mdm]').forEach(e=>e.removeAttribute('data-mdm')); const ib=q('#btn-install'); if(ib) ib.style.display='none'; }
 }
 
 // ════════════════════════════════════════════════════════════════════════════

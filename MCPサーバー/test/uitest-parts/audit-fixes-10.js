@@ -135,12 +135,147 @@ module.exports = function registerAuditFixGroups10({ group, setup, node, link, i
       S.printFitTall = S.printFitWide = null; S.printOrient = 'portrait'; syncPrintPaperUI(); return out; });
     ck('大きなマインドマップにページ数を指定した時、先頭の行・列が余白だけ（シェイプ・ラベル・接続線が無い）になる倍率にしない', plans.every(q => q.head === false), plans.filter(q => q.head !== false));
     ck('最後の行・列が余白だけになる倍率にもしない（これまでどおり）・強制分割なし', plans.every(q => q.tail === false && q.forced === 0), plans.filter(q => q.tail !== false || q.forced));
-    const hit = plans.filter(q => /図の(左|上)の余白だけのページができるため/.test(q.note));
-    ck('先頭が余白だけになる指定では、倍率を下げた理由（図の左・上の余白だけのページができるため）を案内に出す', hit.length > 0 && hit.every(q => /^縦.×横.ページの指定に対して、倍率を\d+%にしました（\d+%では、図の(左|上)の余白だけのページができるため。実際は縦\d+×横\d+ページ）$/.test(q.note)), plans.map(q => q.k + ' ' + q.scale + '% ' + q.rows + 'x' + q.cols + ' ' + q.note.slice(-30)));
+    const hit = plans.filter(q => /余白だけのページができるため/.test(q.note));
+    ck('倍率を下げた時は、理由（図の左・上・右・下の余白だけのページができるため）を案内に出す', hit.length > 0 && hit.every(q => /^縦.×横.ページの指定に対して、倍率を\d+%にしました（\d+%では、図の(左|上|右|下)の余白だけのページができるため。実際は縦\d+×横\d+ページ）$/.test(q.note)), plans.map(q => q.k + ' ' + q.scale + '% ' + q.rows + 'x' + q.cols + ' ' + q.note.slice(-30)));
     ck('指定したページ数を超えない', plans.every(q => { const [t, w] = q.k.split(':')[1].split('x'); return (t === '-' || q.rows <= +t) && (w === '-' || q.cols <= +w); }));
     // 分けられる図（先頭にも最後にも中身がある）は変わらない
     await setup(p, 'flowchart', [node('a', 'rect', '申請', 100, 120), node('b', 'rect', '承認', 100, 1400), link('a', 'b')]);
     const q = await J(p, () => { S.printPaper = 'A4'; S.printOrient = 'portrait'; S.printFitTall = 2; S.printFitWide = null; syncPrintPaperUI(); const q = printPagePlan(100); const r = { scale: q.scale, pages: q.pages, note: q.fitNote, head: printPlanHeadEmpty(q) }; S.printFitTall = null; syncPrintPaperUI(); return r; });
+    const he = await J(p, () => { const mk = t => ({ blocks: [{ top: 0 }, { top: t }], starts: [0, 1], cols: { blocks: [{ top: 0 }], starts: [0] } }); return [printPlanHeadEmpty(mk(100)), printPlanHeadEmpty(mk(130)), printPlanHeadEmpty({ blocks: [{ top: 0 }], starts: [0], cols: { blocks: [{ top: 0 }, { top: 90 }], starts: [0, 1] } })]; });
+    ck('先頭の行・列の判定: 2 つ目の始まりより手前にシェイプ・接続線が無ければ「余白だけ」、あれば中身あり', he[0] === 'y' && he[1] === false && he[2] === 'x', he);
     ck('分けられる図（先頭の行にも中身がある図）の倍率・ページ数・案内は変わらない', q.scale === 43 && q.pages === 2 && q.head === false && /^縦2×横－ページに合わせて倍/.test(q.note), q);
+  });
+
+  // ── C-3 の残り: 書式の欄を Tab で確定した後の Ctrl+Z・ラジオボタンの Ctrl+Z ──
+  group('監査の修正10: 書式の欄の Tab の後の Ctrl+Z', async (p, ck) => {
+    await setup(p, 'flowchart', [node('a', 'rect', '申請', 50, 120), node('b', 'rect', '承認', 50, 260)]); await J(p, () => uiDock('fmt')); await sleep(150);
+    const xOf = p => J(p, () => S.nodes.find(n => n.text === '申請').x), val = (p, id) => J(p, id => document.getElementById(id).value, id), focusId = p => J(p, () => document.activeElement && document.activeElement.id);
+    await tap(p, '申請'); const hi0 = (await st(p)).hi;
+    await press(p, '#fmt-x', { count: 3 }); await key(p, 'a', 'Control'); await p.keyboard.type('60'); await key(p, 'Tab'); await sleep(300);
+    ck('試験の前提: Tab で確定して、次の欄（縦位置）へ移る', await xOf(p) === 60 && await focusId(p) === 'fmt-y' && (await st(p)).hi === hi0 + 1, [await xOf(p), await focusId(p)]);
+    await key(p, 'z', 'Control'); await sleep(300);
+    ck('Tab で確定した後の Ctrl+Z は、図を元に戻す（欄の数字だけが前の値に戻って、図と食い違うことがない）', await xOf(p) === 50 && (await st(p)).hi === hi0 && ['', '50'].includes(await val(p, 'fmt-x')), [await xOf(p), await val(p, 'fmt-x'), (await st(p)).hi]);
+    await key(p, 'y', 'Control'); await sleep(300);
+    ck('続けて Ctrl+Y で、やり直せる', await xOf(p) === 60 && (await st(p)).hi === hi0 + 1 && ['', '60'].includes(await val(p, 'fmt-x')), [await xOf(p), await val(p, 'fmt-x')]);
+    // 入力の途中（欄の数字が図と違う時）は、欄の中の取り消し
+    await tap(p, '申請'); await press(p, '#fmt-x', { count: 3 }); await key(p, 'a', 'Control'); await p.keyboard.type('77'); const hi1 = (await st(p)).hi; await key(p, 'z', 'Control'); await sleep(200);
+    ck('入力の途中の Ctrl+Z は、これまでどおり欄の中だけに効く（図の履歴は動かない）', (await st(p)).hi === hi1 && await xOf(p) === 60 && await focusId(p) === 'fmt-x', [(await st(p)).hi, hi1, await val(p, 'fmt-x')]);
+    await key(p, 'Escape'); await J(p, () => { document.activeElement.blur(); uiSelNow(true); });
+    // ラジオボタン（マインドマップのテキスト出力の窓の外に、フォーカスのあるラジオボタンを置いて確かめる）
+    await J(p, () => { const r = document.createElement('input'); r.type = 'radio'; r.id = 'qa-radio'; r.className = 'ui-dyn'; r.style.cssText = 'position:fixed;left:400px;top:70px;z-index:99'; document.body.appendChild(r); r.focus(); });
+    const hi2 = (await st(p)).hi; await key(p, 'z', 'Control'); await sleep(200); const a = (await st(p)).hi; await key(p, 'y', 'Control'); await sleep(200); const b = (await st(p)).hi;
+    ck('ラジオボタンにフォーカスがある時の Ctrl+Z・Ctrl+Y は、図の「元に戻す」「やり直す」になる', a === hi2 - 1 && b === hi2 && await focusId(p) === 'qa-radio', [hi2, a, b]);
+    const m0 = await J(p, () => S.mode); await key(p, 'c'); ck('ラジオボタンにフォーカスがある時のほかのキー（c）は、図へ渡さない', await J(p, () => S.mode) === m0);
+    await J(p, () => { document.getElementById('qa-radio').remove(); uiDock(''); });
+  });
+
+  // ── C-10 の残り: 工程一覧表の作業時間の上限 ──
+  group('監査の修正10: 作業時間の上限の知らせ', async (p, ck) => {
+    await setup(p, 'swimlane', [node('a', 'rect', '申請', 60, 120), node('b', 'rect', '承認', 60, 260), link('a', 'b')], ['総務課', '経理課']); await J(p, () => openStepSheet()); await sleep(400);
+    const cell = () => J(p, () => { const x = document.querySelector('#sheet-body input[data-f="min"]'); if (!x) return null; const r = x.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    const put = async v => { const c = await cell(); await p.mouse.click(c[0], c[1]); await key(p, 'a', 'Control'); await p.keyboard.type(v); await key(p, 'Enter'); await sleep(300);
+      return [await J(p, () => { const t = document.getElementById('toast'); return t.style.display === 'none' ? '' : t.textContent; }), await J(p, () => (S.nodes.find(n => n.text === '申請').info || {}).min)]; };
+    let r = await put('99999999'); ck('作業時間に大きすぎる値（99999999）を入れた時の知らせに、上限を書く', r[0].includes('作業時間には、0 以上の数値を入力してください（上限は 9,999,999 です）') && r[1] == null, r);
+    r = await put('-5'); ck('負の値の知らせは、これまでどおり（上限は書かない）', r[0].includes('作業時間には、0 以上の数値を入力してください') && !r[0].includes('上限') && r[1] == null, r);
+    r = await put('9999999'); ck('上限ちょうど（9999999）は受け取る', r[1] === 9999999, r);
+    await J(p, () => { toastHide(); uiEl('sheet').style.display = 'none'; });
+  });
+
+  // ── B-7 の差し戻し: レーン名の欄のドラッグとダブルクリック ──
+  group('監査の修正10: レーン名の欄のドラッグとダブルクリック', async (p, ck) => {
+    await setup(p, 'swimlane', [node('a', 'rect', '申請', 60, 120)], ['総務課 経理係', '営業部']); await J(p, () => uiPane('lane', true)); await sleep(200);
+    const box = i => J(p, i => { const e = document.querySelectorAll('#lane-list .lname')[i], r = e.getBoundingClientRect(), cs = getComputedStyle(e); const c = document.createElement('canvas').getContext('2d'); c.font = cs.font; const pl = parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth);
+      return { x0: r.left + pl, y: r.top + r.height / 2, w: t => c.measureText(t).width, ws: [...e.value].map((_, k) => c.measureText(e.value.slice(0, k + 1)).width) }; }, i);
+    const selOf = i => J(p, i => { const e = document.querySelectorAll('#lane-list .lname')[i]; return { s: e.selectionStart, e: e.selectionEnd, v: e.value, focus: document.activeElement === e }; }, i);
+    const blur = () => J(p, () => { document.activeElement && document.activeElement.blur(); });
+    // ドラッグして一部を選ぶ（先頭から 2 文字ぶん）
+    let b = await box(0); await blur(); await p.mouse.move(b.x0 + 1, b.y); await p.mouse.down(); await p.mouse.move(b.x0 + b.ws[0], b.y, { steps: 4 }); await p.mouse.move(b.x0 + b.ws[1] + 1, b.y, { steps: 4 }); await p.mouse.up(); await sleep(200);
+    let s = await selOf(0); ck('フォーカスの無いレーン名の欄をドラッグすると、ドラッグした範囲だけを選ぶ（全部にならない）', s.focus && s.s === 0 && s.e === 2, s);
+    // ダブルクリック＝単語の選択
+    await blur(); await p.mouse.click(b.x0 + b.ws[0] + 2, b.y, { count: 2 }); await sleep(250); s = await selOf(0);
+    ck('フォーカスの無いレーン名の欄のダブルクリックは、単語の選択（全部にならない）', s.focus && s.e - s.s > 0 && s.e - s.s < s.v.length, s);
+    // 1 回のクリック（ドラッグなし）で入った時は、全部を選択
+    await blur(); await sleep(700); await p.mouse.click(b.x0 + b.ws[1] + 1, b.y); await sleep(250); s = await selOf(0);   // 700ms＝前のダブルクリックの続きに数えさせない
+    ck('1 回のクリック（ドラッグなし）で入った時は、名前の全部を選択する', s.focus && s.s === 0 && s.e === s.v.length, s);
+    await p.mouse.click(b.x0 + b.ws[1] + 1, b.y); await sleep(700); s = await selOf(0);
+    ck('フォーカスがある欄をもう一度押すと、押した位置にカーソルを置ける', s.focus && s.s === s.e, s);
+    await blur(); await J(p, () => document.querySelectorAll('#lane-list .lname')[1].focus()); s = await selOf(1);
+    ck('キー（Tab）で入った時は、名前の全部を選択する', s.focus && s.s === 0 && s.e === s.v.length, s);
+    await blur(); await J(p, () => uiPane('shape'));
+  });
+
+  // ── A-7 の残り: 置けない理由の案内が、次の操作の後に残らない ──
+  group('監査の修正10: 置けない理由の案内の後', async (p, ck) => {
+    await setup(p, 'swimlane', [node('a', 'rect', '申請', 60, 120), node('b', 'rect', '承認', 60, 260)], ['総務課', '経理課']); await sleep(200);
+    const OUT = 'シェイプは、レーンの中に置いてください';
+    const out = await J(p, () => { const w = document.getElementById('canvas-wrap').getBoundingClientRect(), g = document.getElementById('diagram-svg').getBoundingClientRect(); return [Math.min(w.right - 40, g.right + 120), w.top + 300]; });
+    const pal = await mid(p, '#ps-rect');
+    await p.mouse.move(pal[0], pal[1]); await p.mouse.down(); await p.mouse.move(pal[0] + 60, pal[1] + 40, { steps: 4 }); await p.mouse.move(out[0], out[1], { steps: 8 }); await p.mouse.up(); await sleep(300);
+    ck('試験の前提: パレットからレーンの外へドラッグすると、置けない理由の案内が出る', await hintOf(p) === OUT && (await st(p)).n === 2, await hintOf(p));
+    const c = await at(p, '申請'); await p.mouse.click(c[0], c[1]); let h = await hintOf(p);
+    ck('その後にシェイプを押すと、押した時に、置けない理由の案内が消える（選択が決まる前から残らない）', h !== OUT && h.length > 0, h);
+    await sleep(400); h = await hintOf(p); ck('選択した後は、選択中の案内になる', h !== OUT && h.length > 0 && (await st(p)).sel === 1, h);
+    await key(p, 'Escape'); await sleep(150);
+    // 配置待ちでレーンの外を押す → 案内 → 図の中の操作で戻る
+    await press(p, '#ps-rect'); await p.mouse.click(out[0], out[1]); await sleep(300);
+    ck('配置待ちでレーンの外を押した時の案内は、これまでどおり出る', await hintOf(p) === OUT, await hintOf(p));
+    await p.mouse.click(out[0], out[1] + 40); await sleep(300); ck('同じようにもう一度押した時も、案内が出る', await hintOf(p) === OUT, await hintOf(p));
+    await key(p, 'Escape'); await sleep(200); await J(p, () => { selectAll(); }); await sleep(200); h = await hintOf(p);
+    ck('キーの操作（すべて選択）の後にも、置けない理由が残らない', h !== OUT, h);
+    await J(p, () => { S.sel = []; render(); });
+  });
+
+  // ── B-1・E-3 の残り: 工程表とマインドマップのドラッグ中の Esc ──
+  group('監査の修正10: 工程表とマインドマップのドラッグ中の Esc', async (p, ck) => {
+    const CANCEL = 'ドラッグをキャンセルしました（掴む前に戻しました）';
+    await setup(p, 'gantt'); await J(p, async () => { const d = k => { const t = new Date(S.gantt.startDate + 'T00:00:00'); t.setDate(t.getDate() + k); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
+      const r = await MDM.run('ops.apply', { ops: [{ op: 'node.add', type: 'gantt_task', text: '設計', props: { startDate: d(3), endDate: d(6) } }, { op: 'node.add', type: 'gantt_task', text: '製作', props: { startDate: d(8), endDate: d(12) } }, { op: 'node.add', type: 'gantt_milestone', text: '検査', props: { date: d(14) } }] }); if (!r.ok) throw new Error(r.error); S.sel = []; render(); markSaved(); }); await sleep(150);
+    const dates = () => J(p, () => JSON.stringify(S.nodes.filter(n => n.type !== 'gantt_summary').map(n => [n.text, n.startDate, n.endDate, n.date])));
+    const box = t => J(p, t => { const n = S.nodes.find(x => x.text === t), r = document.querySelector('#g-nodes [data-nid="' + n.id + '"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, t);
+    const selNames = () => J(p, () => S.sel.map(i => S.nodes.find(n => n.id === i).text).sort().join());
+    const hold = async (c, dx) => { await p.mouse.move(c[0], c[1]); await p.mouse.down(); await p.mouse.move(c[0] + dx / 3, c[1], { steps: 3 }); await p.mouse.move(c[0] + dx, c[1], { steps: 6 }); await sleep(100); };
+    const d0 = await dates(), s0 = await st(p);
+    // 複数のバー
+    let c = await box('設計'); await p.mouse.click(c[0], c[1]); await sleep(300); await key(p, 'a', 'Control'); await sleep(150);
+    await hold(c, 130); ck('（準備）複数を選択してドラッグすると、日付が動いている', await dates() !== d0);
+    await key(p, 'Escape'); await sleep(150); let h = await hintOf(p);
+    ck('工程表の複数のバーのドラッグ中の Esc で、全部が掴む前の日付に戻る', await dates() === d0, await dates());
+    ck('選択は掴む前のまま（3 件）・案内は取りやめの文（「3件を動かしました」を出さない）', await selNames() === '検査,製作,設計' && h === CANCEL, [await selNames(), h]);
+    await p.mouse.move(c[0] + 200, c[1], { steps: 4 }); ck('Esc の後は、ボタンを離すまでバーが付いてこない', await dates() === d0);
+    await p.mouse.up(); await sleep(350); h = await hintOf(p);
+    ck('ボタンを離しても動かない・履歴と未保存の状態は変わらない・案内に「動かしました」が出ない', await dates() === d0 && (await st(p)).hi === s0.hi && await J(p, () => !isDirty()) && !/動かしました/.test(h), [h, await st(p)]);
+    // 1 本（選択していないバーを掴む）
+    await J(p, () => { S.sel = []; render(); }); c = await box('製作'); await hold(c, 120); await key(p, 'Escape'); await sleep(150);
+    ck('1 本のバーのドラッグ中の Esc でも、掴む前の日付と選択（選択なし）に戻る', await dates() === d0 && await selNames() === '' && await hintOf(p) === CANCEL, [await selNames(), await hintOf(p)]);
+    await p.mouse.up(); await sleep(300);
+    c = await box('製作'); await hold(c, 120); await p.mouse.up(); await sleep(400);
+    ck('その後のドラッグは、これまでどおり動く', await dates() !== d0 && (await st(p)).hi === s0.hi + 1);
+    await key(p, 'z', 'Control'); await sleep(200);
+    // マインドマップ
+    await J(p, async () => { hideNewModal(); const r = await MDM.run('import.text', { format: 'outline-mindmap', text: '論点\n  課題A\n    対策A1\n  課題B', force: true }); if (!r.ok) throw new Error(r.error); S.sel = []; render(); markSaved(); }); await sleep(400);
+    const pos = () => J(p, () => JSON.stringify(S.nodes.map(n => [n.text, Math.round(n.x), Math.round(n.y), n.parent || ''])));
+    const p0 = await pos(), m0 = await st(p); c = await at(p, '課題A');
+    await p.mouse.move(c[0], c[1]); await p.mouse.down(); await p.mouse.move(c[0] + 40, c[1] + 30, { steps: 4 }); await p.mouse.move(c[0] + 150, c[1] + 120, { steps: 6 }); await sleep(100);
+    ck('（準備）マインドマップのドラッグで、トピックと子が動いている', await pos() !== p0);
+    await key(p, 'Escape'); await sleep(150);
+    ck('マインドマップのドラッグ中の Esc で、掴む前の位置と選択（選択なし）に戻る', await pos() === p0 && (await st(p)).sel === 0 && await hintOf(p) === CANCEL, [await hintOf(p), (await st(p)).sel]);
+    await p.mouse.move(c[0] + 200, c[1] + 160, { steps: 4 }); await p.mouse.up(); await sleep(350);
+    ck('ボタンを離しても動かない（親も変わらない）・履歴と未保存の状態は変わらない', await pos() === p0 && (await st(p)).hi === m0.hi && await J(p, () => !isDirty()), await st(p));
+  });
+
+  // ── A-2 の残り: 帯のレーンの選択欄を閉じた後の案内 ──
+  group('監査の修正10: レーンの選択欄を閉じた後の案内', async (p, ck) => {
+    await setup(p, 'swimlane', [{ op: 'node.add', ref: 'k', type: 'crosslane', text: '共同作業', fromLane: 0, toLane: 2, props: { mainPos: 160 } }, node('a', 'rect', '申請', 60, 320)]);
+    const TARGET = /^接続先のシェイプをクリック/, cs = () => J(p, () => ({ choice: !!document.getElementById('lane-choice'), conn: !!S.conn, hover: !!hoverConn, mode: S.mode, e: S.edges.length }));
+    const base = await J(p, () => { setMode('connect'); return modeHint(); });
+    await tap(p, '申請'); ck('試験の前提: 接続元を押すと、案内は「接続先のシェイプをクリック…」', TARGET.test(await hintOf(p)), await hintOf(p));
+    await tap(p, '共同作業'); ck('試験の前提: 帯を接続先に押すと、レーンの選択欄が出る', (await cs()).choice);
+    await key(p, 'Escape'); await sleep(200); let s = await cs(), h = await hintOf(p);
+    ck('レーンの選択欄を Esc で閉じた後は、案内が接続モードの最初の案内に戻る（接続元は消えている）', !s.choice && !s.conn && s.e === 0 && !TARGET.test(h) && h === base, [s, h]);
+    await tap(p, '申請'); await tap(p, '共同作業'); await press(p, '#lane-choice .lc-cancel'); s = await cs(); h = await hintOf(p);
+    ck('［キャンセル］で閉じた後も、同じ', !s.choice && !s.conn && s.e === 0 && h === base, [s, h]);
+    await tap(p, '申請'); await tap(p, '共同作業'); await press(p, '#lane-choice button:not(.lc-cancel)'); await sleep(200); s = await cs();
+    ck('レーンを選んだ時は、これまでどおり接続する', s.e === 1 && !s.choice, s);
+    await J(p, () => setMode('select'));
   });
 };
