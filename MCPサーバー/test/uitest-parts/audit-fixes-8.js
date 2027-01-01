@@ -2,6 +2,8 @@
 //   第 3 回（監査役 C と査定役の補足）: C-1 ページ数指定の余白だけのページ・C-2 書式の位置の上限・C-3 書式の欄とチェック欄の後の Ctrl+Z・
 //   C-4 Excel 出力の後の案内・C-5 縦横の往復・C-6 文字が小さい時の知らせ・C-9 レーンの幅の上限・C-10 入力の誤りの知らせ・
 //   C-11 Mermaid の括弧の閉じ忘れ・X-1 キー c・v での切り替え
+//   第 4 回（監査役 D・データの安全）: D-1 前の工程表の設定・D-2 前の図の一覧（保存したファイルの中で、前の図の文字を探す）・
+//   D-3 代わりの読み込みの後の上書き先・D-4 同じ図種のテキスト作図の案内・D-6 同じ id と行き先のない接続線・D-7 Excel のファイル名
 'use strict';
 
 module.exports = function registerAuditFixGroups8({ group, setup, node, link, idOf, mid, at, key, st, J, sleep }) {
@@ -206,5 +208,139 @@ module.exports = function registerAuditFixGroups8({ group, setup, node, link, id
     await setup(p, 'gantt'); await key(p, 'c'); h = await hintOf(p);
     ck('工程表のキー c（依存関係の接続）も残る', await J(p, () => S.mode) === 'connect' && /接続元タスクをクリック/.test(h) && /C キーで接続モードに切り替えました/.test(h), h);
     await key(p, 'v'); ck('工程表のキー v も残る', await J(p, () => S.mode) === 'select');
+  });
+
+  // ══ 第 4 回（監査役 D・データの安全）══
+  const fs = require('fs'), os = require('os'), path = require('path'), { pathToFileURL } = require('url');
+  const SECRET = ['株式会社みほん物流', '佐藤 一郎', '第二倉庫 改修工事', '着工前の近隣挨拶', '足場の組立', '人事部長（内示前）', '山田専務預かり'];
+  const saved = p => J(p, () => buildSaveHtml('渡す図').html);
+  const found = html => SECRET.filter(t => html.includes(t));
+  // 前の図＝工程表（見出し欄・承認欄・タスク・情報欄）。画面の一覧（タスクの一覧）も作っておく
+  const ganttWithSecrets = async p => { await setup(p, 'gantt'); await J(p, async () => { const d = k => { const t = new Date(S.gantt.startDate + 'T00:00:00'); t.setDate(t.getDate() + k); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
+    const r = await MDM.run('ops.apply', { ops: [{ op: 'node.add', type: 'gantt_task', text: '着工前の近隣挨拶', props: { startDate: d(2), endDate: d(5), assignee: '山田専務預かり' } }, { op: 'node.add', type: 'gantt_task', text: '足場の組立', props: { startDate: d(6), endDate: d(9) } }] }); if (!r.ok) throw new Error(r.error);
+    const h = S.gantt.header; h.title = '第二倉庫 改修工事'; h.rows[1].value = '株式会社みほん物流'; h.rows[4].value = '佐藤 一郎'; if (h.approval && h.approval.slots) h.approval.slots.forEach(s => { s.name = '佐藤 一郎'; });
+    S.sel = []; snap(); render(); uiPane('gantt', true); markSaved(); }); await sleep(300); };
+  const yes = async p => { await sleep(300); const c = await J(p, () => { const b = [...document.querySelectorAll('#save4-discard,button')].find(b => b.offsetParent && (b.id === 'save4-discard' || b.textContent.trim() === 'はい')); if (!b) return null; const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); if (c) { await p.mouse.click(c[0], c[1]); await sleep(500); } };
+  const menuTo = async (p, name) => { await press(p, '#dtype-label'); const c = await J(p, n => { const b = [...document.querySelectorAll('#dtype-menu .dm-item')].find(b => b.textContent.includes(n)); const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, name); await p.mouse.click(c[0], c[1]); await yes(p); };
+
+  group('監査の修正8: 前の図の文字を保存ファイルに残さない', async (p, ck) => {
+    await ganttWithSecrets(p); const h0 = await saved(p);
+    ck('試験の前提: 工程表の保存ファイルには、見出し欄・タスクの文字があり、画面にタスクの一覧がある', found(h0).length >= 5 && await J(p, () => document.querySelectorAll('#gantt-row-list .lr').length) >= 2, [found(h0), await J(p, () => document.querySelectorAll('#gantt-row-list .lr').length)]);
+    // 手順ごとに、工程表 → 別の図種の図 → 保存したファイルの中で、前の図の文字を探す
+    const routes = [
+      ['図種のメニュー → フローチャート', 'flowchart', async () => { await menuTo(p, 'フローチャート'); }],
+      ['図種のメニュー → 樹状図', 'orgchart', async () => { await menuTo(p, '樹状図'); }],
+      ['新規作成 → スイムレーン図', 'swimlane', async () => { await J(p, () => { uiPane('file', true); }); await J(p, () => selectDiagramType('swimlane')); await yes(p); }],
+      ['テンプレート（申請・承認フロー）', 'swimlane', async () => { await J(p, () => startTemplate('approval')); await yes(p); await sleep(500); }],
+      ['別の図種になるテキスト作図（画面）', 'flowchart', async () => { await J(p, () => { document.getElementById('t2d-input').value = ''; openText2Diagram(); document.getElementById('t2d-format').value = 'mermaid-flowchart'; t2dFormatChanged(); }); await press(p, '#t2d-input'); await p.keyboard.type('flowchart TD\nA[受付] --> B[確認]'); await key(p, 'Enter', 'Control'); await yes(p); await sleep(400); }],
+      ['別の図種になる命令 import.text', 'mindmap', async () => { const r = await J(p, () => MDM.run('import.text', { format: 'outline-mindmap', text: '新商品\n  価格', force: true })); if (!r.ok) throw new Error(r.error); }],
+      ['命令 doc.new', 'er', async () => { const r = await J(p, () => MDM.run('doc.new', { type: 'er', force: true })); if (!r.ok) throw new Error(r.error); }],
+    ];
+    for (const [name, type, go] of routes) {
+      await ganttWithSecrets(p); await go(); const t = await J(p, () => S.diagramType), html = await saved(p), hit = found(html);
+      ck(name + ': 保存したファイルに、前の工程表の見出し欄・承認欄・タスクの文字が 1 つも無い', t === type && hit.length === 0 && html.length > 100000, [t, hit]);
+      ck(name + ': 工程表の設定は既定値で、保存データの gantt の項目は残る', await J(p, () => JSON.stringify(S.gantt.header) === JSON.stringify(defaultGanttHeader()) && JSON.stringify(S.gantt.holidays) === JSON.stringify(defaultGantt().holidays)) && /"gantt":\{/.test(html) && await J(p, () => !isDirty() || S.nodes.length > 0), await J(p, () => JSON.stringify(S.gantt.header).slice(0, 200)));
+      ck(name + ': Ctrl+Z で、前の工程表の設定が戻らない', await (async () => { for (let i = 0; i < 5; i++) await key(p, 'z', 'Control'); await sleep(150); return J(p, () => !JSON.stringify(S.gantt).includes('みほん')); })());
+    }
+    // 工程表 → 新しい工程表
+    await ganttWithSecrets(p); await J(p, () => MDM.run('doc.new', { type: 'gantt', force: true })); ck('新しい工程表にも、前の工程表の見出し欄・タスクを持ち越さない', found(await saved(p)).length === 0 && await J(p, () => S.diagramType) === 'gantt', found(await saved(p)));
+    // 前の図＝スイムレーン図（レーン名）
+    await setup(p, 'swimlane', [node('a', 'rect', '足場の組立', 60, 120)], ['人事部長（内示前）', '株式会社みほん物流']); await J(p, () => { uiPane('lane', true); markSaved(); }); await sleep(200);
+    ck('試験の前提: スイムレーン図のレーンの一覧に、レーン名がある', await J(p, () => [...document.querySelectorAll('#lane-list .lname')].map(i => i.value).join()) === '人事部長（内示前）,株式会社みほん物流');
+    await menuTo(p, 'フローチャート'); let html = await saved(p);
+    ck('スイムレーン図 → フローチャート: 保存したファイルに、前の図のレーン名・シェイプの文字が 1 つも無い', await J(p, () => S.diagramType) === 'flowchart' && found(html).length === 0, found(html));
+    ck('レーンを使わない図種では、画面のレーンの一覧も空にする', await J(p, () => document.getElementById('lane-list').children.length) === 0);
+    // 検索の欄・テキスト作図の欄に残した文字
+    await setup(p, 'swimlane', [node('a', 'rect', '足場の組立', 60, 120)], ['人事部長（内示前）']); await key(p, 'f', 'Control'); await sleep(200); await p.click('#search-input', { count: 3 }); await p.keyboard.type('佐藤 一郎'); await J(p, () => { closeSearch(); openText2Diagram(); }); await press(p, '#t2d-input'); await p.keyboard.type('山田専務預かり'); await J(p, () => closeText2Diagram());
+    await J(p, () => MDM.run('doc.new', { type: 'flowchart', force: true })); html = await saved(p);
+    ck('検索の欄・テキスト作図の欄に残した文字も、次の図の保存ファイルに入らない', found(html).length === 0, found(html));
+    // 同じ図を保存した時: 図のデータには入り、画面の部品（一覧）には入らない
+    await setup(p, 'swimlane', [node('a', 'rect', '足場の組立', 60, 120)], ['人事部長（内示前）', '経理課']); await J(p, () => uiPane('lane', true)); html = await saved(p);
+    const TAG = '<script id="swimlane-state">', a = html.lastIndexOf(TAG), e = html.indexOf('</scr' + 'ipt>', a), outside = html.slice(0, a) + html.slice(e);
+    ck('開いている図のレーン名は、図のデータにだけ入る（画面の一覧の写しには入れない）', html.slice(a, e).includes('人事部長（内示前）') && /id="lane-list"[^>]*><\/div>/.test(outside) && /id="gantt-row-list"[^>]*><\/div>/.test(outside), [(outside.match(/id="lane-list"[^>]*>.{0,80}/) || [''])[0], (outside.match(/id="gantt-row-list"[^>]*>.{0,80}/) || [''])[0]]);
+    ck('保存の後も、画面のレーンの一覧は残る', await J(p, () => document.querySelectorAll('#lane-list .lname').length) === 2);
+    // 保存したファイルを直接開く（一覧が作り直される）
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mdm-audit8-')), f1 = path.join(dir, 'swim.html'), f2 = path.join(dir, 'gantt.html'); fs.writeFileSync(f1, html);
+    await ganttWithSecrets(p); fs.writeFileSync(f2, await saved(p));
+    const openFile = async (f, fn) => { const q = await p.browser().newPage(); try { await q.goto(pathToFileURL(f).href); await q.waitForFunction(() => window.MDM && typeof S === 'object' && S.hist && S.hist.length > 0, { timeout: 20000 }); await sleep(600); return await q.evaluate(fn); } finally { await q.close(); } };
+    const o1 = await openFile(f1, () => ({ lanes: [...document.querySelectorAll('#lane-list .lname')].map(i => i.value).join(), dirty: isDirty(), n: S.nodes.length }));
+    ck('保存したスイムレーン図を直接開くと、レーンの一覧が作り直される（未保存にならない）', o1.lanes === '人事部長（内示前）,経理課' && o1.dirty === false && o1.n === 1, o1);
+    const o2 = await openFile(f2, () => ({ rows: document.querySelectorAll('#gantt-row-list .lr').length, title: S.gantt.header.title, who: S.gantt.header.rows[1].value, dirty: isDirty() }));
+    ck('保存した工程表を直接開くと、タスクの一覧が作り直され、見出し欄はそのまま', o2.rows >= 2 && o2.title === '第二倉庫 改修工事' && o2.who === '株式会社みほん物流' && o2.dirty === false, o2);
+    // ［ファイルを開く］と同じ読み込み
+    await setup(p, 'flowchart'); const r1 = await J(p, h => { importStateFromHtml(h, true); return { lanes: [...document.querySelectorAll('#lane-list .lname')].map(i => i.value).join(), dirty: isDirty() }; }, html);
+    ck('保存したスイムレーン図を読み込むと、レーンの一覧が作り直される', r1.lanes === '人事部長（内示前）,経理課' && r1.dirty === false, r1);
+    const r2 = await J(p, h => { importStateFromHtml(h, true); return { rows: document.querySelectorAll('#gantt-row-list .lr').length, title: S.gantt.header.title, dirty: isDirty() }; }, fs.readFileSync(f2, 'utf8'));
+    ck('保存した工程表を読み込むと、タスクの一覧と見出し欄がそのまま戻る', r2.rows >= 2 && r2.title === '第二倉庫 改修工事' && r2.dirty === false, r2);
+    // 既に保存したファイル（ガントチャートでない図のデータに、前の工程表の見出し欄が入っている）
+    const leaked = await J(p, () => { const st = JSON.parse(JSON.stringify(docState())); return st; });
+    const r3 = await J(p, () => { const g = JSON.parse(JSON.stringify(S.gantt)); const st = { diagramType: 'flowchart', orientation: 'vertical', lanes: [], nodes: [{ id: 'e1', type: 'rect', x: 100, y: 100, w: 120, h: 37, text: '受付' }], edges: [], uid: 5, gantt: g }; importState(st, true); return { type: S.diagramType, title: S.gantt.header.title, dirty: isDirty(), n: S.nodes.length }; });
+    html = await saved(p);
+    ck('ガントチャートでない図のファイルに入っていた前の工程表の見出し欄は、読み込まない（保存し直すと消える）', r3.type === 'flowchart' && r3.title === '' && r3.n === 1 && found(html).length === 0 && !!leaked, [r3, found(html)]);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  // ── D-3: 代わりの読み込みの後の上書き先 ──
+  group('監査の修正8: 代わりの読み込みの後の上書き先', async (p, ck) => {
+    await setup(p, 'flowchart', [node('a', 'rect', '読み込む図', 100, 120)]); const html = await J(p, () => { const i = document.getElementById('diagram-name'); i.value = '読み込む図'; onDiagramNameInput(i.value); return buildSaveHtml('B').html; });
+    await setup(p, 'swimlane', FLOW); await J(p, () => { fileHandle = { name: 'A.html', kind: 'file' }; fileHandleTried = false; markSaved(); });
+    await J(p, h => new Promise(ok => { importFromFile({ target: { files: [new File([h], 'B.html', { type: 'text/html' })], value: '' } }); setTimeout(ok, 800); }), html);
+    const r = await J(p, () => ({ type: S.diagramType, text: S.nodes[0] && S.nodes[0].text, fh: fileHandle, tried: fileHandleTried, name: S_diagramName, known: saveKnown != null, docId: !!S.docId }));
+    ck('試験の前提: 代わりの読み込み（入力欄のファイル）で、図を読み込める', r.type === 'flowchart' && r.text === '読み込む図', r);
+    ck('読み込んだ後は、前のファイルを上書き先にしない（次の Ctrl+S は保存画面）', r.fh === null && r.tried === true, r);
+    ck('読み込んだ図の名称と、上書き保存の前の確認の基準は残す（docDetach は呼ばない）', r.name === 'B' && r.known === true, r);
+  });
+
+  // ── D-4: 同じ図種のテキスト作図の案内 ──
+  group('監査の修正8: 同じ図種のテキスト作図の案内', async (p, ck) => {
+    const make = async text => { await J(p, () => { document.getElementById('t2d-input').value = ''; uiPane('file', true); }); await press(p, '#sidebar .sbtn[onclick="openText2Diagram()"]'); await sleep(200); const warn = await J(p, () => { const w = document.getElementById('t2d-warn'); return w && w.offsetParent ? w.textContent : ''; }); await press(p, '#t2d-input'); await p.keyboard.type(text); await key(p, 'Enter', 'Control'); await sleep(500); return warn; };
+    await setup(p, 'flowchart', [node('a', 'rect', '元の図の工程', 100, 120)]); const hi0 = (await st(p)).hi;
+    const warn = await make('flowchart TD\nA[受付] --> B[確認]'); let h = await hintOf(p);
+    ck('テキスト作図の窓に、今の図が置き換わることを表示する', /今の図は、入力した内容の図に置き換わります/.test(warn), warn);
+    ck('同じ図種で図を置き換えた時は、案内の先頭で、元の図を置き換えたことと Ctrl+Z で戻せることを知らせる', h.startsWith('元の図は置き換えました（Ctrl+Z で戻せます） ／ 生成しました: シェイプ2 / 接続線1'), h);
+    ck('確認の窓は出さない・履歴は 1 回', await J(p, () => !uiModalOpen()) && (await st(p)).hi === hi0 + 1, await st(p));
+    await key(p, 'z', 'Control'); await sleep(200); ck('Ctrl+Z 1 回で、元の図に戻る', await J(p, () => S.nodes.map(n => n.text).join()) === '元の図の工程');
+    await J(p, () => { fileHandle = { name: 'A.html', kind: 'file' }; }); await make('flowchart TD\nA[受付] --> B[確認]'); h = await hintOf(p);
+    ck('ファイルを開いている時は、上書き保存でファイルも置き換わることを知らせる（保存先は切り離さない）', h.startsWith('元の図は置き換えました（Ctrl+Z で戻せます。上書き保存すると、開いているファイルもこの図に置き換わります） ／ 生成しました') && await J(p, () => fileHandle && fileHandle.name) === 'A.html', h);
+    await J(p, () => { fileHandle = null; });
+    await setup(p, 'swimlane'); await J(p, () => { document.getElementById('t2d-input').value = ''; openText2Diagram(); document.getElementById('t2d-format').value = 'mermaid-flowchart'; t2dFormatChanged(); }); await press(p, '#t2d-input'); await p.keyboard.type('flowchart TD\nA[受付] --> B[確認]'); await key(p, 'Enter', 'Control'); await yes(p); await sleep(300); h = await hintOf(p);
+    ck('別の図種になる時の案内は、これまでどおり（Ctrl+Z で戻せないので、文を足さない）', await J(p, () => S.diagramType) === 'flowchart' && h.startsWith('生成しました: シェイプ2'), h);
+    await setup(p, 'mindmap'); await J(p, () => uiPane('shape', true)); await press(p, '#btn-mind-outline'); await sleep(200);
+    ck('［箇条書きから作り直す］から開いた窓にも、同じ表示がある', /今の図は、入力した内容の図に置き換わります/.test(await J(p, () => { const w = document.getElementById('t2d-warn'); return w.offsetParent ? w.textContent : ''; })));
+    await J(p, () => closeText2Diagram());
+  });
+
+  // ── D-6: 同じ id と、行き先のない接続線 ──
+  group('監査の修正8: 読み込みの時の id と接続線の確認', async (p, ck) => {
+    await setup(p, 'flowchart');
+    const bad = { diagramType: 'flowchart', orientation: 'vertical', lanes: [], uid: 3, appVer: await J(p, () => APP_VER), nodes: [{ id: 'e1', type: 'rect', x: 100, y: 100, w: 120, h: 37, text: '受付' }, { id: 'e2', type: 'rect', x: 100, y: 240, w: 120, h: 37, text: '確認' }, { id: 'e1', type: 'rect', x: 400, y: 380, w: 120, h: 37, text: '同じidの2つ目' }],
+      edges: [{ id: 'e3', from: 'e1', to: 'e2', label: '' }, { id: 'e4', from: 'e2', to: 'e99', label: '' }, { id: 'e5', from: 'zz', to: 'e1', label: '' }] };
+    const r = await J(p, st => { importState(st, true); return { ids: S.nodes.map(n => n.id), e: S.edges.map(e => e.from + '>' + e.to), uid: S.uid, dirty: isDirty() }; }, bad); let h = await hintOf(p);
+    ck('同じ id のシェイプは、2 つ目に新しい id を振る（1 つ目と接続線はそのまま）', new Set(r.ids).size === 3 && r.ids[0] === 'e1' && r.ids[1] === 'e2' && !['e1', 'e2', 'e3', 'e4', 'e5'].includes(r.ids[2]), r);
+    ck('行き先のない接続線は捨てる（行き先のある線は残す）', r.e.join() === 'e1>e2', r);
+    ck('捨てた数・振り直した数を、案内に出す', /行き先のない接続線 2 本を取り除きました・同じ id のシェイプ・レーン 1 個に、新しい id を振りました/.test(h), h);
+    await tap(p, '同じidの2つ目'); await key(p, 'Delete'); await sleep(250);
+    ck('2 つ目を押して Delete を押すと、2 つ目だけが消える（改修の前は 2 つとも消えた）', await J(p, () => S.nodes.map(n => n.text).join()) === '受付,確認', await J(p, () => S.nodes.map(n => n.text)));
+    await key(p, 'z', 'Control'); await sleep(200); const c = await at(p, '同じidの2つ目'), x0 = (await nodeOf(p, '受付')).x;
+    await p.mouse.move(c[0], c[1]); await p.mouse.down(); await p.mouse.move(c[0] + 30, c[1] + 10, { steps: 4 }); await p.mouse.move(c[0] + 100, c[1] + 20, { steps: 5 }); await p.mouse.up(); await sleep(250);
+    ck('2 つ目をドラッグしても、1 つ目は動かない', (await nodeOf(p, '受付')).x === x0 && (await nodeOf(p, '同じidの2つ目')).x > 400, [await nodeOf(p, '受付'), await nodeOf(p, '同じidの2つ目')]);
+    // 同じ id のレーン
+    const r2 = await J(p, () => { importState({ diagramType: 'swimlane', orientation: 'vertical', uid: 9, lanes: [{ id: 'e1', name: '総務課', w: 220, hd: '#dbeafe', bg: '#f8fafc' }, { id: 'e1', name: '経理課', w: 220, hd: '#dcfce7', bg: '#f8fafc' }], nodes: [{ id: 'e5', type: 'rect', x: 50, y: 120, w: 120, h: 37, text: '受付', lid: 'e1' }], edges: [] }, true); return { l: S.lanes.map(l => l.id), lid: S.nodes[0].lid, names: [...document.querySelectorAll('#lane-list .lname')].map(i => i.value).join() }; });
+    ck('同じ id のレーンも、2 つ目に新しい id を振る（シェイプの所属は 1 つ目のまま）', r2.l[0] === 'e1' && r2.l[1] !== 'e1' && r2.lid === 'e1' && r2.names === '総務課,経理課', r2);
+    // 正しいファイル
+    await setup(p, 'swimlane', FLOW, ['総務課', '経理課']); const good = await J(p, () => JSON.parse(JSON.stringify(Object.assign({ uid: S.uid, appVer: APP_VER }, docState())))); const before = await J(p, () => JSON.stringify([S.nodes, S.edges, S.lanes, S.uid]));
+    const r3 = await J(p, st => { importState(st, true); return JSON.stringify([S.nodes, S.edges, S.lanes, S.uid]); }, good); h = await hintOf(p);
+    ck('正しいファイルの結果は変わらない（id・接続線・案内）', r3 === before && !/取り除きました|振りました/.test(h) && /^インポート完了/.test(h), h);
+  });
+
+  // ── D-7: Excel のファイル名 ──
+  group('監査の修正8: Excel のファイル名', async (p, ck) => {
+    await setup(p, 'gantt'); await J(p, async () => { const r = await MDM.run('ops.apply', { ops: [{ op: 'node.add', type: 'gantt_task', text: '設計', props: { startDate: S.gantt.startDate, endDate: S.gantt.startDate } }] }); if (!r.ok) throw new Error(r.error); window._dls = []; window._aclick = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { window._dls.push(this.download); }; });
+    const xl = async name => { await J(p, async n => { const i = document.getElementById('diagram-name'); i.value = n; onDiagramNameInput(i.value); window._dls = []; await expExcel(); }, name); await sleep(300); return [await J(p, () => window._dls.join('｜')), await hintOf(p)]; };
+    let r = await xl('A棟:改修/2027?');
+    ck('工程表の Excel のファイル名は、使えない文字を _ に置き換える（PNG と同じ）', r[0] === 'A棟_改修_2027_.xlsx' && r[1] === 'Excel を出力しました（A棟_改修_2027_.xlsx）' && await J(p, () => exportFileBase()) === 'A棟_改修_2027_', r);
+    r = await xl(''); ck('名称が空の時は、これまでどおり「工程表.xlsx」', r[0] === '工程表.xlsx', r);
+    r = await xl('倉庫の改修'); ck('ふつうの名称は、これまでどおり', r[0] === '倉庫の改修.xlsx', r);
+    await J(p, () => { HTMLAnchorElement.prototype.click = window._aclick; });
   });
 };

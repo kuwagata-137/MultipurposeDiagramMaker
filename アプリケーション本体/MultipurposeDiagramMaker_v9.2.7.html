@@ -2088,6 +2088,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       placeholder="flowchart TD&#10;  A[開始] --> B{条件?}&#10;  B --&#124;はい&#124;--> C[処理]&#10;  B --&#124;いいえ&#124;--> D[終了]"
       style="width:100%;height:200px;box-sizing:border-box;font-family:monospace;font-size:12px;padding:8px;border:1px solid #cbd5e1;border-radius:6px;resize:vertical"></textarea>
     <div id="t2d-msg" style="min-height:18px;margin:8px 0;font-size:12px;color:#64748b"></div>
+    <div id="t2d-warn" style="margin:0 0 8px;font-size:12px;color:#b45309">［生成］を押すと、今の図は、入力した内容の図に置き換わります（図に追加はしません）</div>
     <!-- v8.34追補: 肯定の選択肢を左、否定・取りやめを右に並べる（Windows の順。質問 G4・2026-11-16） -->
     <div id="t2d-foot" style="display:flex;justify-content:flex-end;gap:8px">
       <button class="btn-primary" onclick="runText2Diagram()">⚡ 生成 (Ctrl+Enter)</button>
@@ -3706,11 +3707,14 @@ function doSelectDiagramType(type){
   S.diagramType=type; keepNewDoc();
   S.orientation='vertical';
   // 新規ガントは開始日を当月初日にリセット（保存ファイル読込時は init で保存値を維持）
-  if(type==='gantt'){ S.gantt=defaultGantt(); seedSampleGantt(); }
+  // v9.2.7（監査 D-1）: 工程表の設定（見出し欄の工事名・発注者・承認欄の氏名など）は、どの図種の新しい図でも既定値に戻す。
+  //   従来はガントチャートの時だけ戻していて、工程表を開いた後に作った別の図種の保存ファイルに、前の工程表の見出し欄が入っていた
+  S.gantt=defaultGantt(); if(type==='gantt') seedSampleGantt();
   hideNewModal();
   applyDiagramType();
   const dt=getDT();
   for(let i=0;i<dt.defaultLanes;i++) addLane();
+  lanePanel();   // v9.2.7（監査 D-2）: レーンを使わない図種では、前の図のレーンの一覧を空にする
   if(type==='mindmap'&&!S.nodes.some(n=>n.type==='mind_root')) mindCreateRoot();
   snapAsFirst(); render();   // v8.32（計画外の修正）: 「すべてリセット」＝切り替える前の図へは Ctrl+Z で戻らない
   mindCenterRoot();   // v9.1.0: 右側の欄が開いても中心トピックが画面の中央に見えるように
@@ -4125,7 +4129,7 @@ function init(){
     S.lanes=st.lanes; S.nodes=st.nodes; S.edges=st.edges;
     if(st.uid!=null)S.uid=st.uid;
     S.docId=st.docId||null;   // v8.09: 上書き保存の保存先を思い出すための一意ID
-    S.gantt=Object.assign(defaultGantt(),st.gantt||{});
+    S.gantt=ganttFromSaved(st);
     S.mindLayout=st.mindLayout||'radial';
     S.mindReserve=Array.isArray(st.mindReserve)?st.mindReserve:[];   // v8.11追補: 旧ファイルには無いキー
     docSettingsFrom(st);
@@ -4134,6 +4138,7 @@ function init(){
     migrateOrgSections();         // v7.02: 旧2段(sub)→ミニ表へ自動移行（見た目不変）
     normalizeGroupBoxes();        // v8.26: グループ枠の幾何を整数に（端数幅の枠の細い突起を是正）
     pruneStrayNodes();            // v8.32追補（B-2）: マインドマップ・ガントの見えないシェイプを取り除く
+    const _fixed=docRepair();     // v9.2.7（監査 D-6）
     ganttMigrateColLabels();      // 微修正(v8.00据置): 旧データのタスク別項目名→列ラベルへ集約
     S_diagramName=st.diagramName||'';
     const ni=document.getElementById('diagram-name');
@@ -4145,7 +4150,7 @@ function init(){
     markSaved();   // v8.11追補: 開いた直後＝ファイルの内容と一致
     { const el=document.getElementById('swimlane-state'), m=el&&el.textContent.match(/^\s*window\.__SWIMLANE_STATE__\s*=\s*([\s\S]*?);?\s*$/); saveKnown=m?m[1]:null; }   // v9.2.6: 開いた時の図のデータ（上書き保存の前に、ファイルの今の中身と比べる）
     askBindSaveTarget();   // v8.11追補: 上書き保存の対象を開いた直後に決める（記憶した保存先の確認）
-    hint('シェイプをパレットからドラッグ、またはクリックしてキャンバスに配置');
+    hint(_fixed?'図を開きました ／ '+_fixed:'シェイプをパレットからドラッグ、またはクリックしてキャンバスに配置');
     return;
   }
   // 新規: 図種選択ダイアログを表示
@@ -10424,7 +10429,7 @@ function runMindTextExport(){
   if(fmt==='opml'){ s=mindToOpml(tree); ext='.opml'; mime='text/xml;charset=utf-8'; }
   else if(fmt==='mm'){ s=mindToFreeMind(tree); ext='.mm'; mime='text/xml;charset=utf-8'; }
   else { s=mindToMarkdown(tree); ext='.md'; mime='text/markdown;charset=utf-8'; }
-  const base=(exportDiagramName()||'mindmap').replace(/[\\/:*?"<>|]/g,'_');
+  const base=(exportDiagramName()||'mindmap').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');
   dl(new Blob([s],{type:mime}),base+ext);
   closeMindTextExport();
   hint('テキストを出力しました（'+base+ext+'）');
@@ -16040,8 +16045,8 @@ document.addEventListener('keydown',ev=>{
 
 // ── Lane panel ──
 function lanePanel(){
+  const list=document.getElementById('lane-list'); list.innerHTML='';   // v9.2.7（監査 D-2）: レーンを使わない図種でも、前の図のレーンの一覧を残さない
   if(!usesLanes())return;
-  const list=document.getElementById('lane-list'); list.innerHTML='';
   S.lanes.forEach(l=>{
     const row=document.createElement('div'); row.className='lr'; row.dataset.lid=l.id;
     // v8.28: 2段組み＝1段目に色・名前・✕、2段目の右寄せに幅の数値欄（横モードでは lane.w がレーンの高さ）。
@@ -18153,7 +18158,7 @@ async function expExcel(){
   // ── 書き出し → ダウンロード（ファイル名=図の名称.xlsx／空なら工程表.xlsx）──
   try{
     const buf=await wb.xlsx.writeBuffer();
-    const name=(exportDiagramName()||'工程表');
+    const name=(exportDiagramName()||'工程表').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');   // v9.2.7（監査 D-7）: ファイル名に使えない文字は、ほかの出力と同じく _ にする
     dl(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), name+'.xlsx');
     // v8.08: Excel出力は折り返し表示に未対応（時間軸は従来どおり一直線）。Excelは横スクロールできるため実害は小さいが明示しておく。
     if(ganttWrapOn()) hint('Excelを出力しました（Excel出力は折り返し表示に未対応のため、時間軸は一直線で書き出しています）');
@@ -18171,7 +18176,7 @@ function importFromFile(ev){
   reader.onload=()=>{
     // v8.11追補: 適用の直前にガード（ここまで来ないと中身が読めないので、選択後の確認になる）
     guardDiscard('読み込んだ内容で現在の図は置き換えられます。',()=>{
-      try{ if(importStateFromHtml(reader.result,true)){ host.path=''; setTabTitleFromFilename(file.name); } }   // v6.17追補: 取込成功時はタブ名称をインポート元ファイル名に
+      try{ if(importStateFromHtml(reader.result,true)){ host.path=''; fileHandle=null; fileHandleTried=true; setTabTitleFromFilename(file.name); }   /* v9.2.7（監査 D-3）: 前のファイルを上書き先にしない（次の Ctrl+S は保存画面） */ }   // v6.17追補: 取込成功時はタブ名称をインポート元ファイル名に
       catch(err){ hint(importErr(err)); }
     });
   };
@@ -18333,6 +18338,20 @@ function importState(st,asked,opt){
     throw err;
   }
 }
+// v9.2.7（監査 D-1）: 保存データの工程表の設定は、図種がガントチャートの時だけ使う。ほかの図種のファイルに入っている見出し欄など
+//   （v9.2.6 以前に、工程表の後に作って保存した図）は読まない＝保存し直すと消える。保存データの gantt の項目は残す（形は変えない）
+function ganttFromSaved(st){ return (st.diagramType||'swimlane')==='gantt'?Object.assign(defaultGantt(),st.gantt||{}):defaultGantt(); }
+// v9.2.7（監査 D-6）: 読み込んだ図の、行き先のない接続線（from・to が無いシェイプを指す線）を捨て、同じ id のシェイプ・レーンの 2 つ目以降に新しい id を振る
+//   （接続線・所属は 1 つ目を指したまま）。同じ id が 2 つあると、片方の削除・移動が両方に効く。正しいファイルは何も変わらない。戻り値＝知らせの文（無ければ空）
+function docRepair(){
+  let ids=0; const fix=a=>{ const seen=new Set(); a.forEach(x=>{ if(!x||x.id==null) return; if(seen.has(x.id)){ x.id=uid(); ids++; } seen.add(x.id); }); };
+  const all=new Set(); S.nodes.concat(S.lanes,S.edges).forEach(x=>{ if(x&&x.id!=null) all.add(x.id); });
+  const bump=()=>{ let m=Number(S.uid)||0; all.forEach(i=>{ const k=/^e(\d+)$/.exec(String(i)); if(k) m=Math.max(m,+k[1]); }); S.uid=m; };
+  const dupN=new Set(S.nodes.map(n=>n.id)).size!==S.nodes.length, dupL=new Set(S.lanes.map(l=>l.id)).size!==S.lanes.length;
+  if(dupN||dupL){ bump(); fix(S.nodes); fix(S.lanes); }
+  const has=new Set(S.nodes.map(n=>n.id)), n0=S.edges.length; S.edges=S.edges.filter(e=>e&&has.has(e.from)&&has.has(e.to)); const lost=n0-S.edges.length;
+  return [lost?'行き先のない接続線 '+lost+' 本を取り除きました':'',ids?'同じ id のシェイプ・レーン '+ids+' 個に、新しい id を振りました':''].filter(Boolean).join('・');
+}
 function importStateBody(st,opt){
   // インポート先ファイルの内容で全体を置き換え（init の復元処理に準拠）
   S.diagramType=st.diagramType||'swimlane';
@@ -18344,7 +18363,7 @@ function importStateBody(st,opt){
   S.docId=st.docId||null;   // v8.09: 取り込んだファイル側のIDへ切り替え
   saveKnown=null;           // v9.2.6: 前の図の基準を残さない（ファイルから読んだ時は、importStateFromHtml が入れ直す）
   exitPasteMode(); clipDocGen=++clipDocMax;   // v8.31追補⑬: 貼り付けモードを残さない・以後のコピー元は「別の文書」
-  S.gantt=Object.assign(defaultGantt(),st.gantt||{});
+  S.gantt=ganttFromSaved(st);
   S.mindReserve=Array.isArray(st.mindReserve)?st.mindReserve:[];   // v8.11追補: 旧ファイルには無いキー
   S.mindLayout=st.mindLayout||'radial';   // C-1修正(v4.02): init同様にレイアウトモードを復元（インポート時の欠落を是正）
   docSettingsFrom(st);
@@ -18355,6 +18374,7 @@ function importStateBody(st,opt){
   migrateOrgSections();         // v7.02: 旧2段(sub)→ミニ表へ自動移行（見た目不変）
   normalizeGroupBoxes();        // v8.26: グループ枠の幾何を整数に（端数幅の枠の細い突起を是正）
   pruneStrayNodes();            // v8.32追補（B-2）: マインドマップ・ガントの見えないシェイプを取り除く
+  const _fixed=docRepair();     // v9.2.7（監査 D-6）
   ganttMigrateColLabels();      // 微修正(v8.00据置): 旧データのタスク別項目名→列ラベルへ集約
   const _dropped=migrateLegacyEdgeRouting(st.appVer);   // v8.14: 旧版の経路指定を落として今の仕組みで引き直す（v8.31追補⑤: v8.13 以前のファイルだけ）
   S.sel=[]; S.conn=null; hideNewModal();
@@ -18365,7 +18385,7 @@ function importStateBody(st,opt){
   if(st.finishOnOpen===true){ finishAiDraftOnOpen(); snapAsFirst(); }   // v8.33追補: AI が書いた図は開いたときと同じく仕上げる
   mindCenterRoot();
   hint(`インポート完了（置き換え）: ${getDT().name} / レーン${S.lanes.length} / シェイプ${S.nodes.length} / 線${S.edges.length}`
-       +(_dropped?` ／ 接続線の経路は最新の仕組みで引き直しました`:''));
+       +(_dropped?` ／ 接続線の経路は最新の仕組みで引き直しました`:'')+(_fixed?' ／ '+_fixed:''));
   if(!(opt&&opt.noMarkSaved)) markSaved();   // v8.11追補: 読み込んだ内容＝ファイルの内容なので、この時点は未保存ではない
   return true;   // v6.17追補: 取込成功（呼び出し元でタブ名称を更新）
 }
@@ -19474,7 +19494,7 @@ function text2DiagramCore(fmt,text){
   const dtBefore=S.diagramType;
   const res=gen(text);
   if(!res.ok) return res;
-  if(S.diagramType!==dtBefore) snapAsFirst();
+  if(S.diagramType!==dtBefore){ if(S.diagramType!=='gantt') S.gantt=defaultGantt(); S.checkOk=[]; snapAsFirst(); }   // v9.2.7（監査 D-1）: 別の図種になった時は、前の工程表の設定と、前の図の「確認済み」を残さない
   keepNow.made=clipDocGen; if(startShown()) hideNewModal();
   mindCenterRoot();
   return res;
@@ -19502,7 +19522,8 @@ function t2dMake(fmt,text,msg,other){
   if(!res.ok){ msg.style.color='#dc2626'; msg.textContent=res.error; return; }
   closeText2Diagram();
   if(other) docDetach(name0);
-  let h=`生成しました: シェイプ${res.nodeCount} / 接続線${res.edgeCount}`;
+  // v9.2.7（監査 D-4）: 同じ図種の時は、元の図を置き換えたこと（Ctrl+Z で戻せる）を先に知らせる。上書き先がある時は、上書き保存でファイルも置き換わることを知らせる
+  let h=(other?'':'元の図は置き換えました（Ctrl+Z で戻せます'+(fileHandle||host.path?'。上書き保存すると、開いているファイルもこの図に置き換わります':'')+'） ／ ')+`生成しました: シェイプ${res.nodeCount} / 接続線${res.edgeCount}`;
   if(res.warnings&&res.warnings.length) h+=` / 警告${res.warnings.length}件（未対応記述をスキップ）`;
   hint(h);
   { const w=(res.warnings||[]).filter(x=>x.startsWith('解釈できない記述の可能性')); if(w.length) toast('生成しました（確認が必要な行があります）','',w.slice(0,3).join('\n')+(w.length>3?'\nほか '+(w.length-3)+' 件':''),8000); }   // v9.2.7（監査 C-11）: 括弧の閉じ忘れなどの行を、画面で知らせる
@@ -21441,13 +21462,13 @@ mdmDef('export.pdf',{title:'印刷用の HTML を作る（PDF）',description:'�
     if(!/<\/html>\s*$/i.test(html)||/PDF出力を生成しています/.test(html)) throw mdmErr('印刷用の HTML を作れませんでした（'+((document.getElementById('hint')||{}).textContent||'')+'）');
     const SCR='<scr'+'ipt>'+PRINT_SCRIPT+'</scr'+'ipt>';
     const paper=PAPER_SIZES[S.printPaper]||PAPER_SIZES.A4, land=S.printOrient==='landscape';
-    return {fileName:(exportDiagramName()||getDT().name||'diagram').replace(/[\\/:*?"<>|]/g,'_')+'.pdf',html:html.split(SCR).join(''),
+    return {fileName:(exportDiagramName()||getDT().name||'diagram').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_')+'.pdf',html:html.split(SCR).join(''),
       paper:{name:S.printPaper,orient:S.printOrient,widthMm:land?paper[1]:paper[0],heightMm:land?paper[0]:paper[1]},hint:(document.getElementById('hint')||{}).textContent||''};
   }});
 mdmDef('export.mindText',{title:'テキストに書き出す（マインドマップ）',description:'マインドマップを Markdown（md）・OPML（opml）・FreeMind（mm）の文字列で返します。',
   params:mdmP({format:_mS('形式',['md','opml','mm'])},['format']),
   run:a=>{ mdmNeed('mindmap'); const root=mindRoot(); if(!root) throw mdmErr('中心トピックがありません');
-    const tree=mindExportTree(root.id), base=(exportDiagramName()||'mindmap').replace(/[\\/:*?"<>|]/g,'_');
+    const tree=mindExportTree(root.id), base=(exportDiagramName()||'mindmap').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');
     if(a.format==='opml') return {fileName:base+'.opml',mime:'text/xml',text:mindToOpml(tree)};
     if(a.format==='mm') return {fileName:base+'.mm',mime:'text/xml',text:mindToFreeMind(tree)};
     return {fileName:base+'.md',mime:'text/markdown',text:mindToMarkdown(tree)}; }});
@@ -22933,7 +22954,7 @@ async function xlsxSaveTables(fileName,sheets){
   const buf=await wb.xlsx.writeBuffer(); await dl(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fileName);
 }
 // 図の名称から、出力するファイルの名前を作る
-const outName=(suffix,ext)=>((uiEl('diagram-name').value||'図').trim().replace(/[\\/:*?"<>|]/g,'_')||'図')+'_'+suffix+'.'+ext;
+const outName=(suffix,ext)=>((uiEl('diagram-name').value||'図').trim().replace(/[\\/:*?"<>|\x00-\x1f]/g,'_')||'図')+'_'+suffix+'.'+ext;
 // ── v9.2.0: 工程の並びとつながり（工程一覧・作図点検・経路確認・発表表示・工程一覧表・業務手順書で共用）──
 //   工程＝グループ枠・書類・データ・補足情報・開始/終了のほかの、位置を持つシェイプ。順番は、流れの向き（縦の図は上から、横の図は左から）で決める
 const FLOW_ENDS=new Set(['terminal','initial','final','event']);
@@ -23939,7 +23960,7 @@ function stateInto(st){
   sanitizeDoc(st); fillStateDefaults(st);
   Object.keys(docState()).forEach(k=>{ if(k!=='diagramName'&&st[k]!==undefined) S[k]=st[k]; });
   docSettingsFrom(st); S.orientation=st.orientation||'vertical'; S.stepNums=!!st.stepNums; S.mindLayout=st.mindLayout||'radial'; S.mindReserve=Array.isArray(st.mindReserve)?st.mindReserve:[];
-  S.gantt=Object.assign(defaultGantt(),st.gantt||{}); S.style=STYLES[st.style]?st.style:'standard'; S.sel=[]; S.conn=null; S.drag=null;
+  S.gantt=ganttFromSaved(st); S.style=STYLES[st.style]?st.style:'standard'; S.sel=[]; S.conn=null; S.drag=null;
   S_diagramName=st.diagramName||''; uiEl('diagram-name').value=S_diagramName;
   migrateOrgSections(); normalizeGroupBoxes(); pruneStrayNodes(); ganttMigrateColLabels(); migrateLegacyEdgeRouting(st.appVer);
 }
@@ -25572,6 +25593,10 @@ function uiCleanClone(r){
   hide('#hint'); ['#check-list','#check-sum','#fmt-target','#hint'].forEach(s=>{ const x=q(s); if(x) x.textContent=''; });
   const sb=q('#sidebar'); if(sb){ sb.style.display=''; sb.setAttribute('data-pane','shape'); sb.classList.remove('small'); }
   const pl=q('#palette'), dn=q('#ab-doc'); if(pl) pl.innerHTML=''; if(dn) dn.classList.remove('dirty');
+  // v9.2.7（監査 D-2）: 図の文字を写した一覧（レーン・工程表のタスク）は、保存する写しに入れない（開いた時に lanePanel・ganttPanel が作り直す）。
+  //   前の図の一覧が画面に残っていると、別の図の保存ファイルに前の図のレーン名・タスク名が入っていた
+  ['#lane-list','#gantt-row-list','#toast','#search-count','#t2d-msg'].forEach(s=>{ const x=q(s); if(x) x.innerHTML=''; });
+  r.querySelectorAll('#t2d-input,#search-input,#replace-input').forEach(x=>{ x.textContent=''; x.removeAttribute('value'); });
   const d=q('#dock'); if(d) d.style.width=''; const m=q('#mini'); if(m) m.style.width=''; const w=q('#canvas-wrap'); if(w) w.classList.remove('brush');
   r.querySelectorAll('.nv.on,#dock-tabs .on,#btn-fmt.on,#btn-brush.on,#btn-claude.on,.ab.open').forEach(x=>x.classList.remove('on','open'));
 }
@@ -26168,7 +26193,7 @@ async function hostPrint(make,name){   // make＝印刷用のページを書く�
   let html='';
   _pdfCapture={html:''}; try{ await (make||expPDF)(); html=_pdfCapture.html; } finally{ _pdfCapture=null; }
   if(!html) return false;
-  const nm=(name||exportDiagramName()||'図').replace(/[\\/:*?"<>|]/g,'_')+'_印刷用.html';
+  const nm=(name||exportDiagramName()||'図').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_')+'_印刷用.html';
   try{
     const fs=await hostFs();
     if(fs){ const i=await host.desktop.os.info(), p=fsJoin(i.tmpdir,nm); await fs.writeFile(p,html,'utf8'); await host.desktop.shell.openPath(p); hint('印刷用のページをブラウザで開きました。印刷の画面で送信先に「PDFに保存」かプリンターを選んでください'); return true; }
