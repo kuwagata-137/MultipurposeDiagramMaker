@@ -174,8 +174,9 @@ MCPサーバー/
   運用ルール.txt         開発・運用ルール
   改修仕様書.md          アプリを改修するときに読む仕様（コードの索引・改修の決まりごと）
   AI連携仕様書.md        AI 連携（命令の登録簿・MCP サーバー）の仕様
+  監査/                  監査で操作数を測る台本（台本/）と、操作数の計測の記録
   exceljs.bare.min.js    Excel 出力用の同梱ライブラリの原本（ExcelJS, MIT License。本体の HTML に埋め込み済み）
-README.md / CLAUDE.md / THIRD_PARTY_NOTICES.md / package.json / .mcp.json
+README.md / CLAUDE.md / 用語集.md / 監査記録.md / THIRD_PARTY_NOTICES.md / package.json / .mcp.json
 ```
 
 ## 開発補助スクリプト（任意）
