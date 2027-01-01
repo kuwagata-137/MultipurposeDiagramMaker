@@ -6,7 +6,7 @@
 スイムレーン図メーカーを起点に、ノード配置・接続線ルーティング・保存/復元・各種エクスポートを
 備えた汎用ダイアグラムエディタへ発展させました。インストール不要で、HTML を開くだけで使えます。
 
-- **アプリ本体（最新版）**: [`アプリケーション本体/MultipurposeDiagramMaker_v9.2.6.html`](アプリケーション本体/MultipurposeDiagramMaker_v9.2.6.html)（2027-01-01）
+- **アプリ本体（最新版）**: [`アプリケーション本体/MultipurposeDiagramMaker_v9.2.7.html`](アプリケーション本体/MultipurposeDiagramMaker_v9.2.7.html)（2027-01-01）
 - **操作マニュアル**: [`マニュアル/MultipurposeDiagramMaker_操作マニュアル_v9.2.0.docx`](マニュアル/MultipurposeDiagramMaker_操作マニュアル_v9.2.0.docx)
 - 開発計画は [`開発資料/開発ロードマップ/開発ロードマップ.txt`](開発資料/開発ロードマップ/開発ロードマップ.txt)、
   変更履歴は [`開発資料/開発記録/開発記録.txt`](開発資料/開発記録/開発記録.txt) を参照してください。
@@ -56,7 +56,7 @@ BPMN・状態遷移図・ER 図・シーケンス図・UML クラス図は、新
 
 ## 使い方
 
-`アプリケーション本体` フォルダの [`MultipurposeDiagramMaker_v9.2.6.html`](アプリケーション本体/MultipurposeDiagramMaker_v9.2.6.html) をブラウザで開くだけです。
+`アプリケーション本体` フォルダの [`MultipurposeDiagramMaker_v9.2.7.html`](アプリケーション本体/MultipurposeDiagramMaker_v9.2.7.html) をブラウザで開くだけです。
 このフォルダに置くのは常に最新版 1 本だけです（過去版は Git の履歴から取り出せます）。
 操作方法は `マニュアル` フォルダの操作マニュアル（Word）を参照してください。
 
@@ -154,7 +154,7 @@ npm install          # リポジトリのルートで（@modelcontextprotocol/sd
 
 ```
 アプリケーション本体/
-  MultipurposeDiagramMaker_v9.2.6.html  アプリ本体（最新版 1 本だけ。これをブラウザで開く）
+  MultipurposeDiagramMaker_v9.2.7.html  アプリ本体（最新版 1 本だけ。これをブラウザで開く）
 MCPサーバー/
   server.js・lib/        AI 連携の MCP サーバー
   test/                  自動テスト（selftest.js＝MCP、claudetest.js＝Claudeに指示する、aitest.js＝Claudeメモリなど、uitest.js＝画面の操作、disttest.js＝配布の形、sectest.js＝攻撃を防げるか、regress.js＝前の版との描画の比較）
@@ -174,8 +174,9 @@ MCPサーバー/
   運用ルール.txt         開発・運用ルール
   改修仕様書.md          アプリを改修するときに読む仕様（コードの索引・改修の決まりごと）
   AI連携仕様書.md        AI 連携（命令の登録簿・MCP サーバー）の仕様
+  監査/                  監査で操作数を測る台本（台本/）と、操作数の計測の記録
   exceljs.bare.min.js    Excel 出力用の同梱ライブラリの原本（ExcelJS, MIT License。本体の HTML に埋め込み済み）
-README.md / CLAUDE.md / THIRD_PARTY_NOTICES.md / package.json / .mcp.json
+README.md / CLAUDE.md / 用語集.md / 監査記録.md / THIRD_PARTY_NOTICES.md / package.json / .mcp.json
 ```
 
 ## 開発補助スクリプト（任意）
