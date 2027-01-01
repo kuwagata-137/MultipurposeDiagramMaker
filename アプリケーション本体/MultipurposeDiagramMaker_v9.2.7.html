@@ -2239,6 +2239,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 <script>
 'use strict';
 
+// v9.2.7（監査 D-2 の差し戻し）: 画面の部品の、ページを開いた時の中身（この処理より前にある body の直下の要素。処理が画面を変える前に控える）。
+//   保存する写しの画面の部品は、uiCleanClone がこの中身に戻す＝一覧・窓の中身・入力欄に出した図の文字は、どの部品でも保存ファイルに入らない。
+//   部品を足した時に、消す所の一覧へ足し忘れても漏れない（前の図の文字が、別の図の保存ファイルに入っていた）
+const UI_BASE=new Map();
+for(const el of document.body.children){ if(el.tagName!=='SCRIPT') UI_BASE.set(el,{h:el.innerHTML,c:el.getAttribute('class'),s:el.getAttribute('style')}); }
+
 const NS='http://www.w3.org/2000/svg';
 const LANE_W=220, GRID_STEP=80, NOTE_TITLE_H=37, MIN_CANVAS=800;   // v8.18: GRID_STEP 66→80＝スナップの効く薄い破線ガイドの間隔を約1.2倍に（ユーザー指示 2026-08-27）
 const GRID_CELL=20;   // v7.00: 方眼グリッドの目幅(px)。自由配置図の表示＋ドラッグ吸着に使用
@@ -25644,6 +25650,17 @@ function uiCleanClone(r){
   r.querySelectorAll('#t2d-input,#search-input,#replace-input').forEach(x=>{ x.textContent=''; x.removeAttribute('value'); });
   const d=q('#dock'); if(d) d.style.width=''; const m=q('#mini'); if(m) m.style.width=''; const w=q('#canvas-wrap'); if(w) w.classList.remove('brush');
   r.querySelectorAll('.nv.on,#dock-tabs .on,#btn-fmt.on,#btn-brush.on,#btn-claude.on,.ab.open').forEach(x=>x.classList.remove('on','open'));
+  // v9.2.7（監査 D-2 の差し戻し）: 画面の部品は、最後に、ページを開いた時の中身に戻す（UI_BASE。上の個別の掃除は、body と SVG の分が残る）。開いた後に足された要素は入れない。
+  //   図を描いた SVG（id のある svg）だけは今の中身を残す（今の図だけを描いている。保存ファイルの中の図の絵は、これまでと同じ）
+  if(r._base) r._base.forEach((b,ce)=>{
+    if(!ce.parentNode) return;
+    if(!b){ ce.remove(); return; }
+    const keep=[...ce.querySelectorAll('svg[id]')].filter(x=>!x.parentNode.closest('svg'));
+    ce.innerHTML=b.h;
+    keep.forEach(k=>{ const t=ce.querySelector('svg[id="'+k.id+'"]'); if(t) t.replaceWith(k); });
+    if(b.c===null) ce.removeAttribute('class'); else ce.setAttribute('class',b.c);
+    if(b.s===null) ce.removeAttribute('style'); else ce.setAttribute('style',b.s);
+  });
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -26165,6 +26182,9 @@ const host={desktop:null,downloads:null,path:'',ready:null,installEv:null};
 // 保存 HTML のもと。配布用に足した要素（data-mdm="host"）と、Claude の枠が足した要素（data-mdm の無いもの）を外す
 function hostPageHtml(edit){
   const r=document.documentElement.cloneNode(true);
+  // v9.2.7（監査 D-2 の差し戻し）: 写しの body の直下の要素と、開いた時の中身（UI_BASE）の対応（uiCleanClone が使う）。null＝開いた後に足された要素
+  const rb=r.querySelector('body'); r._base=new Map();
+  if(rb) [...document.body.children].forEach((el,i)=>{ const ce=rb.children[i]; if(ce&&el.tagName!=='SCRIPT') r._base.set(ce,UI_BASE.get(el)||null); });
   if(HOST==='file'){ if(edit) edit(r); return r.outerHTML; }
   if(HOST==='claude') r.querySelectorAll('head > *:not([data-mdm]):not(title),body > *:not([data-mdm]),script:not([data-mdm])').forEach(e=>e.remove());
   r.querySelectorAll('[data-mdm="host"]').forEach(e=>e.remove());
