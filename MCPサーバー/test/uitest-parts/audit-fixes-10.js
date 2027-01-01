@@ -89,4 +89,58 @@ module.exports = function registerAuditFixGroups10({ group, setup, node, link, i
     ck('保存の後も、今の画面はそのまま使える（一覧・パレットは消えない）', await J(p, async () => { await MDM.run('doc.new', { type: 'swimlane', name: '続き', force: true }); uiPane('lane'); buildSaveHtml('続き'); return document.querySelectorAll('#lane-list .lname').length === S.lanes.length && document.getElementById('palette').children.length > 0; }));
     await J(p, () => { uiPane('shape'); uiDock(''); });
   });
+
+  // ── D-6: 読み込みの時に直した内容の知らせと、保存したファイルを直接開いた時 ──
+  group('監査の修正10: 読み込みで直した内容の知らせ', async (p, ck) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mdm-audit10b-'));
+    await setup(p, 'flowchart', [node('a', 'rect', '受付', 100, 120), node('b', 'rect', '確認', 100, 260), link('a', 'b')]);
+    const good = await J(p, () => buildSaveHtml('直す図').html);
+    // 保存したファイルの図のデータに、同じ id のシェイプ 1 個と、行き先のない接続線 1 本を足す（アプリ本体は今の版のまま）
+    const TAG = '<script id="swimlane-state">window.__SWIMLANE_STATE__=', i = good.lastIndexOf(TAG), j = good.indexOf(';</scr' + 'ipt>', i), d = JSON.parse(good.slice(i + TAG.length, j));
+    d.nodes.push(Object.assign({}, d.nodes[0], { text: '同じidの2つ目', x: 500, y: 400 })); d.edges.push({ id: 'e999', from: 'nope', to: d.nodes[0].id, label: '' });
+    const bad = good.slice(0, i) + TAG + JSON.stringify(d).replace(/</g, '\\u003c') + good.slice(j), f = path.join(dir, '重複.html'); fs.writeFileSync(f, bad);
+    const MSG = '行き先のない接続線 1 本を取り除きました・同じ id のシェイプ・レーン 1 個に、新しい id を振りました';
+    // (a) ［ファイルを開く］: 案内「読み込みました: …」に続けて出る・トーストにも出る
+    await setup(p, 'flowchart');
+    await J(p, html => { window._fsaOk = 1; window.showOpenFilePicker = async () => [{ name: '重複.html', kind: 'file', getFile: async () => new File([html], '重複.html'), queryPermission: async () => 'granted', requestPermission: async () => 'granted', isSameEntry: async () => false }]; }, bad);
+    const viaPicker = await J(p, () => typeof FSA_OK !== 'undefined' && FSA_OK);
+    await J(p, async () => { toastHide(); await openImportFile(true); }); await sleep(500);
+    let h = await hintOf(p), t = await J(p, () => { const e = document.getElementById('toast'); return e.style.display === 'none' ? '' : e.textContent; });
+    const r = await J(p, () => ({ n: S.nodes.length, ids: new Set(S.nodes.map(n => n.id)).size, dang: S.edges.filter(e => !S.nodes.some(n => n.id === e.from) || !S.nodes.some(n => n.id === e.to)).length }));
+    ck('［ファイルを開く］で開いた図は、同じ id と行き先のない接続線を直す', r.n === 3 && r.ids === 3 && r.dang === 0, r);
+    if (viaPicker) ck('直した内容は、案内「読み込みました: …」に続けて出る（上書きされない）', h.startsWith('読み込みました: 重複.html') && h.endsWith(' ／ ' + MSG), h);
+    else ck('直した内容は、読み込みの後の案内に出る', h.includes(MSG), h);
+    ck('直した内容は、知らせ（トースト）にも出る', t.includes('読み込んだ図を直しました') && t.includes(MSG), t);
+    await sleep(2500); ck('知らせは、2 秒を過ぎても読める（8 秒）', await J(p, () => document.getElementById('toast').style.display !== 'none'));
+    // 正しいファイルは、知らせを出さない
+    await J(p, html => { window.showOpenFilePicker = async () => [{ name: '正しい.html', kind: 'file', getFile: async () => new File([html], '正しい.html'), queryPermission: async () => 'granted', requestPermission: async () => 'granted', isSameEntry: async () => false }]; }, good);
+    await J(p, async () => { toastHide(); await openImportFile(true); }); await sleep(400); h = await hintOf(p);
+    ck('正しいファイルを開いた時は、直した内容の知らせを出さない（前の知らせも残らない）', !/取り除きました|振りました/.test(h) && await J(p, () => document.getElementById('toast').style.display === 'none') && await J(p, () => !isDirty()), h);
+    // (b) 保存したファイル（今の版のアプリ本体が入っている）を、ブラウザーで直接開く
+    const o = await openFile(p, f, () => ({ n: S.nodes.length, ids: new Set(S.nodes.map(n => n.id)).size, dang: S.edges.filter(e => !S.nodes.some(n => n.id === e.from) || !S.nodes.some(n => n.id === e.to)).length, hint: document.getElementById('hint').textContent, toast: document.getElementById('toast').textContent,
+      del: (() => { const n = S.nodes.find(n => n.text === '同じidの2つ目'); S.sel = [n.id]; delSel(); return S.nodes.map(n => n.text).join(); })() }));
+    ck('同じファイルをブラウザーで直接開いた時も、同じ id と行き先のない接続線を直す', o.n === 3 && o.ids === 3 && o.dang === 0 && !o.errs.length, o);
+    ck('直接開いた時も、直した内容を案内と知らせに出す', o.hint === '図を開きました ／ ' + MSG && o.toast.includes(MSG), [o.hint, o.toast]);
+    ck('直した後は、2 つ目だけを削除できる（1 つ目は残る）', o.del === '受付,確認', o.del);
+    await J(p, () => { toastHide(); markSaved(); });
+  });
+
+  // ── C-1 の残り: 先頭の行・列が余白だけのページ ──
+  group('監査の修正10: 先頭の行・列が余白だけのページ', async (p, ck) => {
+    // 大きなマインドマップ（8 本の枝・各 5 個・その下に 2 個ずつ）
+    const lines = ['改善の論点']; for (let a = 0; a < 8; a++) { lines.push('  論点' + a); for (let b = 0; b < 5; b++) { lines.push('    課題' + a + '-' + b); for (let c = 0; c < 2; c++) lines.push('      対策' + a + '-' + b + '-' + c); } }
+    await J(p, async t => { hideNewModal(); const r = await MDM.run('import.text', { format: 'outline-mindmap', text: t, force: true }); if (!r.ok) throw new Error(r.error); render(); }, lines.join('\n')); await sleep(400);
+    const plans = await J(p, () => { const out = []; for (const o of ['portrait', 'landscape']) for (const [t, w] of [[null, 2], [2, null], [2, 2], [null, 3], [3, null], [1, null], [1, 1]]) { S.printPaper = 'A4'; S.printOrient = o; S.printFitTall = t; S.printFitWide = w; syncPrintPaperUI();
+      const q = printPagePlan(100); out.push({ k: o[0] + ':' + (t || '-') + 'x' + (w || '-'), scale: q.scale, rows: q.rows, cols: q.cols.starts.length, head: printPlanHeadEmpty(q), tail: printPlanTailEmpty(q), forced: q.forced + q.cols.forced, note: q.fitNote || '' }); }
+      S.printFitTall = S.printFitWide = null; S.printOrient = 'portrait'; syncPrintPaperUI(); return out; });
+    ck('大きなマインドマップにページ数を指定した時、先頭の行・列が余白だけ（シェイプ・ラベル・接続線が無い）になる倍率にしない', plans.every(q => q.head === false), plans.filter(q => q.head !== false));
+    ck('最後の行・列が余白だけになる倍率にもしない（これまでどおり）・強制分割なし', plans.every(q => q.tail === false && q.forced === 0), plans.filter(q => q.tail !== false || q.forced));
+    const hit = plans.filter(q => /図の(左|上)の余白だけのページができるため/.test(q.note));
+    ck('先頭が余白だけになる指定では、倍率を下げた理由（図の左・上の余白だけのページができるため）を案内に出す', hit.length > 0 && hit.every(q => /^縦.×横.ページの指定に対して、倍率を\d+%にしました（\d+%では、図の(左|上)の余白だけのページができるため。実際は縦\d+×横\d+ページ）$/.test(q.note)), plans.map(q => q.k + ' ' + q.scale + '% ' + q.rows + 'x' + q.cols + ' ' + q.note.slice(-30)));
+    ck('指定したページ数を超えない', plans.every(q => { const [t, w] = q.k.split(':')[1].split('x'); return (t === '-' || q.rows <= +t) && (w === '-' || q.cols <= +w); }));
+    // 分けられる図（先頭にも最後にも中身がある）は変わらない
+    await setup(p, 'flowchart', [node('a', 'rect', '申請', 100, 120), node('b', 'rect', '承認', 100, 1400), link('a', 'b')]);
+    const q = await J(p, () => { S.printPaper = 'A4'; S.printOrient = 'portrait'; S.printFitTall = 2; S.printFitWide = null; syncPrintPaperUI(); const q = printPagePlan(100); const r = { scale: q.scale, pages: q.pages, note: q.fitNote, head: printPlanHeadEmpty(q) }; S.printFitTall = null; syncPrintPaperUI(); return r; });
+    ck('分けられる図（先頭の行にも中身がある図）の倍率・ページ数・案内は変わらない', q.scale === 43 && q.pages === 2 && q.head === false && /^縦2×横－ページに合わせて倍/.test(q.note), q);
+  });
 };

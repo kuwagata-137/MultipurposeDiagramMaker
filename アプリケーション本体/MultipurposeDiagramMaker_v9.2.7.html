@@ -4156,6 +4156,7 @@ function init(){
     markSaved();   // v8.11追補: 開いた直後＝ファイルの内容と一致
     { const el=document.getElementById('swimlane-state'), m=el&&el.textContent.match(/^\s*window\.__SWIMLANE_STATE__\s*=\s*([\s\S]*?);?\s*$/); saveKnown=m?m[1]:null; }   // v9.2.6: 開いた時の図のデータ（上書き保存の前に、ファイルの今の中身と比べる）
     askBindSaveTarget();   // v8.11追補: 上書き保存の対象を開いた直後に決める（記憶した保存先の確認）
+    docFixedTell(_fixed);   /* v9.2.7（監査 D-6 の差し戻し） */
     hint(_fixed?'図を開きました ／ '+_fixed:'シェイプをパレットからドラッグ、またはクリックしてキャンバスに配置');
     return;
   }
@@ -16580,7 +16581,7 @@ async function openImportFile(asked){
     if(!S.docId) S.docId=newDocId();
     fileHandle=h; fileHandleTried=true; await fhSave(S.docId,h);
     markSaved();   // 読み込んだ直後＝ファイルの内容と一致
-    hint('読み込みました: '+h.name+'（「上書き保存」／Ctrl+S でこのファイルに上書きします）');
+    hint('読み込みました: '+h.name+'（「上書き保存」／Ctrl+S でこのファイルに上書きします）'+(_docFixed?' ／ '+_docFixed:''));
   }catch(err){ hint(importErr(err)); }
 }
 // ── Save ──
@@ -17090,10 +17091,10 @@ function printPagePlan(userScale){
   //   （強制分割なし・指定のページ数以下）を 1% ごとに確かめ、満たす倍率が無ければ元のまま。結果は printFitScale と同じ鍵で覚える（f.tail）。
   //   余白だけのページができない図の倍率とページ数は変わらない。工程表（ganttPrintPlan）はここを通らない
   if(fit){ const f=printFitScale(pv,headPx,sideHead,name,W,fit);
-    if(f.ok&&f.tail===undefined){ f.tail=null; const ax=printPlanTailEmpty(p);
+    if(f.ok&&f.tail===undefined){ f.tail=null; const hx=printPlanHeadEmpty(p), ax=printPlanTailEmpty(p)||hx;   /* v9.2.7（監査 C-1 の残り）: 先頭の行・列が余白だけの時も同じ扱い */
       if(ax){ const good=q=>q.forced===0&&q.cols.forced===0&&(!fit.wide||q.cols.starts.length<=fit.wide)&&(!fit.tall||q.starts.length<=fit.tall);
-        for(let s=scale-1;s>=10;s--){ const q=printPlanAt(pv,headPx,sideHead,name,W,s); if(good(q)&&!printPlanTailEmpty(q)){
-          f.tail={scale:s,note:'縦'+(fit.tall||'－')+'×横'+(fit.wide||'－')+'ページの指定に対して、倍率を'+s+'%にしました（'+scale+'%では、図の'+(ax==='x'?'右':'下')+'の余白だけのページができるため。実際は縦'+q.rows+'×横'+q.cols.starts.length+'ページ）'}; break; } } } }
+        for(let s=scale-1;s>=10;s--){ const q=printPlanAt(pv,headPx,sideHead,name,W,s); if(good(q)&&!printPlanTailEmpty(q)&&!printPlanHeadEmpty(q)){
+          f.tail={scale:s,note:'縦'+(fit.tall||'－')+'×横'+(fit.wide||'－')+'ページの指定に対して、倍率を'+s+'%にしました（'+scale+'%では、図の'+(ax===hx?(ax==='x'?'左':'上'):(ax==='x'?'右':'下'))+'の余白だけのページができるため。実際は縦'+q.rows+'×横'+q.cols.starts.length+'ページ）'}; break; } } } }
     if(f.tail){ scale=f.tail.scale; fitNote=f.tail.note; p=printPlanAt(pv,headPx,sideHead,name,W,scale); } }
   // v8.34追補: 最後のページが図の余白だけ（シェイプ・接続線・ラベルが 1 つも無い）なら、倍率を 1% ずつ下げて 1 つ前のページに収める
   //   （ユーザー決定 2026-11-12 質問 P3＝案A）。原因は pageBlocks が最後の切れ端を中身を見ずに 1 ブロックにすること（v8.22 から）。
@@ -17109,6 +17110,28 @@ function printPagePlan(userScale){
     }
   }
   return Object.assign({pv,W,headPx,sideHead,scale,autoNote,fitNote,fit},p);
+}
+// v9.2.7（監査 C-1 の残り）: 計画の先頭の行・列が図の余白だけか（シェイプ・ラベル・接続線が、2 つ目の行・列の始まりより手前に無い）。
+//   'y'＝先頭の行・'x'＝先頭の列・false＝どちらも中身がある。大きなマインドマップで横のページ数を指定した時に、先頭の列が図の名称の帯だけになっていた。
+//   ページ数を指定した時だけ使う（printPagePlan）。レーン境界でしか切らない向きは対象外（printPlanTailEmpty と同じ）
+function printPlanHeadEmpty(p){
+  const secondTop=(ax)=>{
+    const bl=(ax==='y')?p.blocks:p.cols.blocks, st=(ax==='y')?p.starts:p.cols.starts;
+    if(st.length<2||pageUseLaneBoundaries(ax)) return null;
+    return bl[st[1]].top;
+  };
+  const anyBefore=(ax,t)=>{
+    if(S.nodes.some(n=>n.x!=null&&n.y!=null&&((ax==='y')?n.y:n.x)<t)) return true;
+    const live=new Set(S.edges.map(e=>String(e.id)));   // 前の図のラベルの控えが残っていることがある（マインドマップは控えを作り直さない）＝今の図の接続線だけを見る
+    for(const k in _edgeLabelGeom){ const g=_edgeLabelGeom[k]; if(g&&live.has(String(k))&&((ax==='y')?(g.my-(g.h||0)/2):(g.mx-(g.w||0)/2))<t) return true; }
+    for(const el of document.querySelectorAll('#g-edges path')){
+      let b; try{ b=el.getBBox(); }catch(_){ continue; }
+      if(b&&(b.width>0||b.height>0)&&((ax==='y')?b.y:b.x)<t) return true;
+    }
+    return false;
+  };
+  for(const ax of ['y','x']){ const t=secondTop(ax); if(t!=null&&!anyBefore(ax,t)) return ax; }
+  return false;
 }
 // v8.34追補: 計画の最後の行（ページ）・最後の列が図の余白だけか。'y'＝最後の行・'x'＝最後の列・false＝どちらも中身がある。
 //   レーン境界でしか切らない向き（pageUseLaneBoundaries）は最後のページが必ずレーン 1 本ぶん＝対象外。
@@ -18386,6 +18409,8 @@ function importState(st,asked,opt){
 function ganttFromSaved(st){ return (st.diagramType||'swimlane')==='gantt'?Object.assign(defaultGantt(),st.gantt||{}):defaultGantt(); }
 // v9.2.7（監査 D-6）: 読み込んだ図の、行き先のない接続線（from・to が無いシェイプを指す線）を捨て、同じ id のシェイプ・レーンの 2 つ目以降に新しい id を振る
 //   （接続線・所属は 1 つ目を指したまま）。同じ id が 2 つあると、片方の削除・移動が両方に効く。正しいファイルは何も変わらない。戻り値＝知らせの文（無ければ空）
+let _docFixed='';   // v9.2.7（監査 D-6 の差し戻し）: 直前の読み込みで直した内容（読み込みの後の案内「読み込みました: …」に続けて出す）
+function docFixedTell(t){ _docFixed=t||''; if(t) toast('読み込んだ図を直しました','',t,8000); }   // 案内は次の操作で消えるので、知らせ（トースト）にも出す
 function docRepair(){
   let ids=0; const fix=a=>{ const seen=new Set(); a.forEach(x=>{ if(!x||x.id==null) return; if(seen.has(x.id)){ x.id=uid(); ids++; } seen.add(x.id); }); };
   const all=new Set(); S.nodes.concat(S.lanes,S.edges).forEach(x=>{ if(x&&x.id!=null) all.add(x.id); });
@@ -18429,6 +18454,7 @@ function importStateBody(st,opt){
   mindCenterRoot();
   hint(`インポート完了（置き換え）: ${getDT().name} / レーン${S.lanes.length} / シェイプ${S.nodes.length} / 線${S.edges.length}`
        +(_dropped?` ／ 接続線の経路は最新の仕組みで引き直しました`:'')+(_fixed?' ／ '+_fixed:''));
+  docFixedTell(_fixed);   // v9.2.7（監査 D-6 の差し戻し）: この案内は、ファイルを開く処理の「読み込みました: …」で上書きされるので、そちらにも続けて出す
   if(!(opt&&opt.noMarkSaved)) markSaved();   // v8.11追補: 読み込んだ内容＝ファイルの内容なので、この時点は未保存ではない
   return true;   // v6.17追補: 取込成功（呼び出し元でタブ名称を更新）
 }
@@ -26253,7 +26279,7 @@ async function hostOpenDoc(){
   const p=await hostPick({mode:'open',title:'開く図を選択',yes:'開く'}); if(!p){ hint('読み込みを中止しました'); return; }
   try{
     if(!importStateFromHtml(await fs.readFile(p,'utf8'),true)) return;
-    host.path=p; if(!S.docId) S.docId=newDocId(); markSaved(); hint('読み込みました: '+p+'（Ctrl+S でこのファイルに上書きします）');
+    host.path=p; if(!S.docId) S.docId=newDocId(); markSaved(); hint('読み込みました: '+p+'（Ctrl+S でこのファイルに上書きします）'+(_docFixed?' ／ '+_docFixed:''));
   }catch(e){ hint('読み込めませんでした: '+hostErr(e)); }
 }
 // 印刷: 枠の中では印刷の窓を開けないので、印刷用の HTML を作ってブラウザで開く（開くと印刷の画面が出る作り）
