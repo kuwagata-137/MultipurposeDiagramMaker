@@ -3951,7 +3951,20 @@ function palInit(){
 }
 
 // ── 縦横切替 ──
+// v9.2.7（監査 C-5）: 間に変更を 1 つも入れずに往復した時は、計算し直さず、切り替える前の図（レーンの幅・シェイプの位置・グループ枠）へ戻す。
+//   _orientBack＝{before: 切り替える前の図, after: 切り替えた直後の図}。今の図が after と同じ時だけ使う（変更・Ctrl+Z・読み込みの後は、これまでの計算）。
+//   履歴は、これまでどおり 1 回の切り替えで 1 件
+let _orientBack=null;
 function toggleOrientation(){
+  const now=snapData();
+  if(_orientBack&&_orientBack.after===now){
+    const sel=S.sel.slice(), prev=_snapMute; _snapMute++; try{ restore(_orientBack.before); } finally{ _snapMute=prev; }
+    S.sel=sel.filter(id=>S.nodes.some(n=>n.id===id)||S.edges.some(e=>e.id===id));
+    _orientBack={before:now,after:snapData()}; snap(); render(); return;
+  }
+  toggleOrientationCalc(); _orientBack={before:now,after:snapData()};
+}
+function toggleOrientationCalc(){
   S.orientation=isV()?'horizontal':'vertical';
   // 全ノードのx/y・w/hを入れ替え（シェイプ全体が90度回転）
   // v7.00: 樹状図/組織図は箱を回転させない＝位置(x/y)だけ入れ替え、サイズ(w/h)は横長のまま（職制一覧表の形）
@@ -4290,11 +4303,13 @@ function setLaneWidth(id,v){
   const lane=S.lanes.find(l=>l.id===id); if(!lane) return;
   const w=Math.round(Number(v));
   if(!isFinite(w)||v===''||v==null){ lanePanel(); return; }
-  const nw=Math.max(LANE_MIN_W,w);
-  if(nw===lane.w){ lanePanel(); return; }
+  // v9.2.7（監査 C-9）: 欄に入れた値は、上限（書式の幅と同じ 5000）で止めて知らせる。境界のドラッグ・スペース挿入・今ある図の幅は変えない
+  const LANE_MAX_W=5000, over=w>LANE_MAX_W, say='指定できる最大の値（'+LANE_MAX_W+'）にしました';
+  const nw=Math.min(LANE_MAX_W,Math.max(LANE_MIN_W,w));
+  if(nw===lane.w||over&&lane.w>=LANE_MAX_W){ lanePanel(); if(over) hint(say); return; }
   applyLaneWidth(lane,nw);
   snap(); render(); lanePanel();
-  hint('レーン「'+lane.name+'」の'+(isV()?'幅':'高さ')+'を '+nw+'px にしました（Ctrl+Z で戻せます）');
+  hint(over?say+'（Ctrl+Z で戻せます）':'レーン「'+lane.name+'」の'+(isV()?'幅':'高さ')+'を '+nw+'px にしました（Ctrl+Z で戻せます）');
 }
 // v8.13追補: キャンバスのレーン見出しをダブルクリックして改名する（サイドバーと併存）。
 //   編集欄は #gstick-lane>svg 直下に置く＝見出し帯（重ね箱）の裏に隠れず、固定表示中もズレない。
@@ -5537,7 +5552,7 @@ function applyFontSize(px){
   hint(`${ns.length}個のシェイプの文字サイズを ${v}px にしました`);
 }
 function applyFontSizeInput(val){
-  const v=parseFloat(String(val).replace(/[^\d.]/g,''));
+  const v=parseFloat(String(val).normalize('NFKC').replace(/[^\d.]/g,''));   // v9.2.7（監査 C-10）: 全角の数字は、半角として扱う（工程一覧表の欄と同じ）
   const out=!isFinite(v)||v<FONT_MIN||v>FONT_MAX, say=`文字サイズは ${FONT_MIN}〜${FONT_MAX} で指定してください`;   // v9.2.1: 範囲の外の値は、知らせる
   if(!isFinite(v)||v<=0){ syncFontSizeUI(); if(String(val).trim()) hint(say); return; }
   applyFontSize(v); if(out) hint(say+`（${Math.max(FONT_MIN,Math.min(FONT_MAX,Math.round(v)))} にしました）`);
@@ -15964,6 +15979,8 @@ document.addEventListener('keydown',ev=>{
   // v8.09: Ctrl+S＝上書き保存。Ctrl+F と同じくINPUTガードより前で処理し常に有効化
   if((ev.ctrlKey||ev.metaKey)&&(ev.key==='s'||ev.key==='S')){ev.preventDefault();ev.shiftKey?openSaveAsDialog():overwriteSave();return;}
   if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&(ev.key==='k'||ev.key==='K')){ev.preventDefault();openCommand();return;}   // v9.1.0: 機能検索
+  // v9.2.7（監査 C-3）: チェック欄・ラジオボタンには取り消す文字が無い＝Ctrl+Z・Ctrl+Y（Ctrl+Shift+Z）だけは図へ渡す。ほかのキーと、文字・数の入力欄は、これまでどおり
+  if(ev.target.tagName==='INPUT'&&(ev.target.type==='checkbox'||ev.target.type==='radio')&&(ev.ctrlKey||ev.metaKey)&&!ev.altKey&&/^[zy]$/i.test(ev.key)){ ev.preventDefault(); if(ev.key.toLowerCase()==='z'&&!ev.shiftKey) undo(); else redo(); return; }
   if(ev.target.tagName==='INPUT'||ev.target.tagName==='TEXTAREA')return;
   if(ev.target.tagName==='SELECT'&&!ev.ctrlKey&&!ev.metaKey&&ev.key!=='Escape')return;   // v9.2.1: 選択欄の操作中のキーで、図を変えない
   // マインドマップ: Tab=子追加 / Enter=兄弟追加 / Space=折り畳みトグル
@@ -16015,8 +16032,10 @@ document.addEventListener('keydown',ev=>{
     nudgeSel(dx,dy);
     return;
   }
-  if(ev.key==='v'&&!ev.ctrlKey&&!ev.metaKey)setMode('select');
-  if(ev.key==='c'&&!ev.ctrlKey&&!ev.metaKey)setMode('connect');
+  // v9.2.7（査定役の補足 X-1）: ショートカットは残す。押しっぱなし（ev.repeat）と Alt つきは無視し、キーで切り替えた時は、案内にそのことと戻り方を足す
+  if(ev.repeat||ev.altKey) return;
+  if(ev.key==='v'&&!ev.ctrlKey&&!ev.metaKey){ const was=S.mode; setMode('select'); if(was!=='select') hint(modeHint()+' ／ V キーで選択モードに切り替えました'); }
+  if(ev.key==='c'&&!ev.ctrlKey&&!ev.metaKey){ setMode('connect'); hint(modeHint()+' ／ C キーで接続モードに切り替えました（Esc か V キーで選択モードへ）'); }
 });
 
 // ── Lane panel ──
@@ -17018,6 +17037,16 @@ function printPagePlan(userScale){
       const as2=printAutoScale(pv.w,userScale,headPx,printBandMetrics(W,pv.w,name,printBandUnit(pv.w+2,as.scale)).bandH2); if(as2.scale<as.scale) as=as2; }
     scale=as.scale; autoNote=as.note; }
   let p=printPlanAt(pv,headPx,sideHead,name,W,scale);
+  // v9.2.7（監査 C-1）: ページ数を指定した時も、求めた倍率で最後の行・列が図の余白だけになる場合だけ、倍率を 1% ずつ下げる
+  //   （v8.34追補の「ページ数指定は対象外」を、余白だけのページができる時に限って改めた）。下げた倍率でも、printFitScale の合格の条件
+  //   （強制分割なし・指定のページ数以下）を 1% ごとに確かめ、満たす倍率が無ければ元のまま。結果は printFitScale と同じ鍵で覚える（f.tail）。
+  //   余白だけのページができない図の倍率とページ数は変わらない。工程表（ganttPrintPlan）はここを通らない
+  if(fit){ const f=printFitScale(pv,headPx,sideHead,name,W,fit);
+    if(f.ok&&f.tail===undefined){ f.tail=null; const ax=printPlanTailEmpty(p);
+      if(ax){ const good=q=>q.forced===0&&q.cols.forced===0&&(!fit.wide||q.cols.starts.length<=fit.wide)&&(!fit.tall||q.starts.length<=fit.tall);
+        for(let s=scale-1;s>=10;s--){ const q=printPlanAt(pv,headPx,sideHead,name,W,s); if(good(q)&&!printPlanTailEmpty(q)){
+          f.tail={scale:s,note:'縦'+(fit.tall||'－')+'×横'+(fit.wide||'－')+'ページの指定に対して、倍率を'+s+'%にしました（'+scale+'%では、図の'+(ax==='x'?'右':'下')+'の余白だけのページができるため。実際は縦'+q.rows+'×横'+q.cols.starts.length+'ページ）'}; break; } } } }
+    if(f.tail){ scale=f.tail.scale; fitNote=f.tail.note; p=printPlanAt(pv,headPx,sideHead,name,W,scale); } }
   // v8.34追補: 最後のページが図の余白だけ（シェイプ・接続線・ラベルが 1 つも無い）なら、倍率を 1% ずつ下げて 1 つ前のページに収める
   //   （ユーザー決定 2026-11-12 質問 P3＝案A）。原因は pageBlocks が最後の切れ端を中身を見ずに 1 ブロックにすること（v8.22 から）。
   //   図の名称の帯＋図の高さが 1 ページを超えた量が「下の余白−PAGE_GAP_PAD」より小さいと、余白だけのページが出ていた。
@@ -17761,7 +17790,7 @@ async function expPDF(){
   win.document.open(); win.document.write(html); win.document.close();
   // v9.2.5（監査 B-4・C-6）: 図を用紙の幅に合わせて大きく縮小した時だけ、案内の先頭で知らせる（窓は出さない。既定は変えない）。
   //   基準＝標準の文字（12px）の、用紙の上の高さが PRINT_SMALL_MM 未満
-  const _small=printTextMm(_pv.w,scale)<PRINT_SMALL_MM?('文字が小さくなります（用紙の上で約 '+printTextMm(_pv.w,scale).toFixed(1)+'mm）。'+(S.diagramType==='gantt'?'用紙を大きくするか横向きにすると、大きく印刷できます':'ページ数を指定すると、分けて印刷できます')+' ／ '):'';
+  const _small=printTextMm(_pv.w,scale)<PRINT_SMALL_MM?('文字が小さくなります（用紙の上で約 '+printTextMm(_pv.w,scale).toFixed(1)+'mm）。'+(S.diagramType==='gantt'?'用紙を大きくするか横向きにすると、大きく印刷できます':printFitSpec()?'用紙を大きくするか、ページ数を増やしてください':'ページ数を指定すると、分けて印刷できます')+' ／ '):'';
   if(S.diagramType==='gantt'&&_gp){
     // v8.31: ページ数指定のガント＝倍率・用紙・ページ数と、指定どおりにならなかった理由（fitNote）を必ず伝える
     let _m='PDF出力（倍率'+scale+'%・'+printPaperLabel()+'／縦'+_rows+'×横1＝全'+_pages+'ページ）: タスク行の境界で改ページします（各ページ先頭に時間軸ヘッダー）。送信先は「PDFに保存」を選んでください（PDF24 などでは縦になります）';   // v8.31追補⑥
@@ -18128,6 +18157,7 @@ async function expExcel(){
     dl(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), name+'.xlsx');
     // v8.08: Excel出力は折り返し表示に未対応（時間軸は従来どおり一直線）。Excelは横スクロールできるため実害は小さいが明示しておく。
     if(ganttWrapOn()) hint('Excelを出力しました（Excel出力は折り返し表示に未対応のため、時間軸は一直線で書き出しています）');
+    else hint('Excel を出力しました（'+name+'.xlsx）');   // v9.2.7（監査 C-4）: 「Excel を生成しています…」のままにしない
   }catch(err){ console.error(err); hint('Excelの生成に失敗しました: '+((err&&err.message)||err)); }
 }
 
@@ -18674,6 +18704,11 @@ function parseMermaidFlowchart(text){
   const ensure=(tok)=>{
     const p=_mmNodeToken(tok);
     if(!p){ warnings.push('解釈できない記述: '+tok); return null; }
+    // v9.2.7（監査 C-11）: 名称の中に矢印がある時と、対にならない括弧がある時（括弧の閉じ忘れ）は、警告を出す。図は今のとおり作る。
+    //   引用符で囲んだ名称と、対になった括弧は除く
+    if(p.text!=null&&p.type){ const inner=tok.trim().replace(/^[^\s\[\](){}|;<>=.\-]+\s*/,'');
+      if(!/^[\[({\/\\]+\s*["']/.test(inner)){ const cnt=c=>p.text.split(c).length-1;
+        if(/-->|==>|-\.->|---/.test(p.text)||cnt('[')!==cnt(']')||cnt('(')!==cnt(')')||cnt('{')!==cnt('}')){ const w='解釈できない記述の可能性（括弧の閉じ忘れなど）: '+tok.trim(); if(!warnings.includes(w)) warnings.push(w); } } }
     if(!nodes.has(p.id)) nodes.set(p.id,{id:p.id,type:p.type||'rect',text:p.text!=null?p.text:p.id});
     else if(p.type){ const ex=nodes.get(p.id); ex.type=p.type; if(p.text!=null)ex.text=p.text; }
     return p.id;
@@ -19470,6 +19505,7 @@ function t2dMake(fmt,text,msg,other){
   let h=`生成しました: シェイプ${res.nodeCount} / 接続線${res.edgeCount}`;
   if(res.warnings&&res.warnings.length) h+=` / 警告${res.warnings.length}件（未対応記述をスキップ）`;
   hint(h);
+  { const w=(res.warnings||[]).filter(x=>x.startsWith('解釈できない記述の可能性')); if(w.length) toast('生成しました（確認が必要な行があります）','',w.slice(0,3).join('\n')+(w.length>3?'\nほか '+(w.length-3)+' 件':''),8000); }   // v9.2.7（監査 C-11）: 括弧の閉じ忘れなどの行を、画面で知らせる
 }
 // v8.11追補: ホイールのズームはカーソルの位置を中心にする。従来は zoomIn/zoomOut を呼ぶだけで
 //   スクロール位置を触らなかったため、拡大の基点がキャンバスの左上に固定され、拡大するたびに
@@ -19541,7 +19577,7 @@ function ganttSetStart(v){
 }
 // v9.2.1: 使えない日付は反映せずに知らせる（年の打ち間違いで、数百年分の工程表を描いて画面が止まっていた）
 const ganttYearOk=v=>{ const y=parseInt(v,10); return y>=1900&&y<=2100; };
-const ganttRangeMsg=(a,b)=>!ganttYearOk(a)||(b&&!ganttYearOk(b))?'日付の年は 1900〜2100 の範囲で入力してください':b&&ganttParseDate(b)<ganttParseDate(a)?'開始日は完了日以前の日付にしてください（期間を後ろへ移す時は、完了日を先に変更）':ganttSpanMsg(S.gantt.scale,a,b);
+const ganttRangeMsg=(a,b)=>!ganttYearOk(a)||(b&&!ganttYearOk(b))?'日付の年は 1900〜2100 の範囲で入力してください':b&&ganttParseDate(b)<ganttParseDate(a)?'完了日が開始日より前です。日付を修正してください（期間を後ろへ移す時は、完了日を先に変更）':ganttSpanMsg(S.gantt.scale,a,b);
 // v9.2.5: 目盛りの数の上限（監査 D-3）。目盛りが「時」で完了日の年を打ち間違えると、数十万本の目盛りを描いて画面が 60 秒以上応答しなかった。
 //   実測（1440×860・目盛り 1 本あたり約 0.2 ミリ秒）: 時 1 年＝8,760 本で約 2 秒・時 2 年＝17,544 本で約 4 秒・日 60 年＝22,280 本で約 4.5 秒・
 //   日 200 年＝73,414 本で約 17 秒。20,000 本＝時は約 2 年・日は約 54 年まで（週と月は、年の範囲 1900〜2100 では超えない）。
@@ -22760,13 +22796,18 @@ async function fmtGeom(k,v){
   const n=uiGeoNode(), x=parseFloat(v), size=k==='w'||k==='h';
   if(n&&Number.isFinite(x)&&Math.round(n[k])!==x){
     // v9.2.1: 文字が収まる大きさより小さい値は、収まる大きさに直してから反映する（後から広がり、位置がずれていた）。大きすぎる値は上限にする
-    let to=size?Math.max(10,Math.min(5000,x)):Math.max(usesLanes()&&k===(isV()?'y':'x')?headerSize():0,Math.min(20000,x));
+    // v9.2.7（監査 C-2）: レーンを使う図種では、レーンの並ぶ向きの位置を、ドラッグで動かせる範囲（レーンの幅の合計 − シェイプの幅）で止める。
+    //   書類・データ・補足情報・グループ枠は、ドラッグでもレーンの外へ出せるので対象外。命令 ops.apply は変えない
+    const laneMax=usesLanes()&&S.lanes.length&&k===(isV()?'x':'y')&&!isOverlayShape(n.type)&&!isGroupType(n.type)?Math.max(0,Math.round(S.lanes.reduce((a,l)=>a+l.w,0)-n[isV()?'w':'h'])):20000;
+    let to=size?Math.max(10,Math.min(5000,x)):Math.max(usesLanes()&&k===(isV()?'y':'x')?headerSize():0,Math.min(laneMax,x));
     if(size){ const old=mdmClone(n); mdmApplyGeom(n,{[k]:to}); render(); to=Math.max(to,Math.round(n[k])); Object.keys(n).forEach(q=>{ if(!(q in old)) delete n[q]; }); Object.assign(n,old); render(); }
     let r={ok:true}; if(Math.round(n[k])!==to) r=await uiRun('ops.apply',{ops:[{op:'node.update',id:n.id,[k]:to}]});
-    if(r.ok&&to!==x) hint((to>x?'指定できる最小の値':'指定できる最大の値')+'（'+to+'）にしました');
+    if(r.ok&&to!==x) hint((to>x?'指定できる最小の値':'指定できる最大の値')+'（'+to+'）にしました'+(!size&&to<x&&laneMax<20000?'（シェイプは、レーンの中に置きます）':''));
   }
   uiSelNow(true);
 }
+// v9.2.7（監査 C-3）: 位置と大きさの欄は、Enter で確定した後にフォーカスを欄から外す（次の Ctrl+Z が、欄ではなく図に効く）。Tab で次の欄へ進む動きは変えない
+document.addEventListener('keydown',ev=>{ const t=ev.target; if(ev.key==='Enter'&&!ev.isComposing&&t&&t.matches&&t.matches('#fmt-geo input.fn')){ ev.preventDefault(); t.blur(); } },true);
 // ── 描画の後の追従（1 フレームに 1 回）──
 let _uiRaf=0;
 function uiAfterRender(){ if(!_uiRaf) _uiRaf=requestAnimationFrame(()=>{ _uiRaf=0; flowSync(); quickSync(); uiSelNow(); miniDraw(); saveStateSoon(); uiFollowers.forEach(f=>f()); markDraw(); if(ui.side&&ui.pane==='check'&&_ckHi!==S.hist[S.hi]) checkRun(); if(ui.dock==='claude'&&_clHi!==S.hist[S.hi]){ _clHi=S.hist[S.hi]; if(clSyncOff()&&!cl.busy) clRender(); } }); }
@@ -23521,7 +23562,7 @@ function infoInput(n,k,where,props){
   const text=v=>v==null?'':String(v), x=dom(k==='note'?'textarea':'input',{class:'fin','aria-label':INFO_FIELDS[k],autocomplete:'off',inputmode:INFO_NUMS.has(k)?'decimal':null,maxlength:INFO_NUMS.has(k)?12:k==='note'?1000:200,...props,dataset:{k:where+':'+n.id+':'+k,f:k,id:n.id}});
   const gen=clipDocGen; let was=x.value=text(infoOf(n)[k]); if(_infoDraft&&_infoDraft.k===x.dataset.k&&_infoDraft.gen===gen) x.value=_infoDraft.v;
   x._put=()=>{ _infoDraft=null; if(x.value===was||gen!==clipDocGen) return;   // 別の図に替わった後は、入力の途中の文字を書き込まない
-     const v=infoRead(k,x.value); if(v===undefined){ x.value=was; hint(INFO_FIELDS[k]+'には、0 以上の数値を入力してください'); return; } was=x.value=text(v); infoSet(n.id,k,v); };
+     const v=infoRead(k,x.value); if(v===undefined){ x.value=was; const m=INFO_FIELDS[k]+'には、0 以上の数値を入力してください'; hint(m); toast(INFO_FIELDS[k]+'を変更できません','ng',m); return; }   /* v9.2.7（監査 C-10）: 案内は、次の行の選択の案内で消える（工程一覧表）＝トーストでも知らせる */ was=x.value=text(v); infoSet(n.id,k,v); };
   x.addEventListener('input',()=>{ _infoDraft={k:x.dataset.k,v:x.value,gen}; });
   x.addEventListener('blur',()=>queueMicrotask(()=>{ if(x.isConnected) x._put(); }));   // 描き直しで入力欄が消えた時の blur では確定しない
   x.addEventListener('keydown',ev=>{
@@ -25056,7 +25097,9 @@ function mindTaskPick(id){
 }
 async function mindTaskCommit(x){
   const i=x.dataset.k.indexOf(':'), k=x.dataset.k.slice(0,i), id=x.dataset.k.slice(i+1), bad=x.type==='date'&&x.validity.badInput; delete x.dataset.typed;
-  if(bad) hint('期限は、年月日をすべて入力してください'); else if(x.tagName==='SELECT'||x.value!==x.defaultValue){
+  if(bad) hint('期限は、年月日をすべて入力してください');
+  else if(k==='due'&&x.value.trim()&&!mindTaskDate(x.value.trim())) hint('期限は、1900 年以降の日付を入力してください');   // v9.2.7（監査 C-10）: 命令の誤りの文（ops[0]…）を画面に出さない
+  else if(x.tagName==='SELECT'||x.value!==x.defaultValue){
     if(x.tagName!=='SELECT') x.defaultValue=x.value;
     await uiRun('ops.apply',{ops:[{op:'node.update',id,...(k==='name'?{text:x.value}:{props:{task:{[k]:x.value}}})}]}); if(_taskHi!==S.hist[S.hi]) return;
   } else return;
